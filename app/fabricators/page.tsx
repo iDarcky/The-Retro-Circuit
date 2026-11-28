@@ -13,6 +13,9 @@ export const metadata = {
   alternates: { canonical: '/fabricators' },
 };
 
+/** "Minato City, Tokyo, Japan" -> "Japan"; the country is the last part. */
+const originOf = (c?: string | null) => (c ? c.split(',').pop()!.trim() || null : null);
+
 export default async function FabricatorsPage() {
     let brands: Manufacturer[] = [];
     let consoles: ConsoleDetails[] = [];
@@ -31,6 +34,7 @@ export default async function FabricatorsPage() {
         count: counts.get(b.id) ?? 0,
         color: brandColor(b.name, (b as any).brand_color),
         logo: b.image_url ?? null,
+        origin: originOf(b.country),
     }));
 
     return (
@@ -38,9 +42,9 @@ export default async function FabricatorsPage() {
             <div className="px-5 md:px-12">
                 <div className="max-w-[1400px] mx-auto">
                     <PageHeader lead="Fabricator" accent="Archives" subtitle="Every brand behind the handhelds, from big names to garage makers." />
-                    <section aria-label="All brands" className="border-t border-line pt-6">
+                    <div className="border-t border-line pt-6">
                         <BrandGrid brands={rows} />
-                    </section>
+                    </div>
                 </div>
             </div>
         </main>

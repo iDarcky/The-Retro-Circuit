@@ -76,7 +76,8 @@ export default async function FabricatorDetailPage(props: Props) {
             manufacturer:manufacturer(*),
             variants:console_variants(
                 id, variant_name, is_default, image_url, display_type,
-                price_launch_usd, price_avg_usd, release_date, release_date_precision
+                price_launch_usd, price_avg_usd, release_date, release_date_precision,
+                os_family, soc_name, screen_size_inch
             )
         `)
         .eq('manufacturer_id', profile.id)
