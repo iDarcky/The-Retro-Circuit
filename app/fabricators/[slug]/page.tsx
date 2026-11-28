@@ -72,7 +72,7 @@ export default async function FabricatorDetailPage(props: Props) {
         // property FabricatorDetailClient touches, checked by enumerating them: the
         // component has no dynamic `variant[key]` access, so the surface is closed.
         .select(`
-            id, name, slug, image_url, is_featured, form_factor, generation, release_date,
+            id, name, slug, image_url, is_featured, form_factor,
             manufacturer:manufacturer(*),
             variants:console_variants(
                 id, variant_name, is_default, image_url, display_type,
