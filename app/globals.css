@@ -177,8 +177,11 @@ body {
 [data-page="news"]        { --page: #fb923c; --page-2: #fed7aa; }
 
 /* visibility (not opacity) so the cursor can sit inside the gradient-clipped title text. */
-@keyframes dsBlink { 50% { visibility: hidden; } }
-.ds-cursor { animation: dsBlink 2s steps(1) infinite; }
+/* The title cursor breathes, as on the live site: a slow fade to half and back.
+   It sits outside the gradient-clipped text (opacity cannot fade clipped text), in the
+   gradient's end colour, so it still reads as the gradient carrying on. */
+@keyframes dsBreathe { 50% { opacity: .5; } }
+.ds-cursor { animation: dsBreathe 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }
 
 /* Big screens: grow the whole site a little, so a 2K or 4K monitor at 100% scaling does not
