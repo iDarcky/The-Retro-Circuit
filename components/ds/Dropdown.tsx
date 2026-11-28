@@ -1,11 +1,18 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId } from 'react';
+import * as Select from '@radix-ui/react-select';
 import { ChevronDown, Check } from 'lucide-react';
 
 export interface DropdownOption { value: string; label: string }
 
-/** The system's select: a labelled button that opens a list. Keyboard: Enter/Space or
- *  arrow keys open it, arrows move, Enter picks, Escape closes. */
+/* Radix Select reserves the empty string for "no value", so an option whose value is ''
+ * (like "All brands") travels under this stand-in and is mapped back on change. */
+const EMPTY = '__all__';
+const toRadix = (v: string) => (v === '' ? EMPTY : v);
+const fromRadix = (v: string) => (v === EMPTY ? '' : v);
+
+/** The system's select, built on Radix Select: a labelled button that opens a list.
+ *  Radix handles keyboard, focus, typeahead, screen readers and placement. */
 export function Dropdown({ label, value, options, onChange, className = '' }: {
     label: string;
     value: string;
@@ -13,66 +20,41 @@ export function Dropdown({ label, value, options, onChange, className = '' }: {
     onChange: (value: string) => void;
     className?: string;
 }) {
-    const [open, setOpen] = useState(false);
-    const [hi, setHi] = useState(0);
-    const ref = useRef<HTMLDivElement>(null);
     const id = useId();
-    const current = options.find((o) => o.value === value) ?? options[0];
-
-    useEffect(() => {
-        if (!open) return;
-        const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener('mousedown', close);
-        return () => document.removeEventListener('mousedown', close);
-    }, [open]);
-
-    const openAt = () => { setHi(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true); };
-    const pick = (v: string) => { onChange(v); setOpen(false); };
-    const onKey = (e: React.KeyboardEvent) => {
-        if (!open) {
-            if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); openAt(); }
-            return;
-        }
-        if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => Math.min(options.length - 1, h + 1)); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
-        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(options[hi].value); }
-        else if (e.key === 'Tab') setOpen(false);
-    };
-
     return (
-        <div ref={ref} className={`relative flex flex-col gap-1.5 ${className}`}>
+        <div className={`flex flex-col gap-1.5 ${className}`}>
             <span id={`${id}-l`} className="font-mono text-ds-caption text-fg-muted">{label}</span>
-            <button
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={open}
-                aria-labelledby={`${id}-l ${id}-b`}
-                id={`${id}-b`}
-                onClick={() => (open ? setOpen(false) : openAt())}
-                onKeyDown={onKey}
-                className={`h-10 w-full flex items-center justify-between gap-2 bg-surface-raised border px-3 text-left text-ds-body text-fg transition-colors duration-150 focus:outline-none focus-visible:border-fg-secondary ${open ? 'border-fg-secondary' : 'border-line hover:border-fg-muted'}`}
-            >
-                <span className="truncate">{current?.label}</span>
-                <ChevronDown size={16} strokeWidth={1.5} className={`shrink-0 text-fg-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
-            </button>
-            {open && (
-                <ul role="listbox" aria-labelledby={`${id}-l`} className="absolute left-0 right-0 top-full mt-1 z-50 max-h-72 overflow-y-auto bg-surface-card border border-line-strong py-1">
-                    {options.map((o, i) => (
-                        <li
-                            key={o.value}
-                            role="option"
-                            aria-selected={o.value === value}
-                            onMouseEnter={() => setHi(i)}
-                            onMouseDown={(e) => { e.preventDefault(); pick(o.value); }}
-                            className={`flex items-center justify-between gap-2 px-3 h-9 cursor-pointer text-ds-body ${i === hi ? 'bg-surface-raised text-fg' : 'text-fg-secondary'}`}
-                        >
-                            <span className="truncate">{o.label}</span>
-                            {o.value === value && <Check size={14} strokeWidth={1.5} className="shrink-0 text-fg" />}
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <Select.Root value={toRadix(value)} onValueChange={(v) => { onChange(fromRadix(v)); }}>
+                <Select.Trigger
+                    aria-labelledby={`${id}-l`}
+                    className="group h-10 w-full flex items-center justify-between gap-2 bg-surface-raised border border-line px-3 text-left text-ds-body text-fg transition-colors duration-150 hover:border-fg-muted focus:outline-none focus-visible:border-fg-secondary data-[state=open]:border-fg-secondary"
+                >
+                    <span className="truncate"><Select.Value /></span>
+                    <Select.Icon asChild>
+                        <ChevronDown size={16} strokeWidth={1.5} className="shrink-0 text-fg-muted transition-transform duration-150 group-data-[state=open]:rotate-180" />
+                    </Select.Icon>
+                </Select.Trigger>
+                <Select.Portal>
+                    <Select.Content
+                        position="popper"
+                        sideOffset={4}
+                        className="z-[100] w-[var(--radix-select-trigger-width)] max-h-[min(18rem,var(--radix-select-content-available-height))] overflow-hidden bg-surface-card border border-line-strong"
+                    >
+                        <Select.Viewport className="py-1">
+                            {options.map((o) => (
+                                <Select.Item
+                                    key={o.value}
+                                    value={toRadix(o.value)}
+                                    className="flex items-center justify-between gap-2 px-3 h-9 cursor-pointer select-none text-ds-body text-fg-secondary outline-none data-[highlighted]:bg-surface-raised data-[highlighted]:text-fg data-[state=checked]:text-fg"
+                                >
+                                    <Select.ItemText>{o.label}</Select.ItemText>
+                                    <Select.ItemIndicator><Check size={14} strokeWidth={1.5} className="shrink-0 text-fg" /></Select.ItemIndicator>
+                                </Select.Item>
+                            ))}
+                        </Select.Viewport>
+                    </Select.Content>
+                </Select.Portal>
+            </Select.Root>
         </div>
     );
 }
