@@ -16,11 +16,15 @@ export function Input({ label, ...rest }: { label: string } & InputHTMLAttribute
     return <Label label={label}><input className={field} {...rest} /></Label>;
 }
 
-export function Select({ label, options, ...rest }: { label: string; options: string[] } & SelectHTMLAttributes<HTMLSelectElement>) {
+type Option = string | { value: string; label: string };
+
+export function Select({ label, options, ...rest }: { label: string; options: Option[] } & SelectHTMLAttributes<HTMLSelectElement>) {
     return (
         <Label label={label}>
             <select className={`${field} appearance-none bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-9`} style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 stroke=%27%23a1a1aa%27 stroke-width=%271.5%27 fill=%27none%27/%3E%3C/svg%3E")' }} {...rest}>
-                {options.map((o) => <option key={o}>{o}</option>)}
+                {options.map((o) => typeof o === 'string'
+                    ? <option key={o}>{o}</option>
+                    : <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
         </Label>
     );
