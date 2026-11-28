@@ -8,12 +8,12 @@ import { PageHeader, SectionTitle, Button, Box, Chip, Tag, Tabs, Input, Select, 
  * Decisions and reasoning: the "Design system" doc (Nov 2026). */
 
 const PAGES = [
-    { key: 'home', name: 'Home', lead: 'Welcome to', accent: 'the Circuit', hex: '#7c5cff' },
-    { key: 'vault', name: 'Console Vault', lead: 'Console', accent: 'Vault', hex: '#2ec4b6' },
-    { key: 'best', name: 'Best of', lead: 'Best', accent: 'Of', hex: '#f2b705' },
-    { key: 'fabricators', name: 'Fabricators', lead: 'The', accent: 'Fabricators', hex: '#7fb800' },
-    { key: 'vs', name: 'VS Mode', lead: 'VS', accent: 'Mode', hex: '#2f5bea / #e63946' },
-    { key: 'news', name: 'News', lead: 'Circuit', accent: 'News', hex: '#ff7a1a' },
+    { key: 'home', name: 'Home', lead: 'Welcome to', accent: 'the Circuit', hex: '#8b5cf6' },
+    { key: 'vault', name: 'Console Vault', lead: 'Console', accent: 'Vault', hex: '#22d3ee' },
+    { key: 'best', name: 'Best of', lead: 'Best', accent: 'Of', hex: '#facc15' },
+    { key: 'fabricators', name: 'Fabricators', lead: 'The', accent: 'Fabricators', hex: '#34d399' },
+    { key: 'vs', name: 'VS Mode', lead: 'VS', accent: 'Mode', hex: '#3b82f6 / #ef4444' },
+    { key: 'news', name: 'News', lead: 'Circuit', accent: 'News', hex: '#fb923c' },
 ] as const;
 
 const SURFACES = [
@@ -25,7 +25,7 @@ const SURFACES = [
     ['fg', '#f4f4f5', 'Headings, names, values', 'bg-fg'],
     ['fg-secondary', '#a1a1aa', 'Reading text, subtitles', 'bg-fg-secondary'],
     ['fg-muted', '#71717a', 'Brands, captions, hints', 'bg-fg-muted'],
-    ['status-success', '#7fb800', 'In stock, good emulation', 'bg-status-success'],
+    ['status-success', '#34d399', 'In stock, good emulation', 'bg-status-success'],
     ['status-warning', '#ffb020', 'Beta, rumours, missing data', 'bg-status-warning'],
     ['status-error', '#ff4d5e', 'Errors, discontinued, delete', 'bg-status-error'],
 ] as const;
