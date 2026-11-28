@@ -8,7 +8,7 @@ export default function SystemAnalysis({ description }: SystemAnalysisProps) {
     if (!description) return null;
 
     return (
-        <div className="font-mono text-sm text-gray-400 leading-relaxed whitespace-pre-line">
+        <div className="text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line max-w-[72ch]">
             {description}
         </div>
     );

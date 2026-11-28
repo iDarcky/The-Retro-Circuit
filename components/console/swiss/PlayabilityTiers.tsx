@@ -15,11 +15,11 @@ import type { EmulationProfile } from '../../../lib/types';
  * underneath so the omission is visible. */
 
 const GRADE_CLASS: Record<number, string> = {
-    5: 'bg-emerald-400',
-    4: 'bg-cyan-400',
-    3: 'bg-violet-500',
-    2: 'bg-orange-500',
-    1: 'bg-rose-500',
+    5: 'bg-status-success',
+    4: 'bg-status-success',
+    3: 'bg-fg-secondary',
+    2: 'bg-status-warning',
+    1: 'bg-status-error',
 };
 
 /** Minimum grade each filter admits. */
@@ -53,7 +53,7 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
     return (
         <div>
             <div className="flex flex-wrap items-center gap-3 mb-4">
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-gray-500">
+                <span className="font-mono text-ds-caption text-fg-muted">
                     Playability by system
                 </span>
                 <div className="flex gap-px ml-auto" role="group" aria-label="Filter systems by grade">
@@ -63,10 +63,10 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                             type="button"
                             onClick={() => setFilter(f.key)}
                             aria-pressed={filter === f.key}
-                            className={`px-2.5 py-1.5 border font-mono text-[9px] uppercase tracking-wider transition-colors ${
+                            className={`px-2.5 py-1.5 border font-mono text-ds-caption transition-colors ${
                                 filter === f.key
-                                    ? 'border-white bg-white text-black'
-                                    : 'border-white/10 text-gray-500 hover:text-white hover:border-white/40'
+                                    ? 'border-fg bg-fg text-surface-page'
+                                    : 'border-line text-fg-muted hover:text-fg hover:border-fg-muted'
                             }`}
                         >
                             {f.label}
@@ -75,12 +75,12 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                 </div>
             </div>
 
-            <div className="border border-white/10">
+            <div className="border border-line">
                 {rows.map(row => (
-                    <div key={row.n} className="grid grid-cols-1 sm:grid-cols-[130px_1fr] border-b border-white/10 last:border-b-0">
-                        <div className="px-4 py-3 bg-white/[0.02] border-b sm:border-b-0 sm:border-r border-white/10">
-                            <div className="font-mono text-[9px] uppercase tracking-widest text-gray-600">Tier {row.n}</div>
-                            <div className="font-mono text-[11px] text-gray-400 mt-1">{row.title}</div>
+                    <div key={row.n} className="grid grid-cols-1 sm:grid-cols-[130px_1fr] border-b border-line last:border-b-0">
+                        <div className="px-4 py-3 bg-surface-card border-b sm:border-b-0 sm:border-r border-line">
+                            <div className="font-mono text-ds-caption text-fg-muted">Tier {row.n}</div>
+                            <div className="font-mono text-ds-label text-fg-secondary mt-1">{row.title}</div>
                         </div>
 
                         {/* Horizontally scrollable rather than reflowing: a tier is a unit. */}
@@ -92,11 +92,11 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                                     <div
                                         key={sys.key}
                                         title={`${sys.label} — ${sys.grade}`}
-                                        className={`flex-1 min-w-[92px] px-3 py-3 border-r border-white/10 last:border-r-0 transition-opacity ${
+                                        className={`flex-1 min-w-[92px] px-3 py-3 border-r border-line last:border-r-0 transition-opacity ${
                                             dim ? 'opacity-25' : ''
                                         }`}
                                     >
-                                        <div className="font-mono text-[9.5px] text-gray-400 truncate">{sys.label}</div>
+                                        <div className="font-mono text-ds-caption text-fg-secondary truncate">{sys.label}</div>
                                         <div className="flex gap-0.5 mt-2" aria-hidden="true">
                                             {[1, 2, 3, 4, 5].map(n => (
                                                 <span
@@ -105,7 +105,7 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                                                 />
                                             ))}
                                         </div>
-                                        <div className="font-mono text-[8.5px] uppercase tracking-wider text-gray-600 mt-1.5">
+                                        <div className="font-mono text-ds-caption text-fg-muted mt-1.5">
                                             {sys.grade}
                                         </div>
                                     </div>
@@ -116,7 +116,7 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                 ))}
             </div>
 
-            <div className="font-mono text-[9px] uppercase tracking-wider text-gray-600 mt-3">
+            <div className="font-mono text-ds-caption text-fg-muted mt-3">
                 {shown} of {total} systems graded
                 {shown < total && <> · the rest are untested, not unplayable</>}
             </div>

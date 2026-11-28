@@ -12,7 +12,7 @@ import { type FC } from 'react';
  */
 
 const AffiliateDisclosure: FC<{ className?: string; compact?: boolean }> = ({ className = '', compact = false }) => (
-    <p className={`font-mono text-[9.5px] leading-relaxed text-gray-600 ${className}`}>
+    <p className={`font-mono text-ds-caption leading-relaxed text-fg-muted ${className}`}>
         As an Amazon Associate I earn from qualifying purchases.
         {!compact && (
             <>

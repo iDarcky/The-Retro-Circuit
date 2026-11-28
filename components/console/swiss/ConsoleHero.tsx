@@ -51,14 +51,14 @@ interface Props {
 
 const Chip: FC<{ children: React.ReactNode; tone?: 'violet' | 'cyan' | 'orange' | 'emerald' | 'plain' }> = ({ children, tone = 'plain' }) => {
     const tones = {
-        violet: 'text-violet-400 border-violet-500/40',
-        cyan: 'text-cyan-400 border-cyan-500/40',
-        orange: 'text-orange-500 border-orange-500/50',
-        emerald: 'text-emerald-400 border-emerald-500/40',
-        plain: 'text-gray-400 border-white/15',
+        violet: 'text-fg border-fg-muted',
+        cyan: 'text-fg border-fg-muted',
+        orange: 'text-status-warning border-status-warning',
+        emerald: 'text-fg border-fg-muted',
+        plain: 'text-fg-secondary border-line-strong',
     };
     return (
-        <span className={`inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[10px] uppercase tracking-widest ${tones[tone]}`}>
+        <span className={`inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-ds-caption ${tones[tone]}`}>
             {children}
         </span>
     );
@@ -146,16 +146,16 @@ const ConsoleHero: FC<Props> = ({
 
             {/* Breadcrumb — the brand carries the product, so it is a real link. */}
             <nav aria-label="Breadcrumb" className="mb-4 md:mb-6">
-                <ol className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] overflow-hidden">
+                <ol className="flex items-center gap-1.5 font-mono text-ds-caption overflow-hidden">
                     <li className="shrink-0">
-                        <Link href="/consoles" className="text-gray-500 hover:text-white transition-colors">Vault</Link>
+                        <Link href="/consoles" className="text-fg-muted hover:text-fg transition-colors">Vault</Link>
                     </li>
                     {brand && brandSlug && (
                         <li className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-gray-700" aria-hidden="true">&rsaquo;</span>
+                            <span className="text-fg-muted" aria-hidden="true">&rsaquo;</span>
                             <Link
                                 href={`/fabricators/${brandSlug}`}
-                                className="text-gray-500 hover:text-violet-300 transition-colors"
+                                className="text-fg-muted hover:text-fg transition-colors"
                             >
                                 {brand}
                             </Link>
@@ -164,8 +164,8 @@ const ConsoleHero: FC<Props> = ({
                     {/* The name is right below in the h1, so on a phone the trail ends at the
                         brand rather than wrapping to a second line to repeat it. */}
                     <li className="hidden sm:flex items-center gap-1.5 min-w-0" aria-current="page">
-                        <span className="text-gray-700" aria-hidden="true">&rsaquo;</span>
-                        <span className="text-gray-300 truncate">{consoleData.name}</span>
+                        <span className="text-fg-muted" aria-hidden="true">&rsaquo;</span>
+                        <span className="text-fg truncate">{consoleData.name}</span>
                     </li>
                 </ol>
             </nav>
@@ -178,23 +178,22 @@ const ConsoleHero: FC<Props> = ({
                         brandSlug ? (
                             <Link
                                 href={`/fabricators/${brandSlug}`}
-                                className="group inline-flex items-baseline gap-2 mb-2.5 font-mono text-[15px] uppercase
-                                           tracking-[0.16em] text-gray-400 hover:text-violet-300 transition-colors"
+                                className="group inline-flex items-baseline gap-2 mb-2.5 font-mono text-[15px] text-fg-secondary hover:text-fg transition-colors"
                             >
                                 {brand}
-                                <span className="font-mono text-[10px] text-gray-700 group-hover:text-violet-400 transition-colors">
+                                <span className="font-mono text-ds-caption text-fg-muted group-hover:text-fg transition-colors">
                                     All models &rarr;
                                 </span>
                             </Link>
                         ) : (
-                            <div className="font-mono text-[15px] uppercase tracking-[0.16em] text-gray-400 mb-2.5">{brand}</div>
+                            <div className="font-mono text-[15px] text-fg-secondary mb-2.5">{brand}</div>
                         )
                     )}
                     {/* The cursor is the brand's own mark — the logo is RETRO CIRCUIT_. A rule
                         underneath it would be a second, generic device saying the same thing. */}
-                    <h1 className="font-pixel text-2xl sm:text-3xl md:text-5xl text-white uppercase leading-none tracking-tighter break-words mb-4 md:mb-5">
+                    <h1 className="font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words mb-4 md:mb-5">
                         {consoleData.name}
-                        <span className="text-violet-500 motion-safe:animate-pulse">_</span>
+                        <span aria-hidden="true" className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent"><span className="ds-cursor">_</span></span>
                     </h1>
 
                     <div className="flex flex-wrap gap-1.5 md:gap-2 mb-5 md:mb-6">
@@ -210,10 +209,10 @@ const ConsoleHero: FC<Props> = ({
 
                 {/* ---- IMAGE ---- left column on desktop, via grid placement ------ */}
                 <div className="lg:col-start-1 lg:col-span-7 lg:row-start-1 lg:row-span-2">
-                    <div className="rc-bed relative w-full aspect-[4/3] border border-white/10 flex items-center justify-center overflow-hidden">
-                        <span className="absolute top-3 left-3 font-mono text-[10px] tracking-widest text-white/25">FIG. 01</span>
-                        <span className="absolute top-3 right-3 font-mono text-[10px] tracking-widest text-white/25 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 bg-violet-500 inline-block" aria-hidden="true" />
+                    <div className="bg-surface-raised relative w-full aspect-[4/3] border border-line flex items-center justify-center overflow-hidden">
+                        <span className="absolute top-3 left-3 font-mono text-ds-caption text-fg-muted">FIG. 01</span>
+                        <span className="absolute top-3 right-3 font-mono text-ds-caption text-fg-muted flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 bg-fg-muted inline-block" aria-hidden="true" />
                             In Vault
                         </span>
 
@@ -228,14 +227,14 @@ const ConsoleHero: FC<Props> = ({
                                 className={`max-w-[82%] max-h-[82%] object-contain ${isPixelFallback ? '[image-rendering:pixelated]' : ''}`}
                             />
                         ) : (
-                            <span className="font-pixel text-xl text-zinc-700">NO SIGNAL</span>
+                            <span className="font-mono text-ds-label text-fg-muted">No photo yet</span>
                         )}
 
-                        <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-white/25 uppercase">
+                        <span className="absolute bottom-3 left-3 font-mono text-ds-caption text-fg-muted">
                             {[consoleData.form_factor, specs.screen_size_inch ? `${specs.screen_size_inch}"` : null].filter(Boolean).join(' · ')}
                         </span>
                         {cornerFact && (
-                            <span className="absolute bottom-3 right-3 font-mono text-[10px] tracking-widest text-white/25 uppercase">
+                            <span className="absolute bottom-3 right-3 font-mono text-ds-caption text-fg-muted">
                                 {cornerFact}
                             </span>
                         )}
@@ -250,8 +249,8 @@ const ConsoleHero: FC<Props> = ({
                                         onClick={() => onHeroIndex(i)}
                                         aria-current={i === heroIndex}
                                         aria-label={s.alt_text || `View ${s.kind || 'image'} of ${consoleData.name}`}
-                                        className={`flex aspect-video w-full items-center justify-center overflow-hidden border bg-black/40 transition-colors ${
-                                            i === heroIndex ? 'border-violet-500' : 'border-white/10 hover:border-white/40'
+                                        className={`flex aspect-video w-full items-center justify-center overflow-hidden border bg-surface-raised transition-colors ${
+                                            i === heroIndex ? 'border-fg' : 'border-line hover:border-fg-muted'
                                         }`}
                                     >
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -283,20 +282,20 @@ const ConsoleHero: FC<Props> = ({
                                 medianScore={tierStats?.medianScore ?? null}
                             />
                         ) : (
-                            <div className="border border-white/10 bg-white/[0.02] p-4">
-                                <div className="font-mono text-[9px] uppercase tracking-widest text-gray-500 mb-3">Circuit Score</div>
-                                <div className="font-pixel text-lg text-gray-600 leading-none">Untested</div>
-                                <div className="font-mono text-[10px] text-gray-500 mt-3">No graded emulation profile yet</div>
+                            <div className="border border-line bg-surface-card p-4">
+                                <div className="font-mono text-ds-caption text-fg-muted mb-3">Circuit Score</div>
+                                <div className="text-ds-heading text-fg-muted leading-none">Untested</div>
+                                <div className="font-mono text-ds-caption text-fg-muted mt-3">No graded emulation profile yet</div>
                             </div>
                         )}
                     </div>
 
                     {verdict && (
-                        <div className="border-l-[3px] border-violet-500 bg-violet-500/[0.07] px-4 py-3 mb-5">
-                            <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-violet-300 mb-2">
+                        <div className="border border-line bg-surface-card px-4 py-3 mb-5">
+                            <div className="font-mono text-ds-caption text-fg mb-2">
                                 The short version
                             </div>
-                            <p className="font-mono text-[13px] text-gray-200 leading-relaxed m-0">{verdict}</p>
+                            <p className="text-ds-body text-fg leading-relaxed m-0">{verdict}</p>
                         </div>
                     )}
 
@@ -304,17 +303,15 @@ const ConsoleHero: FC<Props> = ({
                     <div className="flex flex-wrap items-stretch gap-2">
                         <Link
                             href={compareUrl}
-                            className="flex-1 min-w-[150px] flex items-center justify-center gap-2 px-4 py-3 bg-violet-600 hover:bg-violet-500
-                                       text-white font-mono text-[11px] uppercase tracking-widest transition-colors"
+                            className="flex-1 min-w-[150px] flex items-center justify-center gap-2 px-4 py-3 bg-fg hover:bg-fg-secondary text-surface-page font-mono text-ds-label transition-colors"
                         >
                             Add to Arena
                         </Link>
                         {discontinued && (
                             <div className="flex-1 min-w-[150px] flex flex-col items-center justify-center px-4 py-2.5
-                                            border border-dashed border-white/15 text-gray-500 font-mono text-[11px]
-                                            uppercase tracking-widest text-center">
+                                            border border-dashed border-line-strong text-fg-muted font-mono text-ds-label text-center">
                                 <span>Discontinued</span>
-                                <span className="text-[9px] tracking-wider opacity-70 normal-case mt-0.5">
+                                <span className="text-ds-caption opacity-70 mt-0.5">
                                     no longer sold new
                                 </span>
                             </div>
@@ -325,16 +322,16 @@ const ConsoleHero: FC<Props> = ({
                                 target="_blank"
                                 rel="noopener noreferrer sponsored"
                                 className={`flex-1 min-w-[150px] flex flex-col items-center justify-center px-4 py-2.5 font-mono
-                                            text-[11px] uppercase tracking-widest transition-colors ${
+                                            text-ds-label transition-colors ${
                                     buy.confidence === 'direct'
-                                        ? 'border border-cyan-500/60 text-cyan-400 hover:bg-cyan-500 hover:text-black'
-                                        : 'border border-dashed border-orange-500/50 text-orange-400 hover:bg-orange-500 hover:text-black'
+                                        ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
+                                        : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
                                 }`}
                             >
                                 <span>
                                     {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
                                 </span>
-                                <span className="text-[9px] tracking-wider opacity-70 normal-case mt-0.5">
+                                <span className="text-ds-caption opacity-70 mt-0.5">
                                     {price ? `from $${price}` : buy.confidence === 'direct' ? 'live listing' : 'no direct listing yet'}
                                 </span>
                             </a>
@@ -343,11 +340,11 @@ const ConsoleHero: FC<Props> = ({
                             type="button"
                             onClick={onShare}
                             aria-label="Copy link to this console"
-                            className="relative px-4 py-3 border border-white/15 text-gray-400 hover:border-white hover:text-white transition-colors"
+                            className="relative px-4 py-3 border border-line-strong text-fg-secondary hover:border-fg hover:text-fg transition-colors"
                         >
                             <Share2 className="w-4 h-4" />
                             {shareCopied && (
-                                <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-white text-black px-2 py-1 font-mono text-[9px] whitespace-nowrap">
+                                <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-fg text-surface-page px-2 py-1 font-mono text-ds-caption whitespace-nowrap">
                                     COPIED
                                 </span>
                             )}
@@ -358,18 +355,18 @@ const ConsoleHero: FC<Props> = ({
                     {discontinued && successor && (
                         <Link
                             href={`/consoles/${successor.slug}`}
-                            className="group mt-3 flex items-center justify-between gap-3 border border-white/10 px-4 py-3
-                                       hover:border-violet-500/60 hover:bg-violet-500/[0.06] transition-colors"
+                            className="group mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3
+                                       hover:border-fg-muted hover:bg-surface-raised transition-colors"
                         >
                             <span className="min-w-0">
-                                <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-gray-500 mb-1">
+                                <span className="block font-mono text-ds-caption text-fg-muted mb-1">
                                     Current model
                                 </span>
-                                <span className="block font-mono text-[12.5px] text-white truncate group-hover:text-violet-300 transition-colors">
+                                <span className="block font-mono text-ds-label text-fg truncate group-hover:text-fg transition-colors">
                                     {successor.name}
                                 </span>
                             </span>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-violet-400 shrink-0">
+                            <span className="font-mono text-ds-caption text-fg shrink-0">
                                 View &rarr;
                             </span>
                         </Link>

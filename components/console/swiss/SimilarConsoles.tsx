@@ -94,8 +94,8 @@ export default function SimilarConsoles({ currentConsole }: SimilarConsolesProps
 
     if (isLoading) {
         return (
-            <div className="w-full h-48 flex items-center justify-center border border-white/10 bg-white/[0.02]">
-                <div className="font-mono text-zinc-500 text-sm animate-pulse">ANALYZING DATABASE FOR MATCHES...</div>
+            <div className="w-full h-48 flex items-center justify-center border border-line bg-surface-card">
+                <div className="font-mono text-fg-muted text-ds-label animate-pulse">ANALYZING DATABASE FOR MATCHES...</div>
             </div>
         );
     }
@@ -110,7 +110,7 @@ export default function SimilarConsoles({ currentConsole }: SimilarConsolesProps
          * full-width buttons each, so three of them ran longer than the specification
          * section they follow. An alternative is a glance, not a landing page: the whole
          * card is the link, and the comparison is a hairline row underneath. */
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--rc-hair)] border border-white/10">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--rc-hair)] border border-line">
             {similarConsoles.map(consoleItem => {
                 const displayPrice = (consoleItem as any)._displayPrice;
 
@@ -122,8 +122,8 @@ export default function SimilarConsoles({ currentConsole }: SimilarConsolesProps
 
                 return (
                     <div key={consoleItem.id} className="rc-cell group">
-                        <Link href={`/consoles/${consoleItem.slug}`} className="block p-3 hover:bg-white/[0.03] transition-colors">
-                            <div className="rc-bed relative h-[74px] flex items-center justify-center border border-white/[0.07] mb-2.5">
+                        <Link href={`/consoles/${consoleItem.slug}`} className="block p-3 hover:bg-surface-card transition-colors">
+                            <div className="bg-surface-raised relative h-[74px] flex items-center justify-center border border-line mb-2.5">
                                 {imageUrl ? (
                                     <Image
                                         src={imageUrl.startsWith('http') ? imageUrl : `/${imageUrl.replace(/^\//, '')}`}
@@ -133,22 +133,22 @@ export default function SimilarConsoles({ currentConsole }: SimilarConsolesProps
                                         className="object-contain p-2 opacity-85 group-hover:opacity-100 transition-opacity"
                                     />
                                 ) : (
-                                    <span className="font-pixel text-lg text-zinc-800">?</span>
+                                    <span className="font-pixel text-lg text-fg-muted">?</span>
                                 )}
                             </div>
 
-                            <div className="font-mono text-[9px] uppercase tracking-widest text-gray-600 truncate">
+                            <div className="font-mono text-ds-caption text-fg-muted truncate">
                                 {consoleItem.manufacturer?.name || 'Unknown'}
                             </div>
-                            <div className="font-mono text-[12.5px] text-white truncate mt-0.5 group-hover:text-violet-300 transition-colors">
+                            <div className="font-mono text-ds-label text-fg truncate mt-0.5 group-hover:text-fg transition-colors">
                                 {consoleItem.name}
                             </div>
                             <div className="flex items-baseline justify-between gap-2 mt-2">
-                                <span className="font-mono text-[13px] font-bold text-emerald-400 tabular-nums">
-                                    {displayPrice > 0 ? `$${displayPrice}` : <span className="text-gray-700">&mdash;</span>}
+                                <span className="font-mono text-ds-label font-bold text-fg tabular-nums">
+                                    {displayPrice > 0 ? `$${displayPrice}` : <span className="text-fg-muted">&mdash;</span>}
                                 </span>
                                 {consoleItem.form_factor && (
-                                    <span className="font-mono text-[9px] uppercase tracking-wider text-gray-600 truncate">
+                                    <span className="font-mono text-ds-caption text-fg-muted truncate">
                                         {consoleItem.form_factor}
                                     </span>
                                 )}
@@ -157,8 +157,7 @@ export default function SimilarConsoles({ currentConsole }: SimilarConsolesProps
 
                         <Link
                             href={`/arena/${currentConsole.slug}-vs-${consoleItem.slug}`}
-                            className="block border-t border-white/[0.07] px-3 py-2 font-mono text-[9px] uppercase
-                                       tracking-widest text-gray-600 hover:bg-white hover:text-black transition-colors"
+                            className="block border-t border-line px-3 py-2 font-mono text-ds-caption text-fg-muted hover:bg-fg hover:text-surface-page transition-colors"
                         >
                             Compare &rarr;
                         </Link>

@@ -72,7 +72,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     // Modal State
     const [isVariantModalOpen, setIsVariantModalOpen] = useState(false);
     const [isEmulationModalOpen, setIsEmulationModalOpen] = useState(false);
-    const [techViewMode, setTechViewMode] = useState<'grid' | 'table' | 'ribbon'>('grid');
 
     useEffect(() => {
         const variantSlug = searchParams?.get('variant');
@@ -151,7 +150,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     });
 
     return (
-        <div className="w-full min-h-screen bg-[#09090b] text-white selection:bg-orange-500/30 selection:text-white pb-20">
+        <div data-page="vault" className="w-full min-h-screen bg-surface-page text-fg pb-20">
 
              {/* FOLD: the device, the price, the tier, the two actions. */}
              <ConsoleHero
@@ -169,8 +168,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 catalogueStats={catalogueStats}
                 successor={successor}
                 belowImage={consoleData.description ? (
-                    <div id="analysis" className="scroll-mt-32 rc-rule-top pt-[18px] mt-10">
-                        <h2 className="font-pixel text-[13px] md:text-[15px] text-violet-500 uppercase tracking-widest mb-5">
+                    <div id="analysis" className="scroll-mt-32 border-t border-line pt-8 mt-10">
+                        <h2 className="font-pixel text-ds-title uppercase text-fg mb-5">
                             System Analysis
                         </h2>
                         <SystemAnalysis description={consoleData.description} />
@@ -205,8 +204,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                             <button
                                 type="button"
                                 onClick={() => setIsVariantModalOpen(true)}
-                                className="px-3 py-2 border border-white/15 text-gray-400 hover:border-white hover:text-white
-                                           font-mono text-[10px] uppercase tracking-widest transition-colors"
+                                className="px-3 py-2 border border-line-strong text-fg-secondary hover:border-fg hover:text-fg
+                                           font-mono text-ds-caption transition-colors"
                             >
                                 Full spec table
                             </button>
@@ -236,27 +235,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     id="tech"
                     eyebrow="Every recorded field for this configuration"
                     title="FULL SPECIFICATIONS"
-                    actions={
-                        <div className="flex gap-px" role="group" aria-label="Specification layout">
-                            {(['grid', 'table', 'ribbon'] as const).map(mode => (
-                                <button
-                                    key={mode}
-                                    type="button"
-                                    onClick={() => setTechViewMode(mode)}
-                                    aria-pressed={techViewMode === mode}
-                                    className={`px-2.5 py-1.5 border font-mono text-[9px] uppercase tracking-wider transition-colors ${
-                                        techViewMode === mode
-                                            ? 'border-white bg-white text-black'
-                                            : 'border-white/10 text-gray-500 hover:text-white hover:border-white/40'
-                                    }`}
-                                >
-                                    {mode}
-                                </button>
-                            ))}
-                        </div>
-                    }
                 >
-                     <TechnicalReference mergedSpecs={mergedSpecs} viewMode={techViewMode as 'grid' | 'table' | 'ribbon'} />
+                     <TechnicalReference mergedSpecs={mergedSpecs}  />
                 </Section>
 
                 {/* ROW 4: LINKS — reviews and retail */}
