@@ -53,7 +53,7 @@ const Chip: FC<{ children: React.ReactNode; tone?: 'violet' | 'cyan' | 'orange' 
     const tones = {
         violet: 'text-fg border-fg-muted',
         cyan: 'text-fg border-fg-muted',
-        orange: 'text-status-warning border-status-warning',
+        orange: 'text-fg border-fg-muted',
         emerald: 'text-fg border-fg-muted',
         plain: 'text-fg-secondary border-line-strong',
     };
