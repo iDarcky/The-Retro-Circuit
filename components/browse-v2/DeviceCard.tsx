@@ -35,12 +35,12 @@ export default function DeviceCard({ d, priority = false }: { d: CardDevice; pri
     return (
         <Link
             href={`/consoles/${d.slug}`}
-            className="group flex flex-col border border-line bg-surface-card transition duration-150 ease-out hover:border-page hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-page"
+            className="group flex flex-col border border-line bg-surface-card transition duration-150 ease-out hover:border-fg-muted hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
         >
-            <span className="relative aspect-square flex items-center justify-center p-8 bg-surface-raised">
+            <span className="relative aspect-[4/3] flex items-center justify-center p-5 bg-surface-raised">
                 {d.image ? (
                     <span className="relative w-full h-full">
-                        <Image src={d.image} alt={d.name} fill sizes="(min-width: 1280px) 16vw, (min-width: 768px) 25vw, 45vw" className="object-contain" priority={priority} />
+                        <Image src={d.image} alt={d.name} fill sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw" className="object-contain" priority={priority} />
                     </span>
                 ) : (
                     <span className="font-mono text-ds-caption text-fg-muted">No photo yet</span>
@@ -53,7 +53,7 @@ export default function DeviceCard({ d, priority = false }: { d: CardDevice; pri
                 </span>
                 <span className="flex items-baseline justify-between gap-3">
                     <span className="text-ds-body font-semibold text-fg leading-tight truncate">{d.name}</span>
-                    {d.price ? <span className="shrink-0 font-mono text-ds-label text-page tabular-nums">${d.price}</span> : null}
+                    {d.price ? <span className="shrink-0 font-mono text-ds-label text-fg-secondary tabular-nums">${d.price}</span> : null}
                 </span>
             </span>
         </Link>

@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import DeviceCard, { type CardDevice, SHAPE_COLOR, osLabel } from './DeviceCard';
 import Bit from '../brand/Bit';
-import { PageHeader, Chip, Select, Button, Box } from '../ds';
+import { PageHeader, Chip, Dropdown, Button, Box } from '../ds';
 
 export interface BrowseDevice extends CardDevice {
     released?: number; // ms, for sorting
@@ -69,74 +69,82 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
     const reset = () => { setQ(''); setShapes([]); setBand(null); setOs(null); setBrand(''); };
     const toggleShape = (s: string) => { setShapes((cur) => (cur[0] === s ? [] : [s])); };
 
-    return (
-        <div>
-            <div className="px-5 md:px-12">
-                <div className="max-w-[1400px] mx-auto">
-                    <PageHeader
-                        lead="Console"
-                        accent="Vault"
-                        subtitle="The complete archive of handheld gaming history. Filter by shape, price and operating system, then sort by what matters to you."
+    const group = (title: string, children: React.ReactNode) => (
+        <div className="flex flex-col gap-2">
+            <span className="font-mono text-ds-caption text-fg-muted">{title}</span>
+            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 lg:mx-0 lg:px-0 lg:flex-wrap [scrollbar-width:none]">{children}</div>
+        </div>
+    );
+
+    const filters = (
+        <div className="flex flex-col gap-5">
+            <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-ds-caption text-fg-muted">Search</span>
+                <span className="relative">
+                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" aria-hidden />
+                    <input
+                        value={q}
+                        onChange={(e) => { setQ(e.target.value); }}
+                        placeholder="Name, brand or chip"
+                        className="h-10 w-full bg-surface-raised border border-line pl-9 pr-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-150"
                     />
-                </div>
+                </span>
+            </label>
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+                <Dropdown label="Brand" value={brand} onChange={setBrand} options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
+                <Dropdown label="Sort by" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
             </div>
+            {group('Shape', SHAPES.map((s) => (
+                <Chip key={s} className="shrink-0 inline-flex items-center gap-2 whitespace-nowrap" selected={shapes.includes(s.toLowerCase())} onClick={() => toggleShape(s.toLowerCase())}>
+                    <span aria-hidden className={`w-2 h-2 ${SHAPE_COLOR[s.toLowerCase()]}`} />{s}
+                </Chip>
+            )))}
+            {group('Price', PRICE_BANDS.map((b) => (
+                <Chip key={b.id} className="shrink-0 whitespace-nowrap" selected={band === b.id} onClick={() => { setBand(band === b.id ? null : b.id); }}>{b.label}</Chip>
+            )))}
+            {group('Operating system', osOptions.map((o) => (
+                <Chip key={o} className="shrink-0 whitespace-nowrap" selected={os === o} onClick={() => { setOs(os === o ? null : o); }}>{osLabel(o)}</Chip>
+            )))}
+        </div>
+    );
 
-            {/* Filters: all visible, sticky under the site header */}
-            <div className="sticky top-0 z-30 bg-surface-page border-y border-line px-5 md:px-12 py-4">
-                <div className="max-w-[1400px] mx-auto flex flex-col gap-3">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-                        <label className="flex-1 flex flex-col gap-1.5">
-                            <span className="font-mono text-ds-caption text-fg-muted">Search</span>
-                            <span className="relative">
-                                <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" aria-hidden />
-                                <input
-                                    value={q}
-                                    onChange={(e) => { setQ(e.target.value); }}
-                                    placeholder="Name, brand or chip"
-                                    className="h-10 w-full bg-surface-raised border border-line pl-9 pr-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-page transition-colors duration-150"
-                                />
-                            </span>
-                        </label>
-                        <div className="grid grid-cols-2 gap-3 sm:w-[340px]">
-                            <Select label="Brand" value={brand} onChange={(e) => setBrand(e.target.value)} options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
-                            <Select label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
+    return (
+        <div className="px-5 md:px-12 pb-24">
+            <div className="max-w-[1400px] mx-auto">
+                <PageHeader
+                    lead="Console"
+                    accent="Vault"
+                    subtitle="The complete archive of handheld gaming history. Filter by shape, price and operating system, then sort by what matters to you."
+                />
+
+                <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10 border-t border-line pt-8">
+                    {/* Filters: a side panel on desktop, stacked above the grid on phones */}
+                    <aside aria-label="Filters" className="mb-8 lg:mb-0 lg:sticky lg:top-24 lg:self-start">
+                        {filters}
+                    </aside>
+
+                    <section aria-label="Handhelds">
+                        <div className="flex items-center justify-between gap-4 mb-5 font-mono text-ds-label text-fg-muted" aria-live="polite">
+                            <span><span className="text-fg">{list.length}</span> of {devices.length} handhelds</span>
+                            {active && <button type="button" onClick={reset} className="text-fg-secondary hover:text-fg underline underline-offset-4 transition-colors duration-150">Clear filters</button>}
                         </div>
-                    </div>
-                    <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 md:mx-0 md:px-0 md:flex-wrap pb-1 md:pb-0 [scrollbar-width:none]">
-                        {SHAPES.map((s) => <Chip key={s} className="shrink-0 inline-flex items-center gap-2 whitespace-nowrap" selected={shapes.includes(s.toLowerCase())} onClick={() => toggleShape(s.toLowerCase())}><span aria-hidden className={`w-2 h-2 ${SHAPE_COLOR[s.toLowerCase()]}`} />{s}</Chip>)}
-                        <span className="w-px h-6 bg-line mx-1 shrink-0" aria-hidden />
-                        {PRICE_BANDS.map((b) => <Chip key={b.id} className="shrink-0 whitespace-nowrap" selected={band === b.id} onClick={() => { setBand(band === b.id ? null : b.id); }}>{b.label}</Chip>)}
-                        <span className="w-px h-6 bg-line mx-1 shrink-0" aria-hidden />
-                        {osOptions.map((o) => <Chip key={o} className="shrink-0 whitespace-nowrap" selected={os === o} onClick={() => { setOs(os === o ? null : o); }}>{osLabel(o)}</Chip>)}
-                    </div>
-                    <div className="flex items-center gap-4 font-mono text-ds-label text-fg-muted" aria-live="polite">
-                        <span><span className="text-fg">{list.length}</span> of {devices.length} handhelds</span>
-                        {active && <button type="button" onClick={reset} className="text-page hover:text-fg underline underline-offset-4 transition-colors duration-150">Clear filters</button>}
-                    </div>
-                </div>
-            </div>
-
-            {/* Results */}
-            <section className="px-5 md:px-12 py-8" aria-label="Handhelds">
-                <div className="max-w-[1400px] mx-auto">
-                    {list.length === 0 ? (
-                        <Box className="flex flex-col sm:flex-row items-center gap-6 px-6 py-12 justify-center">
-                            <Bit size={110} />
-                            <div>
-                                <p className="font-pixel text-ds-title text-fg">Nothing matches all of that.</p>
-                                <p className="mt-2 text-ds-body text-fg-secondary">Try fewer filters.</p>
-                                <Button className="mt-4" onClick={reset}>Clear filters</Button>
-                            </div>
-                        </Box>
-                    ) : (
-                        <>
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 md:gap-6">
+                        {list.length === 0 ? (
+                            <Box className="flex flex-col sm:flex-row items-center gap-6 px-6 py-12 justify-center">
+                                <Bit size={110} />
+                                <div>
+                                    <p className="font-pixel text-ds-title text-fg">Nothing matches all of that.</p>
+                                    <p className="mt-2 text-ds-body text-fg-secondary">Try fewer filters.</p>
+                                    <Button className="mt-4" onClick={reset}>Clear filters</Button>
+                                </div>
+                            </Box>
+                        ) : (
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-5">
                                 {list.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 6} />)}
                             </div>
-                        </>
-                    )}
+                        )}
+                    </section>
                 </div>
-            </section>
+            </div>
         </div>
     );
 }

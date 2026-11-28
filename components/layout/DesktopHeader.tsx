@@ -10,17 +10,21 @@ import { Search } from 'lucide-react';
  * use the same token. */
 export const NAV_ITEMS = [
   { name: 'Consoles', path: '/consoles', page: 'vault' },
-  { name: 'Best of', path: '/best', page: 'best' },
   { name: 'Fabricators', path: '/fabricators', page: 'fabricators' },
   { name: 'VS Mode', path: '/arena', page: 'vs' },
-  { name: 'News', path: '/news', page: 'news' },
+  { name: 'News & Guides', path: '/news', page: 'news' },
 ] as const;
 
+/** Best of guides live under News & Guides, so /best keeps that tab lit. */
+const isActiveFor = (path: string, pathname: string) =>
+  pathname.startsWith(path) || (path === '/news' && pathname.startsWith('/best'));
+
 export function pageFor(pathname: string): string {
+  if (pathname.startsWith('/best')) return 'best';
   return NAV_ITEMS.find((n) => pathname.startsWith(n.path))?.page ?? 'home';
 }
 
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-page focus-visible:-outline-offset-2';
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg focus-visible:outline-offset-2';
 
 /** The four face buttons, the site's small mark, as square pixels. */
 export function FaceButtons() {
@@ -40,8 +44,8 @@ export default function DesktopHeader() {
 
   return (
     <div data-site-header data-page={pageFor(pathname)} className="sticky top-0 z-50 flex flex-col bg-surface-page border-b-2 border-page">
-      <nav aria-label="Main" className="hidden md:flex h-16 items-stretch divide-x divide-line">
-        <Link href="/" className={`group shrink-0 flex items-center gap-3 px-4 lg:px-6 hover:bg-surface-card transition-colors duration-150 ${focus}`}>
+      <nav aria-label="Main" className="hidden md:flex h-16 items-center gap-6 px-4 lg:px-8">
+        <Link href="/" className={`group shrink-0 flex items-center gap-3 h-10 ${focus}`}>
           <FaceButtons />
           <span className="hidden lg:inline font-pixel text-ds-caption leading-none text-fg whitespace-nowrap">
             RETRO CIRCUIT<span className="ds-cursor text-page">_</span>
@@ -49,50 +53,42 @@ export default function DesktopHeader() {
           <span className="sr-only lg:hidden">The Retro Circuit</span>
         </Link>
 
-        <div className="flex-1 min-w-0 flex items-center justify-center px-3 lg:px-6">
-          <button
-            type="button"
-            onClick={openSearch}
-            aria-label="Search the database"
-            className={`group h-10 w-10 xl:w-full xl:max-w-sm flex items-center justify-center xl:justify-between bg-surface-raised border border-line xl:px-3 text-fg-muted hover:text-fg hover:border-page transition-colors duration-150 ${focus}`}
-          >
-            <span className="flex items-center gap-2.5">
-              <Search size={16} strokeWidth={1.5} />
-              <span className="hidden xl:inline font-mono text-ds-label">Search handhelds, chips, brands</span>
-            </span>
-            <span className="hidden xl:flex gap-1 font-mono text-ds-caption">
-              <kbd className="border border-line px-1.5">⌘</kbd>
-              <kbd className="border border-line px-1.5">K</kbd>
-            </span>
-          </button>
-        </div>
-
-        <div className="flex items-stretch shrink-0">
+        <div className="flex-1 flex items-center justify-center gap-6 lg:gap-9">
           {NAV_ITEMS.map((item) => {
-            const isActive = pathname.startsWith(item.path);
+            const isActive = isActiveFor(item.path, pathname);
             return (
               <Link
                 key={item.path}
                 href={item.path}
                 data-page={item.page}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group relative flex items-center px-3 lg:px-4 xl:px-5 font-mono text-ds-label uppercase whitespace-nowrap transition-colors duration-150 ${isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'} ${focus}`}
+                className={`group relative py-1 font-mono text-ds-body whitespace-nowrap transition-colors duration-150 ${isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'} ${focus}`}
               >
                 {item.name}
-                <span className={`absolute bottom-0 left-3 right-3 lg:left-4 lg:right-4 xl:left-5 xl:right-5 h-[2px] ${item.page === 'vs' ? 'bg-gradient-to-r from-page to-page-2' : 'bg-page'} origin-left transition-transform duration-150 ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
+                <span className={`absolute -bottom-1 left-0 right-0 h-[2px] ${item.page === 'vs' ? 'bg-gradient-to-r from-page to-page-2' : 'bg-page'} origin-left transition-transform duration-200 ease-out ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
               </Link>
             );
           })}
         </div>
 
-        <Link
-          href="/finder"
-          data-page="home"
-          aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
-          className={`shrink-0 flex items-center px-4 lg:px-6 font-mono text-ds-label uppercase whitespace-nowrap bg-page text-page-ink hover:bg-fg transition-colors duration-150 ${focus}`}
-        >
-          Find mine
-        </Link>
+        <div className="shrink-0 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Search (Command K)"
+            title="Search  ⌘K"
+            className={`h-10 w-10 flex items-center justify-center text-fg-muted hover:text-fg border border-transparent hover:border-line transition-colors duration-150 ${focus}`}
+          >
+            <Search size={20} strokeWidth={1.5} />
+          </button>
+          <Link
+            href="/finder"
+            aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
+            className={`h-10 flex items-center px-4 font-mono text-ds-label whitespace-nowrap border border-line text-fg-secondary hover:text-fg hover:border-fg-muted transition-colors duration-150 ${focus}`}
+          >
+            Find mine
+          </Link>
+        </div>
       </nav>
     </div>
   );
