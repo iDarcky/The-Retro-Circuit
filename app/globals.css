@@ -176,6 +176,7 @@ body {
 [data-page="vs"]          { --page: #3b82f6; --page-2: #ef4444; }
 [data-page="news"]        { --page: #fb923c; --page-2: #fed7aa; }
 
-@keyframes dsBlink { 50% { opacity: 0; } }
-.ds-cursor { animation: dsBlink 1.6s steps(1) infinite; }
+/* visibility (not opacity) so the cursor can sit inside the gradient-clipped title text. */
+@keyframes dsBlink { 50% { visibility: hidden; } }
+.ds-cursor { animation: dsBlink 2s steps(1) infinite; }
 @media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }
