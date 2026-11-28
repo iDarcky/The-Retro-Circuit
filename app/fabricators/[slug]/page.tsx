@@ -3,7 +3,7 @@ import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { supabaseAnon } from '../../../lib/supabase/anon';
 import { ConsoleDetails } from '../../../lib/types';
-import FabricatorDetailClient from '../../../components/fabricator/FabricatorDetailClient';
+import BrandView from '../../../components/fabricator/BrandView';
 import { fetchPublicManufacturers } from '../../../app/actions/manufacturers';
 import { defaultVariantOf } from '../../../lib/normalize';
 
@@ -123,7 +123,7 @@ export default async function FabricatorDetailPage(props: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            <FabricatorDetailClient profile={profile} consoles={consoles} />
+            <BrandView profile={profile} consoles={consoles} />
         </>
     );
 }
