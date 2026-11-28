@@ -21,6 +21,7 @@ export function Dropdown({ label, value, options, onChange, className = '' }: {
     className?: string;
 }) {
     const id = useId();
+    const current = options.find((o) => o.value === value) ?? options[0];
     return (
         <div className={`flex flex-col gap-1.5 ${className}`}>
             <span id={`${id}-l`} className="font-mono text-ds-caption text-fg-muted">{label}</span>
@@ -29,7 +30,8 @@ export function Dropdown({ label, value, options, onChange, className = '' }: {
                     aria-labelledby={`${id}-l`}
                     className="group h-10 w-full flex items-center justify-between gap-2 bg-surface-raised border border-line px-3 text-left text-ds-body text-fg transition-colors duration-150 hover:border-fg-muted focus:outline-none focus-visible:border-fg-secondary data-[state=open]:border-fg-secondary"
                 >
-                    <span className="truncate"><Select.Value /></span>
+                    {/* Label passed in so it renders on the server too; Radix only learns the options once the list mounts. */}
+                    <span className="truncate"><Select.Value>{current?.label}</Select.Value></span>
                     <Select.Icon asChild>
                         <ChevronDown size={16} strokeWidth={1.5} className="shrink-0 text-fg-muted transition-transform duration-150 group-data-[state=open]:rotate-180" />
                     </Select.Icon>
