@@ -1,7 +1,7 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
 
-/** Underline tabs. The active tab gets a 2px page-colour line. */
+/** Underline tabs. The active tab gets a 2px white line. */
 export function Tabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }) {
     const [active, setActive] = useState(0);
     const id = useId();
@@ -17,7 +17,7 @@ export function Tabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }
                         aria-controls={`${id}-p${i}`}
                         onClick={() => setActive(i)}
                         className={`-mb-px h-11 shrink-0 border-b-2 font-mono text-ds-label transition-colors duration-150 ${
-                            active === i ? 'border-page text-fg' : 'border-transparent text-fg-muted hover:text-fg'
+                            active === i ? 'border-fg text-fg' : 'border-transparent text-fg-muted hover:text-fg'
                         }`}
                     >
                         {t.label}

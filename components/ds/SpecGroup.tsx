@@ -5,7 +5,7 @@ export function SpecGroup({ title, rows, open = true }: { title: string; rows: [
     return (
         <details open={open} className="group border border-line bg-surface-card">
             <summary className="flex h-12 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
-                <span className="font-pixel text-ds-caption uppercase text-page">{title}</span>
+                <span className="font-pixel text-ds-caption uppercase text-fg">{title}</span>
                 <span aria-hidden="true" className="font-mono text-fg-muted transition-transform duration-200 group-open:rotate-90">▸</span>
             </summary>
             <dl className="border-t border-line">
