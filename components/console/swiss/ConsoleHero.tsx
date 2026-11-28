@@ -193,7 +193,7 @@ const ConsoleHero: FC<Props> = ({
                         underneath it would be a second, generic device saying the same thing. */}
                     <h1 className="font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words mb-4 md:mb-5">
                         {consoleData.name}
-                        <span aria-hidden="true" className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent"><span className="ds-cursor">_</span></span>
+                        <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
                     </h1>
 
                     <div className="flex flex-wrap gap-1.5 md:gap-2 mb-5 md:mb-6">
