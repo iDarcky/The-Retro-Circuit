@@ -95,7 +95,7 @@ export const MobileSidebar: FC<MobileSidebarProps> = ({ isOpen, onClose, openSea
            <SidebarItem to="/fabricators" label="FABRICATORS" index={3} />
            <SidebarItem to="/arena" label="VS MODE" index={4} />
            <SidebarItem to="/news" label="NEWS & GUIDES" index={5} />
-           <SidebarItem to="/finder" label="FIND MINE" index={6} />
+           <SidebarItem to="/finder" label="HELP ME PICK" index={6} />
         </nav>
       </aside>
     </>

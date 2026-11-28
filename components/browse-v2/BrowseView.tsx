@@ -114,10 +114,10 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
                 <PageHeader
                     lead="Console"
                     accent="Vault"
-                    subtitle="The complete archive of handheld gaming history. Filter by shape, price and operating system, then sort by what matters to you."
+                    subtitle="Every retro handheld, with specs, prices and emulation results."
                 />
 
-                <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10 border-t border-line pt-8">
+                <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10 border-t border-line pt-6">
                     {/* Filters: a side panel on desktop, stacked above the grid on phones */}
                     <aside aria-label="Filters" className="mb-8 lg:mb-0 lg:sticky lg:top-24 lg:self-start">
                         {filters}
@@ -138,7 +138,7 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
                                 </div>
                             </Box>
                         ) : (
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-5">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4">
                                 {list.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 6} />)}
                             </div>
                         )}

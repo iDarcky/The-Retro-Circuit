@@ -48,7 +48,7 @@ export default function DesktopHeader() {
         <Link href="/" className={`group shrink-0 flex items-center gap-3 h-10 ${focus}`}>
           <FaceButtons />
           <span className="hidden lg:inline font-pixel text-ds-caption leading-none text-fg whitespace-nowrap">
-            RETRO CIRCUIT<span className="ds-cursor text-page">_</span>
+            RETRO CIRCUIT<span className="text-page">_</span>
           </span>
           <span className="sr-only lg:hidden">The Retro Circuit</span>
         </Link>
@@ -62,10 +62,10 @@ export default function DesktopHeader() {
                 href={item.path}
                 data-page={item.page}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group relative py-1 font-mono text-ds-body whitespace-nowrap transition-colors duration-150 ${isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'} ${focus}`}
+                className={`group relative py-1 font-pixel text-[11px] lg:text-[12px] leading-none whitespace-nowrap transition-colors duration-150 ${isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'} ${focus}`}
               >
                 {item.name}
-                <span className={`absolute -bottom-1 left-0 right-0 h-[2px] ${item.page === 'vs' ? 'bg-gradient-to-r from-page to-page-2' : 'bg-page'} origin-left transition-transform duration-200 ease-out ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
+                <span className={`absolute -bottom-1.5 left-0 right-0 h-[2px] ${item.page === 'vs' ? 'bg-gradient-to-r from-page to-page-2' : 'bg-page'} origin-left transition-transform duration-200 ease-out ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
               </Link>
             );
           })}
@@ -84,9 +84,9 @@ export default function DesktopHeader() {
           <Link
             href="/finder"
             aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
-            className={`h-10 flex items-center px-4 font-mono text-ds-label whitespace-nowrap border border-line text-fg-secondary hover:text-fg hover:border-fg-muted transition-colors duration-150 ${focus}`}
+            className={`h-10 flex items-center gap-2 px-4 font-mono text-ds-label whitespace-nowrap border border-fg-muted text-fg hover:bg-fg hover:text-surface-page hover:border-fg transition-colors duration-150 ${focus}`}
           >
-            Find mine
+            Help me pick
           </Link>
         </div>
       </nav>

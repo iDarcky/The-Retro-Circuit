@@ -9,14 +9,14 @@ export function PageHeader({ lead, accent, subtitle, actions }: {
     actions?: ReactNode;
 }) {
     return (
-        <header className="pt-12 md:pt-20 pb-10 md:pb-14">
+        <header className="pt-8 md:pt-12 pb-6 md:pb-8">
             <h1 className="font-pixel text-ds-display-sm md:text-ds-display text-fg text-balance">
                 {lead}{' '}
                 <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">
                     {accent}<span aria-hidden="true" className="ds-cursor">_</span>
                 </span>
             </h1>
-            {subtitle && <p className="mt-5 max-w-[52ch] text-ds-body-lg text-fg-secondary">{subtitle}</p>}
+            {subtitle && <p className="mt-3 max-w-[60ch] text-ds-body text-fg-secondary">{subtitle}</p>}
             {actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}
         </header>
     );

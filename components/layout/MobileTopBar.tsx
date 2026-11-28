@@ -27,7 +27,7 @@ const MobileTopBar: FC<MobileTopBarProps> = ({ onMenuClick, isSidebarOpen }) => 
                     <FaceButtons />
                     <span className="font-pixel text-ds-caption leading-tight text-fg">
                         RETRO CIRCUIT
-                        <span className="ds-cursor text-page">_</span>
+                        <span className="text-page">_</span>
                     </span>
                 </Link>
             </div>
