@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Gamepad2, Search, Cpu } from 'lucide-react';
-import { PageHeader, SectionTitle, Button, Box, Chip, Tag, Tabs, Input, Select, SpecGroup } from '../../components/ds';
+import { PageHeader, SectionTitle, Button, Box, Chip, Tag, Tabs, Input, Dropdown, SpecGroup } from '../../components/ds';
 
 /* The living reference for the design system. Every token and base component shows here,
  * drawn with the real code, so this page is always what the site actually uses.
@@ -48,7 +48,7 @@ const DONTS = [
     'Shadows, blur or glass. Depth comes from the three surfaces.',
     'Gradients, except the second word of a page title.',
     'Text smaller than 12px, or a size that is not in the scale.',
-    'More than one colour per page, apart from the status colours.',
+    'Page colour outside the page header and the site header. Buttons, chips and inputs stay neutral.',
     'Hand-made buttons. Use Button, main or outline.',
     'Raw hex values in components. Use the token names.',
 ];
@@ -56,6 +56,7 @@ const DONTS = [
 export default function DesignSystemPage() {
     const [page, setPage] = useState<(typeof PAGES)[number]['key']>('vault');
     const [chips, setChips] = useState<string[]>(['Android']);
+    const [sort, setSort] = useState('new');
     const current = PAGES.find((p) => p.key === page)!;
     const toggle = (c: string) => setChips((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
 
@@ -68,7 +69,7 @@ export default function DesignSystemPage() {
                     subtitle="The rules and building blocks every page of The Retro Circuit uses. Everything below is drawn with the real code, so it always matches the site."
                 />
 
-                {/* Page colour switcher: drives every example on this page. */}
+                {/* Page colour switcher: drives the page header and the colour samples. */}
                 <Box className="p-4 md:p-5 mb-16 flex flex-wrap items-center gap-3">
                     <span className="font-mono text-ds-label text-fg-muted mr-2">Preview as</span>
                     {PAGES.map((p) => (
@@ -81,7 +82,7 @@ export default function DesignSystemPage() {
                     <div className="grid gap-4 md:grid-cols-3">
                         {[
                             ['Calm by default', 'Dark background, flat surfaces, lots of space. Most of a page is plain and quiet.'],
-                            ['Retro in a few places', 'The pixel font, the cursor, the page colour and Bit are the fun parts. They stay in headings and small details.'],
+                            ['Retro in a few places', 'The pixel font, the cursor, the page colour and Bit are the fun parts. The page colour lives only in the header.'],
                             ['One way to do each thing', 'One header, one button, one box. If two pages show the same thing, they show it the same way.'],
                         ].map(([t, d]) => (
                             <Box key={t} className="p-5">
@@ -93,7 +94,7 @@ export default function DesignSystemPage() {
                 </section>
 
                 <section className="mb-20" aria-labelledby="colour">
-                    <SectionTitle id="colour" aside="60% surface · 30% grey · 10% page colour">Colour</SectionTitle>
+                    <SectionTitle id="colour" aside="page colour only in headers">Colour</SectionTitle>
                     <h3 className="text-ds-heading mb-4">Page colours</h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
                         {PAGES.map((p) => (
@@ -126,7 +127,7 @@ export default function DesignSystemPage() {
                         {TYPE.map(([token, spec, use, cls, sample]) => (
                             <div key={token} className="grid md:grid-cols-[240px_minmax(0,1fr)] gap-3 md:gap-8 px-4 md:px-6 py-6 border-b border-line last:border-b-0 bg-surface-card">
                                 <div>
-                                    <code className="font-mono text-ds-label text-page">{token}</code>
+                                    <code className="font-mono text-ds-label text-fg">{token}</code>
                                     <div className="font-mono text-ds-caption text-fg-muted mt-1">{spec}</div>
                                     <div className="text-ds-caption text-fg-muted">{use}</div>
                                 </div>
@@ -145,7 +146,7 @@ export default function DesignSystemPage() {
                                 {SPACE.map((s) => (
                                     <div key={s} className="flex items-center gap-4">
                                         <span className="w-12 font-mono text-ds-caption text-fg-muted text-right">{s}px</span>
-                                        <span className="h-3 bg-page" style={{ width: s * 3 }} />
+                                        <span className="h-3 bg-fg-muted" style={{ width: s * 3 }} />
                                     </div>
                                 ))}
                             </div>
@@ -159,7 +160,7 @@ export default function DesignSystemPage() {
                             </div>
                             <ul className="text-ds-body text-fg-secondary space-y-1">
                                 <li>Corners: 0px everywhere.</li>
-                                <li>Borders: 1px in line. Hover turns it to the page colour.</li>
+                                <li>Borders: 1px in line. Hover makes it lighter.</li>
                                 <li>Depth: the three surfaces only. No shadows, blur or glass.</li>
                                 <li>Motion: 150ms ease-out, 2px lift on hover, off for reduced motion.</li>
                             </ul>
@@ -189,20 +190,20 @@ export default function DesignSystemPage() {
                                 ))}
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <Tag>Android 14</Tag><Tag tone="page">New</Tag><Tag tone="success">In stock</Tag><Tag tone="warning">Rumoured</Tag><Tag tone="error">Discontinued</Tag>
+                                <Tag>Android 14</Tag><Tag>New</Tag><Tag tone="success">In stock</Tag><Tag tone="warning">Rumoured</Tag><Tag tone="error">Discontinued</Tag>
                             </div>
                         </Box>
                         <Box className="p-5">
-                            <h3 className="text-ds-heading mb-1">Input and Select</h3>
-                            <p className="text-ds-caption font-mono text-fg-muted mb-4">Raised surface, page-colour border on focus.</p>
+                            <h3 className="text-ds-heading mb-1">Input and Dropdown</h3>
+                            <p className="text-ds-caption font-mono text-fg-muted mb-4">Raised surface, lighter border on focus.</p>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <Input label="Search" placeholder="Retroid, Anbernic..." />
-                                <Select label="Sort by" options={['Newest', 'Price, low to high', 'Circuit Score']} />
+                                <Dropdown label="Sort by" value={sort} onChange={setSort} options={[{ value: 'new', label: 'Newest' }, { value: 'price', label: 'Price, low to high' }, { value: 'score', label: 'Circuit Score' }]} />
                             </div>
                         </Box>
                         <Box className="p-5">
                             <h3 className="text-ds-heading mb-1">Tabs</h3>
-                            <p className="text-ds-caption font-mono text-fg-muted mb-2">Underline in the page colour.</p>
+                            <p className="text-ds-caption font-mono text-fg-muted mb-2">White underline on the active tab.</p>
                             <Tabs tabs={[
                                 { label: 'Overview', content: <p className="text-ds-body text-fg-secondary">The short take, key stats and where to buy.</p> },
                                 { label: 'Specs', content: <p className="text-ds-body text-fg-secondary">Every spec, grouped and foldable.</p> },
@@ -213,13 +214,13 @@ export default function DesignSystemPage() {
                             <h3 className="text-ds-heading mb-1">Box</h3>
                             <p className="text-ds-caption font-mono text-fg-muted mb-4">The card surface. Hover this one.</p>
                             <Box interactive className="p-5 flex items-center gap-4">
-                                <span className="h-14 w-14 shrink-0 bg-surface-raised border border-line flex items-center justify-center text-page"><Gamepad2 size={20} strokeWidth={1.5} /></span>
+                                <span className="h-14 w-14 shrink-0 bg-surface-raised border border-line flex items-center justify-center text-fg-secondary"><Gamepad2 size={20} strokeWidth={1.5} /></span>
                                 <div className="min-w-0">
                                     <div className="font-mono text-ds-caption text-fg-muted">Retroid</div>
                                     <div className="text-ds-heading">Pocket 6</div>
                                 </div>
                                 <div className="ml-auto text-right">
-                                    <div className="text-ds-number text-page">87</div>
+                                    <div className="text-ds-number text-fg">87</div>
                                     <div className="font-mono text-ds-caption text-fg-muted">Circuit Score</div>
                                 </div>
                             </Box>
@@ -229,7 +230,7 @@ export default function DesignSystemPage() {
                             <h3 className="text-ds-heading mb-1">SpecGroup</h3>
                             <p className="text-ds-caption font-mono text-fg-muted mb-4">Foldable spec rows, open by default.</p>
                             <SpecGroup title="Silicon" rows={[
-                                ['Chip', <span key="c" className="inline-flex items-center gap-2"><Cpu size={16} strokeWidth={1.5} className="text-page" /> Snapdragon 8 Gen 2</span>],
+                                ['Chip', <span key="c" className="inline-flex items-center gap-2"><Cpu size={16} strokeWidth={1.5} className="text-fg-muted" /> Snapdragon 8 Gen 2</span>],
                                 ['RAM', '8 GB LPDDR5X'],
                                 ['Storage', '128 GB UFS 4.0'],
                             ]} />

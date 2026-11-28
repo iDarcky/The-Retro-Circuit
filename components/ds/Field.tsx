@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes, ReactNode } from 'react';
 
 const field = 'h-10 w-full bg-surface-raised border border-line px-3 text-ds-body text-fg placeholder:text-fg-muted ' +
-    'focus:outline-none focus:border-page transition-colors duration-150';
+    'focus:outline-none focus:border-fg-secondary transition-colors duration-150';
 
 function Label({ label, children }: { label: string; children: ReactNode }) {
     return (
