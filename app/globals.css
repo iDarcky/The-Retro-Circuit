@@ -148,3 +148,34 @@ body {
     radial-gradient(120% 90% at 50% 40%, rgba(139, 92, 246, 0.10), transparent 62%),
     var(--rc-panel);
 }
+
+/* ---------------------------------------------------------------------------------------
+ * DESIGN SYSTEM TOKENS (2026-11). One source for colour; components use these job names,
+ * never raw hex. Reference and live examples: /design.
+ * ------------------------------------------------------------------------------------- */
+:root {
+  --surface-page: #0a0a0c;
+  --surface-card: #111114;
+  --surface-raised: #17171b;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --fg: #f4f4f5;
+  --fg-secondary: #a1a1aa;
+  --fg-muted: #71717a;
+  --page: #7c5cff;      /* the current page's colour, set by data-page below */
+  --page-2: #b9a8ff;    /* second stop of the title gradient */
+  --page-ink: #0a0a0c;  /* text on top of the page colour */
+  --status-success: #7fb800;
+  --status-warning: #ffb020;
+  --status-error: #ff4d5e;
+}
+[data-page="home"]        { --page: #7c5cff; --page-2: #b9a8ff; }
+[data-page="vault"]       { --page: #2ec4b6; --page-2: #9be7df; }
+[data-page="best"]        { --page: #f2b705; --page-2: #ffe08a; }
+[data-page="fabricators"] { --page: #7fb800; --page-2: #c6e86e; }
+[data-page="vs"]          { --page: #2f5bea; --page-2: #e63946; }
+[data-page="news"]        { --page: #ff7a1a; --page-2: #ffbb85; }
+
+@keyframes dsBlink { 50% { opacity: 0; } }
+.ds-cursor { animation: dsBlink 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }
