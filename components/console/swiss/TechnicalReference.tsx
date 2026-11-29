@@ -25,6 +25,8 @@ const titleLabel = (l: string) => l.split(' ')
 
 const SpecRow = ({ label, value, unit }: { label: string, value: string | number | undefined | null | React.ReactNode, unit?: string | null }) => {
     if (value === undefined || value === null || value === '') return null;
+    // "android 13" -> "Android 13". Only plain strings that start lowercase.
+    if (typeof value === 'string' && /^[a-z]/.test(value)) value = value.charAt(0).toUpperCase() + value.slice(1);
     return (
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-line py-2.5 last:border-b-0">
             <dt className="text-ds-label text-fg-muted">{titleLabel(label)}</dt>
@@ -228,7 +230,8 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="OS / Firmware" value={formatOs(mergedSpecs)} />
                     <SpecRow label="Second OS" value={[(mergedSpecs as any).os_secondary_family, (mergedSpecs as any).os_secondary_version].filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()) || null} />
                     <SpecRow label="UI Skin" value={mergedSpecs.ui_skin} />
-                    <SpecRow label="Model No" value={mergedSpecs.model_no} />
+                    {/* Some rows hold the configuration code (8G_DPAD_TOP) here, not a model number. */}
+                    <SpecRow label="Model No" value={mergedSpecs.model_no && mergedSpecs.model_no !== (mergedSpecs as any).variant_name ? mergedSpecs.model_no : null} />
                 </SpecSection>
             )}
 
