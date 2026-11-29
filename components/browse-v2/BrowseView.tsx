@@ -85,7 +85,7 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
                     <input
                         value={q}
                         onChange={(e) => { setQ(e.target.value); }}
-                        placeholder="Name, brand or chip"
+                        autoComplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="" placeholder="Name, brand or chip"
                         className="h-10 w-full bg-surface-raised border border-line pl-9 pr-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-150"
                     />
                 </span>

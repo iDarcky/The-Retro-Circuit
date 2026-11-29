@@ -13,7 +13,7 @@ function Label({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function Input({ label, ...rest }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
-    return <Label label={label}><input className={field} {...rest} /></Label>;
+    return <Label label={label}><input className={field} autoComplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="" {...rest} /></Label>;
 }
 
 type Option = string | { value: string; label: string };

@@ -51,6 +51,7 @@ const nextConfig = {
     return [
       // ─── Defunct legacy routes → homepage ───
       { source: '/signals', destination: '/', permanent: true },
+      { source: '/roadmap', destination: '/', permanent: true },
       { source: '/archive', destination: '/', permanent: true },
       // ─── Admin: three buy-path queues merged into one tabbed screen ───
       // Not permanent: these are admin-only URLs behind auth, never indexed, and a 308
