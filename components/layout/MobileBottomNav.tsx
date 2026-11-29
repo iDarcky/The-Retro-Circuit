@@ -2,18 +2,19 @@
 
 import { usePathname } from 'next/navigation';
 import Link from '../ui/HoverPrefetchLink';
-import { IconHome, IconChip, IconDatabase, IconVS } from '../ui/Icons';
+import { House, Gamepad2, Swords, Newspaper } from 'lucide-react';
 
 /* Phone tab bar, on the design system: flat, full width, square, no glow. The current
- * section gets a line on top in its page colour, the same signal as the header. */
+ * section gets a line on top in its page colour, the same signal as the header.
+ * Brands stay one tap away in the menu. */
 const MobileBottomNav = () => {
     const pathname = usePathname();
 
     const navItems = [
-        { label: 'Home', icon: IconHome, path: '/', exact: true, page: 'home' },
-        { label: 'Consoles', icon: IconDatabase, path: '/consoles', page: 'vault' },
-        { label: 'Brands', icon: IconChip, path: '/fabricators', page: 'fabricators' },
-        { label: 'VS Mode', icon: IconVS, path: '/arena', page: 'vs' },
+        { label: 'Home', icon: House, path: '/', exact: true, page: 'home' },
+        { label: 'Consoles', icon: Gamepad2, path: '/consoles', page: 'vault' },
+        { label: 'VS Mode', icon: Swords, path: '/arena', page: 'vs' },
+        { label: 'News', icon: Newspaper, path: '/news', page: 'news' },
     ];
 
     return (
@@ -23,7 +24,8 @@ const MobileBottomNav = () => {
         >
             <ul className="grid grid-cols-4">
                 {navItems.map((item) => {
-                    const active = item.exact ? pathname === item.path : pathname.startsWith(item.path);
+                    const active = item.exact ? pathname === item.path
+                        : pathname.startsWith(item.path) || (item.path === '/news' && pathname.startsWith('/best'));
                     return (
                         <li key={item.path} data-page={item.page}>
                             <Link
@@ -34,7 +36,7 @@ const MobileBottomNav = () => {
                                 }`}
                             >
                                 {active && <span className="absolute top-0 left-0 right-0 h-0.5 bg-page" aria-hidden="true" />}
-                                <item.icon className="w-5 h-5" />
+                                <item.icon size={20} strokeWidth={1.5} aria-hidden="true" />
                                 <span className="font-mono text-[11px] leading-none">{item.label}</span>
                             </Link>
                         </li>
