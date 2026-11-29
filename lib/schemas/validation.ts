@@ -58,6 +58,7 @@ export const ManufacturerSchema = z.object({
   key_franchises: safeString,
   image_url: safeString,
   brand_color: safeString,
+  tagline: safeString.refine((v) => v.length <= 120, 'Keep the tagline under 120 characters').optional(),
   known_for: z.array(z.string()).optional(),
   who_its_for: safeString.optional(),
 });

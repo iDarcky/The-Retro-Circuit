@@ -8,6 +8,7 @@ export const MANUFACTURER_FORM_FIELDS = [
   { label: 'Image URL', key: 'image_url', type: 'url', required: false },
   { label: 'Brand Color', key: 'brand_color', type: 'color', required: false, note: 'Hex code or use picker' },
   { label: 'Key Franchises', key: 'key_franchises', type: 'text', required: false },
+  { label: 'Tagline', key: 'tagline', type: 'text', required: false, note: 'One short line under the brand name, up to 120 characters' },
   { label: 'Description', key: 'description', type: 'textarea', required: false },
 ];
 
