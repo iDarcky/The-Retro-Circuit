@@ -68,7 +68,7 @@ export default async function NewsPage() {
 
             {/* Desktop: guides left, Signals + Rankings in a sticky sidebar on the right.
                 Phone: Signals first as a swipe row, then guides, then Rankings. */}
-            <div className="max-w-[1064px] mx-auto px-4 md:px-8 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
+            <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
                 <div className="min-w-0 flex flex-col gap-12 order-2 lg:order-none">
                     {featured ? (
                         <section id="latest" className="scroll-mt-20">

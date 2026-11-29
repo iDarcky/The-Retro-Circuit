@@ -23,7 +23,8 @@ export default function PageHeader({
 }) {
     return (
         <header className="border-b border-line">
-            <div className="max-w-[1064px] mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-6 md:pb-8">
+            {/* Index width like the Vault and Fabricators; an article keeps the narrower reading width. */}
+            <div className={`${small ? 'max-w-[1064px] px-4 md:px-8' : 'max-w-[1400px] px-5 md:px-12'} mx-auto pt-8 md:pt-12 pb-6 md:pb-8`}>
                 {above}
                 <h1 className={`m-0 font-pixel text-fg text-balance ${small ? 'text-ds-title md:text-ds-display-sm leading-snug' : 'text-ds-display-sm md:text-ds-display'}`}>
                     {lead ? `${lead} ` : null}
