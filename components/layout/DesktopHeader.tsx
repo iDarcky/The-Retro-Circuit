@@ -16,7 +16,7 @@ export const NAV_ITEMS = [
 ] as const;
 
 /** Best of guides live under News & Guides, so /best keeps that tab lit. */
-const isActiveFor = (path: string, pathname: string) =>
+export const isActiveFor = (path: string, pathname: string) =>
   pathname.startsWith(path) || (path === '/news' && pathname.startsWith('/best'));
 
 export function pageFor(pathname: string): string {
