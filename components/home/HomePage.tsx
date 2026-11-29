@@ -33,6 +33,12 @@ interface Props {
     brands: Manufacturer[];
 }
 
+// "Pocket vs Pocket VERT" means nothing on its own: lead with the brand unless the name already does.
+const fullName = (c: ConsoleDetails) => {
+    const brand = c.manufacturer?.name ?? '';
+    return brand && !c.name.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${c.name}` : c.name;
+};
+
 export default function HomePage({ consoles, brands }: Props) {
     const bySlug = new Map(consoles.map((c) => [c.slug, c]));
 
@@ -129,7 +135,7 @@ export default function HomePage({ consoles, brands }: Props) {
                                 <li key={`${a.slug}-${b.slug}`} className="-ml-px -mt-px">
                                     <Link href={`/arena/${[a.slug, b.slug].sort().join('-vs-')}`} className="group flex items-center gap-3 px-4 py-3.5 border border-line bg-surface-card hover:bg-surface-raised transition-colors">
                                         <span className="min-w-0 flex-1 truncate text-ds-label text-fg">
-                                            {a.name} <span className="font-mono text-ds-caption text-blue-400 mx-1">vs</span> {b.name}
+                                            {fullName(a)} <span className="font-mono text-ds-caption text-blue-400 mx-1">vs</span> {fullName(b)}
                                         </span>
                                         <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-muted group-hover:text-fg transition-colors" />
                                     </Link>
