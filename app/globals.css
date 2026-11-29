@@ -202,9 +202,13 @@ html { --zoom: 1; }
 .vs-half::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.3px); background-size: 12px 12px; }
 .vs-half-a { background: #1d4ed8; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), 0 100%); }
 .vs-half-b { background: #b91c1c; clip-path: polygon(0 28px, 100% 0, 100% 100%, 0 100%); }
-/* The comparison page's photo blocks: always side by side, inner edges slanted. */
-.vs-photo-a { background: #1d4ed8; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
-.vs-photo-b { background: #b91c1c; clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); }
+/* Comparison page: one photo box split by a diagonal (narrower lean on phones). */
+.vs-split-a { background: #1d4ed8; clip-path: polygon(0 0, calc(50% + 20px) 0, calc(50% - 20px) 100%, 0 100%); }
+.vs-split-b { background: #b91c1c; clip-path: polygon(calc(50% + 20px) 0, 100% 0, 100% 100%, calc(50% - 20px) 100%); }
+@media (min-width: 768px) {
+  .vs-split-a { clip-path: polygon(0 0, calc(50% + 40px) 0, calc(50% - 40px) 100%, 0 100%); }
+  .vs-split-b { clip-path: polygon(calc(50% + 40px) 0, 100% 0, 100% 100%, calc(50% - 40px) 100%); }
+}
 @media (min-width: 768px) {
   .vs-half-a { clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
   .vs-half-b { clip-path: polygon(40px 0, 100% 0, 100% 100%, 0 100%); }
