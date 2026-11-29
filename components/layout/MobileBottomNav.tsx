@@ -4,46 +4,47 @@ import { usePathname } from 'next/navigation';
 import Link from '../ui/HoverPrefetchLink';
 import { House, Gamepad2, Swords, Newspaper } from 'lucide-react';
 
-/* Phone tab bar, on the design system: flat, full width, square, no glow. The current
- * section gets a line on top in its page colour, the same signal as the header.
- * Brands stay one tap away in the menu. */
 const MobileBottomNav = () => {
     const pathname = usePathname();
 
     const navItems = [
-        { label: 'Home', icon: House, path: '/', exact: true, page: 'home' },
-        { label: 'Consoles', icon: Gamepad2, path: '/consoles', page: 'vault' },
-        { label: 'VS Mode', icon: Swords, path: '/arena', page: 'vs' },
-        { label: 'News', icon: Newspaper, path: '/news', page: 'news' },
+        { label: 'Home', icon: House, path: '/', exact: true },
+        { label: 'Consoles', icon: Gamepad2, path: '/consoles' },
+        { label: 'VS Mode', icon: Swords, path: '/arena' },
+        { label: 'News', icon: Newspaper, path: '/news' },
     ];
 
     return (
-        <nav
-            aria-label="Sections"
-            className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-page border-t border-line pb-[env(safe-area-inset-bottom)]"
-        >
-            <ul className="grid grid-cols-4">
-                {navItems.map((item) => {
-                    const active = item.exact ? pathname === item.path
-                        : pathname.startsWith(item.path) || (item.path === '/news' && pathname.startsWith('/best'));
-                    return (
-                        <li key={item.path} data-page={item.page}>
-                            <Link
-                                href={item.path}
-                                aria-current={active ? 'page' : undefined}
-                                className={`relative h-14 flex flex-col items-center justify-center gap-1 transition-colors ${
-                                    active ? 'text-fg' : 'text-fg-muted hover:text-fg'
-                                }`}
-                            >
-                                {active && <span className="absolute top-0 left-0 right-0 h-0.5 bg-page" aria-hidden="true" />}
-                                <item.icon size={20} strokeWidth={1.5} aria-hidden="true" />
-                                <span className="font-mono text-[11px] leading-none">{item.label}</span>
-                            </Link>
-                        </li>
-                    );
-                })}
-            </ul>
-        </nav>
+        <div className="md:hidden fixed bottom-6 left-6 right-6 h-14 bg-bg-primary/95 backdrop-blur-md border border-violet-500/30 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.4)] z-50 flex items-center justify-around px-4">
+            {navItems.map((item) => {
+                const isActive = item.exact
+                    ? pathname === item.path
+                    : pathname.startsWith(item.path);
+
+                return (
+                    <Link
+                        key={item.path}
+                        href={item.path}
+                        aria-label={item.label}
+                        className={`relative flex flex-col items-center justify-center w-10 h-10 rounded-full transition-all duration-300 group ${isActive ? 'text-white' : 'text-gray-400 hover:text-gray-200'
+                            }`}
+                    >
+                        {/* Icon Container with subtle glow on active */}
+                        <div className={`transition-transform duration-300 ${isActive
+                                ? 'scale-110 drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]'
+                                : 'group-hover:scale-105'
+                            }`}>
+                            <item.icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                        </div>
+
+                        {/* Purple Active Dot */}
+                        {isActive && (
+                            <span className="absolute -bottom-1 w-1 h-1 bg-violet-500 rounded-full shadow-[0_0_4px_rgba(139,92,246,0.8)]" />
+                        )}
+                    </Link>
+                );
+            })}
+        </div>
     );
 };
 
