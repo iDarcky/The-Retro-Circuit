@@ -11,7 +11,7 @@ import AdminEditTrigger from '../admin/AdminEditTrigger';
 import { ClampText, Dropdown } from '../ds';
 
 /* A brand page, rebuilt to match the console page (2026-11-29). Same order and parts:
- *   breadcrumb + share · eyebrow, name, one line · logo beside the info box
+ *   breadcrumb + share · name, tagline · logo beside the info box
  *   · key facts strip · About · the handhelds · similar brands
  * Everything is worked out on the server and passed in; this file only lays it out. */
 
@@ -49,7 +49,7 @@ const H2 = ({ id, children, aside }: { id?: string; children: React.ReactNode; a
 const range = (a: number | null, b: number | null, fmt = (n: number) => String(n)) =>
     a === null || b === null ? null : a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`;
 
-export default function BrandPage({ profile, about, tagline, origin, devices, stats, similar, gradient }: Props) {
+export default function BrandPage({ profile, about, tagline, devices, stats, similar, gradient }: Props) {
     const [copied, setCopied] = useState(false);
     const [sort, setSort] = useState('newest');
     const share = () => {
@@ -69,9 +69,6 @@ export default function BrandPage({ profile, about, tagline, origin, devices, st
         else if (sort === 'price-desc') list.sort((a, b) => p(b, true) - p(a, true));
         return list; // 'newest' is the server order
     }, [devices, sort]);
-    // Eyebrow: "Fabricator · China · Since 2019"; the tagline sits under the name.
-    const eyebrow = ['Fabricator', origin, profile.founded_year ? `Since ${profile.founded_year}` : null].filter(Boolean).join(' · ');
-
     const top = (t: [string, number][]) => t[0]?.[0] ?? null;
     const rest = (t: [string, number][]) => t.length > 1 ? t.map(([k, n]) => `${k} ${n}`).join(' · ') : null;
     const keyFacts = ([
@@ -104,8 +101,7 @@ export default function BrandPage({ profile, about, tagline, origin, devices, st
 
                 {/* 2. Name */}
                 <div className="mb-6 md:mb-8 text-center">
-                    <div className="font-mono text-ds-label text-fg-secondary">{eyebrow}</div>
-                    <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display leading-tight break-words">
+                    <h1 className="font-pixel text-ds-display-sm md:text-ds-display leading-tight break-words">
                         <span className="bg-clip-text text-transparent" style={{ backgroundImage: `linear-gradient(90deg, ${gradient[0]}, ${gradient[1]})` }}>{profile.name}</span>
                         <span aria-hidden="true" className="ds-cursor" style={{ color: gradient[1] }}>_</span>
                     </h1>
