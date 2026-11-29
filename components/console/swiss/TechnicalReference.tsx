@@ -23,6 +23,15 @@ const titleLabel = (l: string) => l.split(' ')
     .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
     .join(' ');
 
+const ARCH: Record<string, string> = { arm64: 'ARM64', armv7: 'ARMv7', arm: 'ARM', x86_64: 'x86-64', x86: 'x86', mips: 'MIPS', riscv: 'RISC-V' };
+const formatArch = (v: unknown): string | null => (v ? ARCH[String(v).toLowerCase()] ?? String(v) : null);
+/** "4" -> "4 nm"; leaves "4nm" or "4 nm" alone. */
+const withUnit = (v: unknown, unit: string): string | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const t = String(v).trim();
+    return /^\d+(\.\d+)?$/.test(t) ? `${t} ${unit}` : t;
+};
+
 const SpecRow = ({ label, value, unit }: { label: string, value: string | number | undefined | null | React.ReactNode, unit?: string | null }) => {
     if (value === undefined || value === null || value === '') return null;
     // "android 13" -> "Android 13". Only plain strings that start lowercase.
@@ -227,7 +236,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
             {/* PLATFORM / OS */}
             {hasData(SECTIONS.PLATFORM, mergedSpecs) && (
                 <SpecSection title="Platform">
-                    <SpecRow label="OS / Firmware" value={formatOs(mergedSpecs)} />
+                    <SpecRow label="OS" value={formatOs(mergedSpecs)} />
                     <SpecRow label="Second OS" value={[(mergedSpecs as any).os_secondary_family, (mergedSpecs as any).os_secondary_version].filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()) || null} />
                     <SpecRow label="UI Skin" value={mergedSpecs.ui_skin} />
                     {/* Some rows hold the configuration code (8G_DPAD_TOP) here, not a model number. */}
@@ -238,13 +247,13 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
             {/* SILICON */}
             {hasData(SECTIONS.SILICON, mergedSpecs) && (
                 <SpecSection title="Silicon">
-                    <SpecRow label="SoC / Chipset" value={formatSoc(mergedSpecs)} />
+                    <SpecRow label="Chip" value={formatSoc(mergedSpecs)} />
                     <SpecRow label="CPU" value={formatClusters(mergedSpecs.cpu_clusters) ?? mergedSpecs.cpu_model} />
-                    <SpecRow label="CPU Arch" value={mergedSpecs.cpu_arch} />
-                    <SpecRow label="Architecture" value={mergedSpecs.cpu_architecture} />
-                    <SpecRow label="Process Node" value={mergedSpecs.cpu_process_node} />
+                    {/* One row, not two: cpu_arch is the clean enum, cpu_architecture the imported text. */}
+                    <SpecRow label="Architecture" value={formatArch(mergedSpecs.cpu_arch) ?? mergedSpecs.cpu_architecture} />
+                    <SpecRow label="Process Node" value={withUnit(mergedSpecs.cpu_process_node, 'nm')} />
                     <SpecRow label="CPU Cores" value={mergedSpecs.cpu_cores} />
-                    <SpecRow label="CPU Threads" value={mergedSpecs.cpu_threads} />
+                    <SpecRow label="CPU Threads" value={mergedSpecs.cpu_threads && mergedSpecs.cpu_threads !== mergedSpecs.cpu_cores ? mergedSpecs.cpu_threads : null} />
                     <SpecRow label="CPU Clock" value={cpuClockData.value} unit={cpuClockData.unit} />
                     <SpecRow label="GPU" value={formatGpu(mergedSpecs)} />
                     <SpecRow label="GPU Driver" value={mergedSpecs.gpu_driver} />
@@ -253,7 +262,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="GPU Cores" value={mergedSpecs.gpu_cores} />
                     <SpecRow label="Compute Units" value={mergedSpecs.gpu_compute_units} />
                     <SpecRow label="GPU Clock" value={gpuClockData.value} unit={gpuClockData.unit} />
-                    <SpecRow label="GPU performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
+                    <SpecRow label="GPU Performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
                     <SpecRow label="Benchmark" value={mergedSpecs.benchmark_score} />
                     <SpecRow label="Performance Rating" value={mergedSpecs.performance_grade} />
                 </SpecSection>
@@ -276,7 +285,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
             {hasData(SECTIONS.DISPLAY, mergedSpecs) && (
                 <SpecSection title="Display">
                     <SpecRow label="Size" value={mergedSpecs.screen_size_inch} unit='"' />
-                    <SpecRow label="Resolution" value={`${mergedSpecs.screen_resolution_x} x ${mergedSpecs.screen_resolution_y}`} />
+                    <SpecRow label="Resolution" value={mergedSpecs.screen_resolution_x && mergedSpecs.screen_resolution_y ? `${mergedSpecs.screen_resolution_x} × ${mergedSpecs.screen_resolution_y}` : null} />
                     <SpecRow label="Panel Type" value={mergedSpecs.display_type} />
                     <SpecRow label="Technology" value={mergedSpecs.display_tech} />
                     <SpecRow label="Refresh Rate" value={mergedSpecs.refresh_rate_hz} unit="Hz" />
@@ -289,7 +298,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                         <>
                              <div className="px-4 py-2 border-b border-line bg-surface-raised font-mono text-ds-caption text-fg-muted">Second screen</div>
                              <SpecRow label="Size 2" value={mergedSpecs.second_screen_size} unit='"' />
-                             <SpecRow label="Resolution 2" value={`${mergedSpecs.second_screen_resolution_x} x ${mergedSpecs.second_screen_resolution_y}`} />
+                             <SpecRow label="Resolution 2" value={mergedSpecs.second_screen_resolution_x && mergedSpecs.second_screen_resolution_y ? `${mergedSpecs.second_screen_resolution_x} × ${mergedSpecs.second_screen_resolution_y}` : null} />
                              <SpecRow label="Panel 2" value={mergedSpecs.second_screen_display_type} />
                              <SpecRow label="Technology 2" value={mergedSpecs.second_screen_tech} />
                              <SpecRow label="Lens 2" value={mergedSpecs.second_screen_lens} />
@@ -333,7 +342,6 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                             <SpecRow label="Touchpads" value={mergedSpecs.variant_input_profile.touchpad_count} />
                             <SpecRow label="Pad Clicks" value={yesNo(mergedSpecs.variant_input_profile.touchpad_clickable)} />
                             <SpecRow label="Keyboard" value={yesNo(mergedSpecs.variant_input_profile.has_keyboard)} />
-                            <SpecRow label="Confidence" value={formatInputEnum('rc_confidence', mergedSpecs.variant_input_profile.input_confidence)} />
                             {mergedSpecs.variant_input_profile.input_notes && <SpecRow label="Input Notes" value={mergedSpecs.variant_input_profile.input_notes} />}
                         </>
                     ) : (

@@ -153,7 +153,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const score = circuitScore(profile, c.setup_ease_score, c.community_score);
     const tierStats = score && catalogueStats ? catalogueStats[score.reach] : undefined;
     const rankable = (tierStats?.scores.length ?? 0) >= MIN_POPULATION_FOR_RANK;
-    const scorePct = score && rankable && tierStats ? percentileOf(score.score, tierStats.scores) : null;
     const pricePct = price && rankable && tierStats?.prices.length ? percentileOf(price, tierStats.prices) : null;
     const priceBand = pricePct !== null ? bandOf(1 - pricePct) : null;
 
@@ -304,9 +303,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             <div className="px-4 py-4 border-b lg:border-b-0 lg:border-r border-line">
                                 <div className="flex items-baseline justify-between gap-2">
                                     <span className="font-mono text-ds-caption text-fg-muted">Circuit Score</span>
-                                    {score && scorePct !== null && (
-                                        <span className="font-mono text-ds-caption text-fg">Top {Math.max(1, Math.round((1 - scorePct) * 100))}% of tier {score.reach}</span>
-                                    )}
                                 </div>
                                 {score ? (
                                     <>
