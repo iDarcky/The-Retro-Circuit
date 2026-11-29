@@ -65,7 +65,7 @@ export default function BrandGrid({ brands }: { brands: BrandRow[] }) {
                         <input
                             value={q}
                             onChange={(e) => { setQ(e.target.value); }}
-                            placeholder="Brand name"
+                            autoComplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="" placeholder="Brand name"
                             className="h-10 w-full bg-surface-raised border border-line pl-9 pr-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-150"
                         />
                     </span>
