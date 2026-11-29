@@ -209,93 +209,95 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 </div>
 
                 {/* 3. The two players */}
-                {/* The arcade split: one photo box cut by a diagonal into a blue and a red half,
-                    like the hub, with the VS badge on the seam. The two cards sit right under it. */}
-                <div className="relative grid grid-cols-2 h-32 sm:h-44 md:h-56 border border-line overflow-hidden">
+                {/* The arcade split, like a fighter select screen: one box cut by a diagonal into
+                    a blue and a red half, each holding its photo, name, price and Circuit Score.
+                    Configuration, buy and swap sit underneath as a plain row. */}
+                <div className="relative grid grid-cols-2 border border-line overflow-hidden text-white">
                     <span aria-hidden="true" className="vs-half vs-split-a" />
                     <span aria-hidden="true" className="vs-half vs-split-b" />
                     {sides.map(({ key, s, v }) => {
-                        const img = v.image_url || s.image;
-                        return (
-                            <div key={key} className="relative flex items-center justify-center min-w-0">
-                                <span className={`absolute top-2.5 ${key === 'a' ? 'left-3' : 'right-3'} font-pixel text-ds-caption text-white`}>{SIDE[key].tag}</span>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                {img ? <img src={img} alt={s.label} className="relative max-h-[78%] max-w-[70%] object-contain" /> : <span className="relative font-mono text-ds-caption text-white/75">No photo yet</span>}
-                            </div>
-                        );
-                    })}
-                    <span aria-hidden="true" className="pointer-events-none absolute z-10 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
-                </div>
-                <div className="grid grid-cols-2">
-                    {sides.map(({ key, s, v, i }) => {
                         const price = priceOf(v);
                         const prof = v.emulation_profile ?? v.emulation_profiles;
                         const score = circuitScore(Array.isArray(prof) ? prof[0] : prof, s.setupEase, s.community);
+                        const img = v.image_url || s.image;
+                        const b = key === 'b';
+                        return (
+                            <div key={key} className={`relative min-w-0 flex flex-col p-3 md:p-5 ${b ? 'pl-7 md:pl-20 text-right' : 'pr-7 md:pr-20'}`}>
+                                <span className="font-pixel text-ds-caption">{SIDE[key].tag}</span>
+                                <div className="h-24 sm:h-36 md:h-44 my-2 md:my-3 flex items-center justify-center">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    {img ? <img src={img} alt={s.label} className="max-h-full max-w-[85%] object-contain" /> : <span className="font-mono text-ds-caption text-white/75">No photo yet</span>}
+                                </div>
+                                <div className="mt-auto min-w-0">
+                                    {s.brandSlug
+                                        ? <Link href={`/fabricators/${s.brandSlug}`} className="font-mono text-ds-caption text-white/75 hover:text-white transition-colors">{s.brand}</Link>
+                                        : <span className="font-mono text-ds-caption text-white/75">{s.brand}</span>}
+                                    <Link href={`/consoles/${s.slug}`} className="block mt-0.5 text-ds-body md:text-ds-heading font-semibold leading-tight hover:underline underline-offset-4 break-words">{s.name}</Link>
+                                </div>
+                                <div className={`mt-3 flex flex-col sm:flex-row gap-2 sm:gap-6 ${b ? 'sm:justify-end' : ''}`}>
+                                    <div>
+                                        <div className="font-mono text-ds-caption text-white/75">Price</div>
+                                        <div className="mt-1 text-ds-heading md:text-ds-number leading-none tabular-nums">{price ? `$${price}` : '—'}</div>
+                                    </div>
+                                    <div>
+                                        <div className="font-mono text-ds-caption text-white/75">Circuit Score</div>
+                                        {score ? (
+                                            <>
+                                                <div className="mt-1 text-ds-heading md:text-ds-number leading-none tabular-nums">{score.score}</div>
+                                                <div className={`flex h-1.5 mt-2 w-24 md:w-36 border border-white/40 ${b ? 'ml-auto' : ''}`} aria-hidden="true">
+                                                    <span className="bg-violet-500" style={{ width: `${score.parts.reach}%` }} />
+                                                    <span className="bg-cyan-400" style={{ width: `${score.parts.polish}%` }} />
+                                                    <span className="bg-emerald-400" style={{ width: `${score.parts.feel}%` }} />
+                                                </div>
+                                            </>
+                                        ) : <div className="mt-1 text-ds-body text-white/75">Untested</div>}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                    <span aria-hidden="true" className="pointer-events-none absolute z-10 left-1/2 top-[5.5rem] sm:top-[7rem] md:top-[8.5rem] -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 md:gap-6">
+                    {sides.map(({ key, s, v, i }) => {
                         const buy = s.discontinued ? null : pickBuyTarget({ asin: v.amazon_asin, name: s.name, manufacturer: s.brand, links: s.links });
                         return (
-                            <div key={key} className={`border ${SIDE[key].box} -mt-px ${key === 'b' ? 'border-l-0' : ''} flex flex-col min-w-0`}>
-                                <div className="p-3 md:p-5 flex-1 flex flex-col gap-4">
-                                    <div className="min-w-0">
-                                        {s.brandSlug
-                                            ? <Link href={`/fabricators/${s.brandSlug}`} className="font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors">{s.brand}</Link>
-                                            : <span className="font-mono text-ds-caption text-fg-muted">{s.brand}</span>}
-                                        <Link href={`/consoles/${s.slug}`} className="block mt-0.5 text-ds-body md:text-ds-heading font-semibold text-fg leading-tight hover:underline underline-offset-4 break-words">{s.name}</Link>
-                                    </div>
-                                    {s.variants.length > 1 && (
-                                        <Dropdown
-                                            label="Configuration"
-                                            value={String(i)}
-                                            onChange={(x) => choose(key, Number(x))}
-                                            options={s.variants.map((x, j) => {
-                                                const p = priceOf(x);
-                                                return { value: String(j), label: `${variantLabel(x.variant_name)}${p ? ` · $${p}` : ''}` };
-                                            })}
-                                        />
-                                    )}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                                        <div>
-                                            <div className="font-mono text-ds-caption text-fg-muted">Price</div>
-                                            <div className="mt-1 text-ds-heading md:text-ds-number text-fg leading-none tabular-nums">{price ? `$${price}` : '—'}</div>
-                                        </div>
-                                        <div>
-                                            <div className="font-mono text-ds-caption text-fg-muted">Circuit Score</div>
-                                            {score ? (
-                                                <>
-                                                    <div className={`mt-1 text-ds-heading md:text-ds-number leading-none tabular-nums ${SIDE[key].text}`}>{score.score}</div>
-                                                    <div className="flex h-1.5 mt-2 border border-line" aria-hidden="true">
-                                                        <span className="bg-violet-500" style={{ width: `${score.parts.reach}%` }} />
-                                                        <span className="bg-cyan-400" style={{ width: `${score.parts.polish}%` }} />
-                                                        <span className="bg-emerald-400" style={{ width: `${score.parts.feel}%` }} />
-                                                    </div>
-                                                </>
-                                            ) : <div className="mt-1 text-ds-body text-fg-muted">Untested</div>}
-                                        </div>
-                                    </div>
-                                    <div className="mt-auto flex flex-col gap-2">
-                                        {buy && (
-                                            <a
-                                                href={buy.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer sponsored"
-                                                className={`flex items-center justify-center px-3 py-2.5 font-mono text-ds-label transition-colors ${
-                                                    buy.confidence === 'direct'
-                                                        ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
-                                                        : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
-                                                }`}
-                                            >
-                                                {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
-                                            </a>
-                                        )}
-                                        {s.discontinued && <span className="flex items-center justify-center px-3 py-2.5 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">Discontinued</span>}
-                                        <button
-                                            type="button"
-                                            onClick={() => setPicking(picking === key ? null : key)}
-                                            aria-expanded={picking === key}
-                                            className="inline-flex items-center justify-center gap-1.5 py-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
+                            <div key={key} className="min-w-0 flex flex-col gap-2">
+                                {s.variants.length > 1 && (
+                                    <Dropdown
+                                        label="Configuration"
+                                        value={String(i)}
+                                        onChange={(x) => choose(key, Number(x))}
+                                        options={s.variants.map((x, j) => {
+                                            const p = priceOf(x);
+                                            return { value: String(j), label: `${variantLabel(x.variant_name)}${p ? ` · $${p}` : ''}` };
+                                        })}
+                                    />
+                                )}
+                                <div className="mt-auto flex flex-col gap-2">
+                                    {buy && (
+                                        <a
+                                            href={buy.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer sponsored"
+                                            className={`flex items-center justify-center px-3 py-2.5 font-mono text-ds-label transition-colors ${
+                                                buy.confidence === 'direct'
+                                                    ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
+                                                    : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
+                                            }`}
                                         >
-                                            <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap for another
-                                        </button>
-                                    </div>
+                                            {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
+                                        </a>
+                                    )}
+                                    {s.discontinued && <span className="flex items-center justify-center px-3 py-2.5 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">Discontinued</span>}
+                                    <button
+                                        type="button"
+                                        onClick={() => setPicking(picking === key ? null : key)}
+                                        aria-expanded={picking === key}
+                                        className="inline-flex items-center justify-center gap-1.5 py-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
+                                    >
+                                        <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap for another
+                                    </button>
                                 </div>
                             </div>
                         );
