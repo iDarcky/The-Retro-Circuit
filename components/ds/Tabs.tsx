@@ -7,7 +7,7 @@ export function Tabs({ tabs }: { tabs: { label: string; content: ReactNode }[] }
     const id = useId();
     return (
         <div>
-            <div role="tablist" className="flex gap-6 border-b border-line overflow-x-auto">
+            <div role="tablist" className="flex flex-wrap gap-x-6 border-b border-line">
                 {tabs.map((t, i) => (
                     <button
                         key={t.label}
