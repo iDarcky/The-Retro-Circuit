@@ -401,7 +401,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     <section className="mt-14" aria-labelledby="about">
                         <H2 id="about">About</H2>
                         <p className={`max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line ${aboutOpen ? '' : 'line-clamp-3'}`}>{c.description}</p>
-                        {c.description.length > 260 && (
+                        {c.description.length > 160 && (
                             <button type="button" onClick={() => setAboutOpen((o) => !o)} aria-expanded={aboutOpen} className="mt-2 font-mono text-ds-caption text-violet-400 hover:text-violet-300 transition-colors">
                                 {aboutOpen ? 'Show less' : 'Read more'}
                             </button>

@@ -105,7 +105,7 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
                 {/* 3. Logo beside the info box (stacked on phones) */}
                 <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-stretch">
                     <div className="mx-auto w-full max-w-[420px] lg:max-w-none lg:flex">
-                        <div className="relative w-full aspect-[4/3] lg:aspect-auto lg:min-h-[280px] lg:h-full bg-surface-raised border border-line flex items-center justify-center p-8">
+                        <div className="relative w-full aspect-[2/1] lg:aspect-auto lg:min-h-[280px] lg:h-full bg-surface-raised border border-line flex items-center justify-center p-8">
                             <span className="relative w-full max-w-[260px] h-24 bg-white px-5 py-4">
                                 {profile.image_url ? (
                                     <span className="relative block w-full h-full"><Image src={profile.image_url} alt={`${profile.name} logo`} fill sizes="260px" className="object-contain" priority /></span>
@@ -184,7 +184,7 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
                         {about && (
                             <>
                                 <p className={`max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line ${aboutOpen ? '' : 'line-clamp-3'}`}>{about}</p>
-                                {about.length > 260 && (
+                                {about.length > 160 && (
                                     <button type="button" onClick={() => setAboutOpen((o) => !o)} aria-expanded={aboutOpen} className="mt-2 font-mono text-ds-caption text-violet-400 hover:text-violet-300 transition-colors">
                                         {aboutOpen ? 'Show less' : 'Read more'}
                                     </button>
