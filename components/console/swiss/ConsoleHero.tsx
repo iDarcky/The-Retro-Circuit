@@ -139,10 +139,10 @@ const ConsoleHero: FC<Props> = ({
 
 
     /* Six facts that answer "what is it" at a glance. The full list lives under Specifications. */
-    const socName = [specs.soc_vendor, specs.soc_name].filter(Boolean).join(' ') || specs.soc || specs.cpu_model || null;
+    const socName = specs.soc_name || specs.soc || specs.cpu_model || null;
     const ram = specs.ram_mb ? (specs.ram_mb >= 1024 ? `${parseFloat((specs.ram_mb / 1024).toFixed(1))} GB` : `${specs.ram_mb} MB`) : null;
     const keySpecs: [string, string | null, string | null][] = [
-        ['Chip', socName, null],
+        ['Chip', socName, specs.soc_vendor ? String(specs.soc_vendor) : null],
         ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type ? String(specs.display_type) : null],
         ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
         ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],
@@ -230,7 +230,7 @@ const ConsoleHero: FC<Props> = ({
                 </h1>
 
                 <div className="mt-5 flex flex-wrap justify-center gap-1.5 md:gap-2">
-                    {tags.map(t => (
+                    {tags.filter(t => !/"|^\d+ g$/.test(t.label)).map(t => (
                         <Chip key={t.label} tone={t.tone}>
                             {t.dot && <span className="w-1.5 h-1.5 bg-current inline-block" aria-hidden="true" />}
                             {t.label}
