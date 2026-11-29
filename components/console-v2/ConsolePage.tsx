@@ -346,7 +346,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </div>
                         </div>
                     </div>
-                    {buy && <AffiliateDisclosure className="mt-3" />}
+                    {buy && <AffiliateDisclosure className="mt-3 text-left" />}
                     {discontinued && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
@@ -359,9 +359,12 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
 
                     {/* Key specs: cells carry their own border, so a short last row leaves no empty box */}
                     {keySpecs.length > 0 && (
-                        <dl className="mt-4 grid grid-cols-2 sm:grid-cols-3 pl-px pt-px text-left">
+                        <dl
+                            className="mt-4 grid grid-cols-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] pl-px pt-px text-left"
+                            style={{ ['--n' as string]: keySpecs.length } as React.CSSProperties}
+                        >
                             {keySpecs.map(([k, v, sub], idx) => (
-                                <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line bg-surface-card min-w-0 ${keySpecs.length % 2 === 1 && idx === keySpecs.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}>
+                                <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line bg-surface-card min-w-0 ${keySpecs.length % 2 === 1 && idx === keySpecs.length - 1 ? 'col-span-2 md:col-span-1' : ''}`}>
                                     <dt className="font-mono text-ds-caption text-fg-muted">{k}</dt>
                                     <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>{v}</dd>
                                     {sub && <dd className="font-mono text-ds-caption text-fg-muted truncate" title={sub}>{sub}</dd>}
