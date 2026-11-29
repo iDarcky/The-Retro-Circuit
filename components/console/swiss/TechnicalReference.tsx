@@ -18,16 +18,16 @@ interface TechnicalReferenceProps {
  * null lets SpecRow drop the row entirely. */
 const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? null : v ? 'Yes' : 'No');
 
-/** "CPU Arch" -> "CPU arch", "Model No" -> "Model no"; acronyms and mixed-case words (SoC) stay. */
-const sentenceLabel = (l: string) => l.split(' ')
-    .map((w, i) => (i === 0 || /[A-Z].*[A-Z]/.test(w) || /\d/.test(w) ? w : w.toLowerCase()))
+/** Title case for row labels: "Refresh rate" -> "Refresh Rate". Acronyms (PPI, SoC) stay. */
+const titleLabel = (l: string) => l.split(' ')
+    .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
     .join(' ');
 
 const SpecRow = ({ label, value, unit }: { label: string, value: string | number | undefined | null | React.ReactNode, unit?: string | null }) => {
     if (value === undefined || value === null || value === '') return null;
     return (
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-line py-2.5 last:border-b-0">
-            <dt className="text-ds-label text-fg-muted">{sentenceLabel(label)}</dt>
+            <dt className="text-ds-label text-fg-muted">{titleLabel(label)}</dt>
             <dd className="text-ds-label text-fg break-words">
                 {value}{unit && <span className="text-fg-muted ml-1">{unit}</span>}
             </dd>

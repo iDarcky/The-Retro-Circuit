@@ -35,7 +35,7 @@ const FILTERS = [
 
 type FilterKey = typeof FILTERS[number]['key'];
 
-const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }) => {
+const PlayabilityTiers: FC<{ profile?: EmulationProfile | null; footnote?: boolean }> = ({ profile, footnote = true }) => {
     const [filter, setFilter] = useState<FilterKey>('all');
     if (!profile) return null;
 
@@ -115,10 +115,10 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                 ))}
             </div>
 
-            <div className="font-mono text-ds-caption text-fg-muted mt-3">
+            {footnote && <div className="font-mono text-ds-caption text-fg-muted mt-3">
                 {shown} of {total} systems graded
                 {shown < total && <> · the rest are untested, not unplayable</>}
-            </div>
+            </div>}
         </div>
     );
 };

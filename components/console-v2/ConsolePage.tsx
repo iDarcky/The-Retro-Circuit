@@ -37,7 +37,7 @@ type Merged = Record<string, any>;
 const OS_LABEL: Record<string, string> = {
     android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
 };
-const CATEGORY_LABEL: Record<string, string> = { pc_gaming: 'PC handheld', fpga: 'FPGA', legacy: 'Classic' };
+const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation handheld', pc_gaming: 'PC handheld', fpga: 'FPGA handheld', legacy: 'Classic handheld' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
     const p = v?.price_avg_usd ?? v?.price_launch_usd ?? null;
@@ -164,7 +164,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const meta = [
         CATEGORY_LABEL[String(c.device_category ?? '')] ?? null,
         c.form_factor ? cap(String(c.form_factor)) : null,
-        os,
         year,
     ].filter(Boolean).join(' · ');
 
@@ -172,7 +171,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         ? `${specs.width_mm} × ${specs.height_mm} × ${specs.depth_mm} mm` : null;
     const ram = specs.ram_mb ? (specs.ram_mb >= 1024 ? `${parseFloat((specs.ram_mb / 1024).toFixed(1))} GB` : `${specs.ram_mb} MB`) : null;
     const keySpecs = ([
-        ['Chip', specs.soc_name || specs.soc || specs.cpu_model || null, specs.soc_vendor || null],
+        ['Chip', specs.soc_name || specs.soc || specs.cpu_model || null, os || specs.soc_vendor || null],
         ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type || null],
         ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
         ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],
@@ -395,13 +394,28 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         ))}
                     </div>
                     <section id="panel-playability" role="tabpanel" aria-labelledby="tab-playability" hidden={tab !== 'playability'} className="pt-8">
-                        {profile ? <PlayabilityTiers profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
+                        {profile ? <PlayabilityTiers profile={profile} footnote={false} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
                     </section>
                     <section id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden={tab !== 'specs'} className="pt-8">
                         {variants.length > 1 && (
-                            <p className="mb-6 font-mono text-ds-caption text-fg-muted">
-                                Showing the {variantLabel(variant?.variant_name)} configuration. Change it in the box above.
-                            </p>
+                            <div className="mb-8 flex flex-wrap items-center gap-2" role="group" aria-label="Configuration">
+                                <span className="mr-1 font-mono text-ds-caption text-fg-muted">Configuration</span>
+                                {variants.map((v) => (
+                                    <button
+                                        key={v.id}
+                                        type="button"
+                                        aria-pressed={v.id === variantId}
+                                        onClick={() => chooseVariant(v.id)}
+                                        className={`px-3 py-1.5 border font-mono text-ds-caption transition-colors ${
+                                            v.id === variantId
+                                                ? 'border-fg text-fg bg-surface-raised'
+                                                : 'border-line text-fg-muted hover:text-fg hover:border-fg-muted'
+                                        }`}
+                                    >
+                                        {variantLabel(v.variant_name)}
+                                    </button>
+                                ))}
+                            </div>
                         )}
                         <TechnicalReference mergedSpecs={specs as any} />
                     </section>
@@ -418,7 +432,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 {/* 8. Similar handhelds */}
                 {similar.length > 0 && (
                     <section className="mt-16 border-t border-line pt-10" aria-labelledby="similar">
-                        <H2 id="similar" aside="Same shape, close in price">Similar handhelds</H2>
+                        <H2 id="similar">Similar handhelds</H2>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                             {similar.map((d) => <DeviceCard key={d.slug} d={d} />)}
                         </div>
