@@ -1,7 +1,7 @@
 'use client';
 
-/* The Finder, redesigned: Bit hosts eight quick questions, reacts to each answer and
- * presents the match. Same URL parameters and server action as the original Finder,
+/* The Finder: Bit hosts eight quick questions, reacts to each answer and presents the
+ * match. On the design system since 2026-11-30 (tokens, Geist, sentence case). Same URL parameters and server action as the original Finder,
  * so links, analytics and the matching logic are shared. */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react';
 import Bit from '../brand/Bit';
-import { DOT_GRID } from '../arena-v2/fx';
+import { DOT_GRID } from '../arena-v2/side';
 import { QUESTIONS, checkBudgetConflict } from '../finder/FinderFlow';
 import { getFinderResults, type FinderResultConsole } from '../../app/finder/actions';
 import { getBuyUrl } from '../../lib/affiliate';
@@ -40,8 +40,8 @@ function Host({ says, sub, mood = 'idle' }: { says: string; sub?: string | null;
                 key={says}
                 className={`relative lg:order-1 border-2 px-4 py-3 motion-safe:animate-[floatIn_350ms_ease-out_both] ${mood === 'worried' ? 'border-orange-500 bg-orange-500 text-black' : 'border-white bg-white text-black'} mb-4 lg:mb-0 max-w-[30ch]`}
             >
-                <p className="font-pixel text-[10px] lg:text-[11px] leading-relaxed">{says}</p>
-                {sub && <p className="mt-2 text-[13px] leading-snug text-zinc-700">{sub}</p>}
+                <p className="font-pixel text-ds-caption leading-relaxed">{says}</p>
+                {sub && <p className="mt-2 text-ds-label font-normal leading-snug text-zinc-700">{sub}</p>}
                 {/* stepped tail: points left at Bit on phones, down on desktop */}
                 <span className={`absolute w-2 h-2 -left-2.5 bottom-3 lg:left-10 lg:-bottom-2.5 ${mood === 'worried' ? 'bg-orange-500' : 'bg-white'}`} />
                 <span className={`absolute w-2 h-2 -left-[18px] bottom-1 lg:left-8 lg:bottom-auto lg:-bottom-[18px] ${mood === 'worried' ? 'bg-orange-500' : 'bg-white'}`} />
@@ -55,10 +55,10 @@ function Host({ says, sub, mood = 'idle' }: { says: string; sub?: string | null;
 function Progress({ step }: { step: number }) {
     return (
         <div className="flex items-center gap-3">
-            <span className="font-pixel text-[10px] text-text-secondary shrink-0">{String(Math.min(step + 1, QS.length)).padStart(2, '0')} / {String(QS.length).padStart(2, '0')}</span>
+            <span className="font-mono text-ds-caption text-fg-secondary shrink-0 tabular-nums">{String(Math.min(step + 1, QS.length)).padStart(2, '0')} / {String(QS.length).padStart(2, '0')}</span>
             <span className="flex flex-1 gap-1" aria-hidden>
                 {QS.map((_, i) => (
-                    <span key={i} className={`h-2 flex-1 motion-safe:transition-colors motion-safe:duration-300 ${i < step ? KEY_BG[i % 4] : i === step ? 'bg-white' : 'bg-white/10'}`} />
+                    <span key={i} className={`h-2 flex-1 motion-safe:transition-colors motion-safe:duration-300 ${i < step ? KEY_BG[i % 4] : i === step ? 'bg-fg' : 'bg-line-strong'}`} />
                 ))}
             </span>
         </div>
@@ -100,8 +100,8 @@ function Question({ step, onAnswer, initial }: { step: number; onAnswer: (ids: s
 
     return (
         <div key={step} className="motion-safe:animate-[floatIn_400ms_ease-out_both]">
-            <h1 className="text-3xl md:text-5xl font-extrabold tracking-[-0.04em] leading-[1.05]">{q.question.replace(/^Form Factor - /, '')}</h1>
-            {q.subtitle && <p className="hidden sm:block mt-3 text-text-secondary max-w-[60ch]">{q.subtitle}</p>}
+            <h2 className="text-2xl md:text-4xl font-semibold tracking-[-0.02em] leading-tight text-fg">{q.question.replace(/^Form Factor - /, '')}</h2>
+            {q.subtitle && <p className="hidden sm:block mt-3 text-ds-body text-fg-secondary max-w-[60ch]">{q.subtitle}</p>}
             <div className={`mt-5 sm:mt-8 grid gap-2 ${q.options.length > 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-2'}`}>
                 {q.options.map((o, i) => {
                     const on = picked.includes(o.id);
@@ -111,14 +111,14 @@ function Question({ step, onAnswer, initial }: { step: number; onAnswer: (ids: s
                             type="button"
                             onClick={() => choose(o.id)}
                             aria-pressed={on}
-                            className={`group text-left flex items-start gap-4 border px-4 py-3 sm:py-4 transition-colors ${on ? 'bg-white text-black border-white' : 'border-white/10 hover:bg-white/[0.04] hover:border-white/30'} ${focus}`}
+                            className={`group text-left flex items-start gap-4 border px-4 py-3 sm:py-4 transition-colors ${on ? 'bg-fg text-surface-page border-fg' : 'bg-surface-card border-line hover:bg-surface-raised hover:border-fg-muted'} ${focus}`}
                         >
-                            <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-[10px] text-white ${on ? 'bg-black' : KEY_BG[i % 4]} motion-safe:transition-transform group-active:translate-y-0.5`}>
+                            <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-ds-caption text-white ${on ? 'bg-black' : KEY_BG[i % 4]} motion-safe:transition-transform group-active:translate-y-0.5`}>
                                 {on && q.multiSelect ? <Check size={14} /> : String.fromCharCode(65 + i)}
                             </span>
                             <span className="min-w-0">
-                                <span className="block font-semibold leading-snug">{o.label}</span>
-                                {o.description && <span className={`block mt-0.5 text-sm ${on ? 'text-zinc-600' : 'text-text-secondary'}`}>{o.description.charAt(0).toUpperCase() + o.description.slice(1)}</span>}
+                                <span className="block text-ds-body font-semibold leading-snug">{o.label}</span>
+                                {o.description && <span className={`block mt-0.5 text-ds-label font-normal ${on ? 'text-zinc-600' : 'text-fg-secondary'}`}>{o.description.charAt(0).toUpperCase() + o.description.slice(1)}</span>}
                             </span>
                         </button>
                     );
@@ -128,12 +128,12 @@ function Question({ step, onAnswer, initial }: { step: number; onAnswer: (ids: s
                 <button
                     type="button"
                     onClick={() => onAnswer(picked.length ? picked : ['none'])}
-                    className={`mt-6 bg-white text-black font-mono text-sm px-6 py-3 hover:bg-violet-500 hover:text-white transition-colors ${focus}`}
+                    className={`mt-6 bg-violet-600 text-white font-mono text-ds-label px-6 py-3 hover:bg-violet-500 transition-colors ${focus}`}
                 >
                     {picked.length && !picked.includes('none') ? `Continue with ${picked.length} must-have${picked.length > 1 ? 's' : ''}` : 'Continue'}
                 </button>
             )}
-            <p className="mt-6 hidden md:block font-mono text-xs text-zinc-600">Tip: press A to {String.fromCharCode(64 + q.options.length)} to answer{q.multiSelect ? ', Enter to continue' : ''}.</p>
+            <p className="mt-6 hidden md:block font-mono text-ds-caption text-fg-muted">Tip: press A to {String.fromCharCode(64 + q.options.length)} to answer{q.multiSelect ? ', Enter to continue' : ''}.</p>
         </div>
     );
 }
@@ -178,7 +178,7 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
             <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start">
                 <Host says={LINES.LOADING} />
                 <div className="space-y-2" aria-hidden>
-                    {[0, 1, 2].map((i) => <div key={i} className="h-24 bg-white/[0.04] motion-safe:animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />)}
+                    {[0, 1, 2].map((i) => <div key={i} className="h-24 bg-surface-card border border-line motion-safe:animate-pulse" style={{ animationDelay: `${i * 150}ms` }} />)}
                 </div>
             </div>
         );
@@ -189,10 +189,10 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
             <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start">
                 <Host says={LINES.NONE} mood="worried" />
                 <div>
-                    <h1 className="text-3xl md:text-5xl font-extrabold tracking-[-0.04em]">No match yet</h1>
+                    <h2 className="text-2xl md:text-4xl font-semibold tracking-[-0.02em] text-fg">No match yet</h2>
                     <div className="mt-6 flex flex-wrap gap-3">
-                        <Link href={editHref(6)} className={`bg-white text-black font-mono text-sm px-6 py-3 hover:bg-violet-500 hover:text-white ${focus}`}>Change must-haves</Link>
-                        <button type="button" onClick={onRestart} className={`border border-white/20 font-mono text-sm px-6 py-3 hover:bg-white hover:text-black ${focus}`}>Start over</button>
+                        <Link href={editHref(6)} className={`bg-violet-600 text-white font-mono text-ds-label px-6 py-3 hover:bg-violet-500 transition-colors ${focus}`}>Change must-haves</Link>
+                        <button type="button" onClick={onRestart} className={`border border-fg-muted text-fg font-mono text-ds-label px-6 py-3 hover:bg-fg hover:text-surface-page transition-colors ${focus}`}>Start over</button>
                     </div>
                 </div>
             </div>
@@ -210,7 +210,7 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
             </div>
 
             <div className="min-w-0">
-                <p className="font-pixel text-[10px] text-violet-400">{gift ? 'GIFT PICKS' : 'YOUR MATCHES'}</p>
+                <h2 className="font-pixel text-ds-title text-violet-400">{gift ? 'Gift picks' : 'Your matches'}</h2>
 
                 {/* Winner */}
                 <article className="mt-4 bg-violet-600 text-white grid sm:grid-cols-[minmax(0,200px)_1fr] gap-6 p-6 md:p-8 motion-safe:animate-[floatIn_600ms_ease-out_both]" style={DOT_GRID}>
@@ -222,14 +222,14 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
                         )}
                     </div>
                     <div className="min-w-0">
-                        <span className="inline-block bg-white text-black font-pixel text-[9px] px-2 py-1.5">{(winner.match_label ?? 'Best match').toUpperCase()}</span>
-                        <p className="mt-4 text-sm text-violet-100">{winner.manufacturer?.name}</p>
-                        <h2 className="text-3xl md:text-5xl font-extrabold tracking-[-0.04em] leading-[1.02]">{winner.name}</h2>
-                        {winner.price ? <p className="mt-3 font-pixel text-2xl">${winner.price}</p> : null}
-                        {winner.match_reason && <p className="mt-4 text-violet-50 leading-relaxed max-w-[56ch]">{winner.match_reason}</p>}
+                        <span className="inline-block bg-white text-black font-mono text-ds-caption px-2 py-1">{winner.match_label ?? 'Best match'}</span>
+                        <p className="mt-4 font-mono text-ds-caption text-violet-100">{winner.manufacturer?.name}</p>
+                        <h3 className="text-3xl md:text-5xl font-semibold tracking-[-0.03em] leading-[1.05]">{winner.name}</h3>
+                        {winner.price ? <p className="mt-3 text-ds-number tabular-nums">${winner.price}</p> : null}
+                        {winner.match_reason && <p className="mt-4 text-ds-body text-violet-50 leading-relaxed max-w-[56ch]">{winner.match_reason}</p>}
                         <div className="mt-6 flex flex-wrap gap-3">
-                            <BuyButton r={winner} placement="finder_winner" className={`bg-white text-black font-mono text-sm px-5 py-3 hover:bg-black hover:text-white ${focus}`} />
-                            <Link href={`/consoles/${winner.slug}`} className={`border border-white/40 font-mono text-sm px-5 py-3 hover:bg-white hover:text-black ${focus}`}>Full specs</Link>
+                            <BuyButton r={winner} placement="finder_winner" className={`bg-white text-black font-mono text-ds-label px-5 py-3 hover:bg-black hover:text-white transition-colors ${focus}`} />
+                            <Link href={`/consoles/${winner.slug}`} className={`border border-white/60 font-mono text-ds-label px-5 py-3 hover:bg-white hover:text-black transition-colors ${focus}`}>Full specs</Link>
                         </div>
                     </div>
                 </article>
@@ -238,20 +238,20 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
                 {others.length > 0 && (
                     <div className="mt-2 grid sm:grid-cols-2 gap-2">
                         {others.map((r, i) => (
-                            <article key={r.id} className="border border-white/10 p-5 flex flex-col motion-safe:animate-[floatIn_600ms_ease-out_both]" style={{ animationDelay: `${150 + i * 120}ms` }}>
+                            <article key={r.id} className="bg-surface-card border border-line p-5 flex flex-col motion-safe:animate-[floatIn_600ms_ease-out_both]" style={{ animationDelay: `${150 + i * 120}ms` }}>
                                 <div className="flex items-start gap-4">
                                     <span className="relative w-20 h-20 shrink-0">{r.image_url && <Image src={r.image_url} alt="" fill sizes="80px" className="object-contain" />}</span>
                                     <div className="min-w-0">
-                                        <span className={`inline-block ${LABEL_COLOR[i + 1]} text-black font-pixel text-[8px] px-2 py-1`}>{(r.match_label ?? 'Also great').toUpperCase()}</span>
-                                        <h3 className="mt-2 text-xl font-bold leading-tight">{r.name}</h3>
-                                        {r.price ? <p className="mt-1 font-mono text-cyan-400">${r.price}</p> : null}
+                                        <span className={`inline-block ${LABEL_COLOR[i + 1]} text-black font-mono text-ds-caption px-2 py-0.5`}>{r.match_label ?? 'Also great'}</span>
+                                        <h3 className="mt-2 text-ds-heading font-semibold leading-tight text-fg">{r.name}</h3>
+                                        {r.price ? <p className="mt-1 text-ds-body font-semibold tabular-nums text-fg">${r.price}</p> : null}
                                     </div>
                                 </div>
-                                {r.match_reason && <p className="mt-4 text-sm text-zinc-300 leading-relaxed">{r.match_reason}</p>}
-                                <div className="mt-auto pt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs">
-                                    <Link href={`/consoles/${r.slug}`} className={`text-white hover:text-violet-400 ${focus}`}>Full specs</Link>
-                                    <Link href={`/arena/${pairKey(winner.slug, r.slug)}`} className={`text-violet-400 hover:text-white ${focus}`}>Compare with {winner.name}</Link>
-                                    <BuyButton r={r} placement="finder_alternative" className={`text-text-secondary hover:text-white ${focus}`} />
+                                {r.match_reason && <p className="mt-4 text-ds-label font-normal text-fg-secondary leading-relaxed">{r.match_reason}</p>}
+                                <div className="mt-auto pt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-ds-caption">
+                                    <Link href={`/consoles/${r.slug}`} className={`text-fg hover:text-violet-400 ${focus}`}>Full specs</Link>
+                                    <Link href={`/arena/${pairKey(winner.slug, r.slug)}`} className={`text-violet-400 hover:text-fg ${focus}`}>Compare with {winner.name}</Link>
+                                    <BuyButton r={r} placement="finder_alternative" className={`text-fg-secondary hover:text-fg ${focus}`} />
                                 </div>
                             </article>
                         ))}
@@ -260,22 +260,22 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
 
                 {/* Your answers */}
                 <section className="mt-12" aria-labelledby="answers-heading">
-                    <h2 id="answers-heading" className="font-pixel text-[10px] text-text-secondary">YOUR ANSWERS</h2>
+                    <h2 id="answers-heading" className="font-pixel text-ds-title text-fg">Your answers</h2>
                     <ul className="mt-4 flex flex-wrap gap-2">
                         {PARAM.map((p, i) => {
                             const label = answerLabel(i, params.get(p));
                             if (!label) return null;
                             return (
                                 <li key={p}>
-                                    <Link href={editHref(i)} className={`group inline-flex items-center gap-2 border border-white/10 px-3 py-2 text-sm hover:bg-white hover:text-black ${focus}`}>
+                                    <Link href={editHref(i)} className={`group inline-flex items-center gap-2 bg-surface-card border border-line px-3 py-2 text-ds-label text-fg hover:bg-fg hover:text-surface-page transition-colors ${focus}`}>
                                         <span className={`w-2 h-2 ${KEY_BG[i % 4]}`} />{label}
-                                        <span className="font-mono text-[11px] text-zinc-500 group-hover:text-black">change</span>
+                                        <span className="font-mono text-ds-caption text-fg-muted group-hover:text-surface-page">Change</span>
                                     </Link>
                                 </li>
                             );
                         })}
                     </ul>
-                    <button type="button" onClick={onRestart} className={`mt-6 inline-flex items-center gap-2 font-mono text-sm text-text-secondary hover:text-white ${focus}`}>
+                    <button type="button" onClick={onRestart} className={`mt-6 inline-flex items-center gap-2 font-mono text-ds-label text-fg-secondary hover:text-fg ${focus}`}>
                         <RotateCcw size={14} /> Start over
                     </button>
                 </section>
@@ -336,8 +336,8 @@ function FinderV2Content({ base }: { base: string }) {
             <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start">
                 <Host says={LINES.CLASH} mood="worried" />
                 <div className="motion-safe:animate-[floatIn_400ms_ease-out_both]">
-                    <h1 className="text-3xl md:text-5xl font-extrabold tracking-[-0.04em] leading-[1.05]">Budget or power?</h1>
-                    <p className="mt-3 text-text-secondary max-w-[60ch]">
+                    <h2 className="text-2xl md:text-4xl font-semibold tracking-[-0.02em] leading-tight text-fg">Budget or power?</h2>
+                    <p className="mt-3 text-ds-body text-fg-secondary max-w-[60ch]">
                         Handhelds that run {conflict.tierName} well start around ${conflict.minBudget}. Under ${conflict.budgetVal}, the best experience is {conflict.lowerTier}.
                     </p>
                     <div className="mt-8 grid gap-2">
@@ -346,9 +346,9 @@ function FinderV2Content({ base }: { base: string }) {
                             { a: 'raise' as const, t: `Stretch the budget`, d: `Show the cheapest handhelds that do ${conflict.tierName}.` },
                             { a: 'keep' as const, t: 'Keep both as they are', d: 'Show the closest match, even if it is over budget.' },
                         ].map((o, i) => (
-                            <button key={o.a} type="button" onClick={() => resolve(o.a)} className={`text-left flex items-start gap-4 border border-white/10 px-4 py-4 hover:bg-white/[0.04] hover:border-white/30 ${focus}`}>
-                                <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-[10px] text-white ${KEY_BG[i]}`}>{String.fromCharCode(65 + i)}</span>
-                                <span><span className="block font-semibold">{o.t}</span><span className="block mt-0.5 text-sm text-text-secondary">{o.d}</span></span>
+                            <button key={o.a} type="button" onClick={() => resolve(o.a)} className={`text-left flex items-start gap-4 bg-surface-card border border-line px-4 py-4 hover:bg-surface-raised hover:border-fg-muted transition-colors ${focus}`}>
+                                <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-ds-caption text-white ${KEY_BG[i]}`}>{String.fromCharCode(65 + i)}</span>
+                                <span><span className="block text-ds-body font-semibold text-fg">{o.t}</span><span className="block mt-0.5 text-ds-label font-normal text-fg-secondary">{o.d}</span></span>
                             </button>
                         ))}
                     </div>
@@ -371,7 +371,7 @@ function FinderV2Content({ base }: { base: string }) {
             <div className="min-w-0">
                 <div className="flex items-center gap-4 mb-8">
                     {step > 0 && (
-                        <button type="button" onClick={() => router.back()} className={`shrink-0 inline-flex items-center gap-1.5 font-mono text-xs text-text-secondary hover:text-white ${focus}`}>
+                        <button type="button" onClick={() => router.back()} className={`shrink-0 inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-secondary hover:text-fg ${focus}`}>
                             <ArrowLeft size={14} /> Back
                         </button>
                     )}

@@ -4,7 +4,7 @@
 import { ConsoleSpecs, ConsoleVariant } from '../../../lib/types';
 import { formatInputEnum } from '../../../lib/utils/formatters';
 
-import { createContext, useContext } from 'react';
+import { createContext } from 'react';
 const TechViewContext = createContext<'grid' | 'table' | 'ribbon'>('grid');
 
 interface TechnicalReferenceProps {
@@ -16,86 +16,47 @@ interface TechnicalReferenceProps {
 /* Tri-state, not two. `bool ? 'YES' : 'NO'` printed NO for every column nobody has filled
  * in yet, which is the same lie as an empty emulation cell reading "unplayable". Returning
  * null lets SpecRow drop the row entirely. */
-const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? null : v ? 'YES' : 'NO');
+const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? null : v ? 'Yes' : 'No');
+
+/** Title case for row labels: "Refresh rate" -> "Refresh Rate". Acronyms (PPI, SoC) stay. */
+const titleLabel = (l: string) => l.split(' ')
+    .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
+    .join(' ');
+
+const ARCH: Record<string, string> = { arm64: 'ARM64', armv7: 'ARMv7', arm: 'ARM', x86_64: 'x86-64', x86: 'x86', mips: 'MIPS', riscv: 'RISC-V' };
+const formatArch = (v: unknown): string | null => (v ? ARCH[String(v).toLowerCase()] ?? String(v) : null);
+/** "4" -> "4 nm"; leaves "4nm" or "4 nm" alone. */
+const withUnit = (v: unknown, unit: string): string | null => {
+    if (v === null || v === undefined || v === '') return null;
+    const t = String(v).trim();
+    return /^\d+(\.\d+)?$/.test(t) ? `${t} ${unit}` : t;
+};
 
 const SpecRow = ({ label, value, unit }: { label: string, value: string | number | undefined | null | React.ReactNode, unit?: string | null }) => {
-    const viewMode = useContext(TechViewContext);
-    if (value === undefined || value === null || value === '') return null;
-
-    if (viewMode === 'ribbon') {
-        return (
-            <div className="flex flex-col border-r border-white/10 px-4 min-w-max last:border-r-0 hover:bg-white/[0.04] transition-colors justify-center py-3">
-                <span className="text-xs text-gray-500 uppercase tracking-wider mb-1 flex items-end">{label}</span>
-                <span className="font-mono text-sm text-white break-words">
-                    {value} {unit && <span className="text-xs font-mono text-gray-500 ml-0.5">{unit}</span>}
-                </span>
-            </div>
-        );
-    }
-
-    if (viewMode === 'table') {
-        return (
-            <tr className="border-b border-white/10 hover:bg-white/[0.04] transition-colors last:border-b-0 odd:bg-white/[0.02] even:bg-transparent">
-                <td className="py-2.5 pr-6 pl-4 text-xs text-gray-400 uppercase tracking-wider bg-white/[0.02] border-r border-white/10 align-top w-1/3 min-w-[140px]">{label}</td>
-                <td className="py-2.5 pl-4 pr-4 font-mono text-sm text-white align-top">
-                    {value} {unit && <span className="text-xs text-gray-500 ml-1">{unit}</span>}
-                </td>
-            </tr>
-        );
-    }
-
+    if (value === undefined || value === null || value === '' || value === false) return null;
+    // Some text columns hold "true"/"false" (Biometrics). A "no" row says nothing, so it goes.
+    if (typeof value === 'string' && /^(false|none|n\/a)$/i.test(value.trim())) return null;
+    if (value === true || (typeof value === 'string' && /^true$/i.test(value.trim()))) value = 'Yes';
+    // "android 13" -> "Android 13". Only plain strings that start lowercase.
+    if (typeof value === 'string' && /^[a-z]/.test(value)) value = value.charAt(0).toUpperCase() + value.slice(1);
     return (
-        <div className="flex flex-row items-baseline justify-between border-b border-white/5 py-2.5 px-2 last:border-0 hover:bg-white/[0.04] odd:bg-white/[0.02] even:bg-transparent transition-colors">
-            <span className="text-xs text-gray-500 uppercase tracking-wider pr-4">{label}</span>
-            <span className="font-mono text-sm text-white text-right break-words max-w-[60%]">
-                {value} {unit && <span className="text-xs font-mono text-gray-500 ml-0.5">{unit}</span>}
-            </span>
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-line py-2.5 last:border-b-0">
+            <dt className="text-ds-label text-fg-muted">{titleLabel(label)}</dt>
+            <dd className="text-ds-label text-fg break-words">
+                {value}{unit && <span className="text-fg-muted ml-1">{unit}</span>}
+            </dd>
         </div>
     );
 };
 
-
-const SpecSection = ({ title, children, colorClass = "text-violet-400 border-violet-500/20" }: { title: string, children: React.ReactNode, colorClass?: string }) => {
-    const viewMode = useContext(TechViewContext);
-
-    if (viewMode === 'ribbon') {
-        return (
-            <div className="flex flex-col w-full border-x border-b border-white/10 bg-black/40 first:border-t first:rounded-t-sm last:rounded-b-sm overflow-hidden">
-                <h3 className={`font-pixel text-[10px] uppercase tracking-widest px-4 py-3 bg-white/[0.02] border-b m-0 ${colorClass}`}>
-                    {title}
-                </h3>
-                <div className="flex flex-row overflow-x-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-                    {children}
-                </div>
-            </div>
-        );
-    }
-
-    if (viewMode === 'table') {
-        return (
-            <>
-                <tr>
-                    <td colSpan={2} className={`font-pixel text-[10px] uppercase tracking-widest px-4 py-3 bg-white/[0.02] border-b border-t border-t-white/10 m-0 ${colorClass}`}>
-                        <span className={`${colorClass.split(" ")[0]}`}>{title}</span>
-                    </td>
-                </tr>
-                {children}
-            </>
-        );
-    }
-
-    return (
-        <details open className="group/spec mb-6 break-inside-avoid rounded-xl border border-white/[0.08] bg-white/[0.02] hover:border-white/20 transition-colors">
-            <summary className="flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden px-4 py-3.5">
-                <span aria-hidden className="font-pixel text-[9px] text-cyan-400 transition-transform group-open/spec:rotate-90">▸</span>
-                <h3 className={`font-pixel text-xs uppercase tracking-widest ${colorClass.split(' ')[0]}`}>{title}</h3>
-            </summary>
-            <div className="flex flex-col px-3 pb-3 border-t border-white/[0.06] pt-2">
-                {children}
-            </div>
-        </details>
-    );
-};
+/* One group: its name on the left, the rows on the right, a rule between groups.
+ * On a phone the name sits above the rows. */
+const SpecSection = ({ title, children, colorClass = 'text-fg' }: { title: string, children: React.ReactNode, colorClass?: string }) => (
+    <section className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)] gap-x-8 gap-y-2 border-t border-line py-5 first:border-t-0 first:pt-0">
+        <h3 className={`font-pixel text-ds-caption md:pt-3 ${colorClass}`}>{title}</h3>
+        <dl>{children}</dl>
+    </section>
+);
 
 // `os_family` + `os_version` are the structured truth; `os` is the display
 // string. Where `os` adds nothing over the two ("Android 13"), prefer the
@@ -115,7 +76,7 @@ const formatClusters = (clusters: any): React.ReactNode | null => {
             return (
                 <span key={i} className="block">
                     {head}
-                    {clock && <em className="not-italic text-gray-500"> @ {clock}</em>}
+                    {clock && <em className="not-italic text-fg-muted"> @ {clock}</em>}
                 </span>
             );
         });
@@ -277,24 +238,25 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
         <TechViewContext.Provider value={viewMode}>
             {/* PLATFORM / OS */}
             {hasData(SECTIONS.PLATFORM, mergedSpecs) && (
-                <SpecSection title="Platform" colorClass="text-violet-400 border-violet-500/20">
-                    <SpecRow label="OS / Firmware" value={formatOs(mergedSpecs)} />
+                <SpecSection title="Platform" colorClass="text-violet-400">
+                    <SpecRow label="OS" value={formatOs(mergedSpecs)} />
                     <SpecRow label="Second OS" value={[(mergedSpecs as any).os_secondary_family, (mergedSpecs as any).os_secondary_version].filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()) || null} />
                     <SpecRow label="UI Skin" value={mergedSpecs.ui_skin} />
-                    <SpecRow label="Model No" value={mergedSpecs.model_no} />
+                    {/* Some rows hold the configuration code (8G_DPAD_TOP) here, not a model number. */}
+                    <SpecRow label="Model No" value={mergedSpecs.model_no && mergedSpecs.model_no !== (mergedSpecs as any).variant_name ? mergedSpecs.model_no : null} />
                 </SpecSection>
             )}
 
             {/* SILICON */}
             {hasData(SECTIONS.SILICON, mergedSpecs) && (
-                <SpecSection title="Silicon" colorClass="text-violet-400 border-violet-500/20">
-                    <SpecRow label="SoC / Chipset" value={formatSoc(mergedSpecs)} />
+                <SpecSection title="Silicon" colorClass="text-violet-400">
+                    <SpecRow label="Chip" value={formatSoc(mergedSpecs)} />
                     <SpecRow label="CPU" value={formatClusters(mergedSpecs.cpu_clusters) ?? mergedSpecs.cpu_model} />
-                    <SpecRow label="CPU Arch" value={mergedSpecs.cpu_arch} />
-                    <SpecRow label="Architecture" value={mergedSpecs.cpu_architecture} />
-                    <SpecRow label="Process Node" value={mergedSpecs.cpu_process_node} />
+                    {/* One row, not two: cpu_arch is the clean enum, cpu_architecture the imported text. */}
+                    <SpecRow label="Architecture" value={formatArch(mergedSpecs.cpu_arch) ?? mergedSpecs.cpu_architecture} />
+                    <SpecRow label="Process Node" value={withUnit(mergedSpecs.cpu_process_node, 'nm')} />
                     <SpecRow label="CPU Cores" value={mergedSpecs.cpu_cores} />
-                    <SpecRow label="CPU Threads" value={mergedSpecs.cpu_threads} />
+                    <SpecRow label="CPU Threads" value={mergedSpecs.cpu_threads && mergedSpecs.cpu_threads !== mergedSpecs.cpu_cores ? mergedSpecs.cpu_threads : null} />
                     <SpecRow label="CPU Clock" value={cpuClockData.value} unit={cpuClockData.unit} />
                     <SpecRow label="GPU" value={formatGpu(mergedSpecs)} />
                     <SpecRow label="GPU Driver" value={mergedSpecs.gpu_driver} />
@@ -303,7 +265,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="GPU Cores" value={mergedSpecs.gpu_cores} />
                     <SpecRow label="Compute Units" value={mergedSpecs.gpu_compute_units} />
                     <SpecRow label="GPU Clock" value={gpuClockData.value} unit={gpuClockData.unit} />
-                    <SpecRow label="GPU Perf" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
+                    <SpecRow label="GPU Performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
                     <SpecRow label="Benchmark" value={mergedSpecs.benchmark_score} />
                     <SpecRow label="Performance Rating" value={mergedSpecs.performance_grade} />
                 </SpecSection>
@@ -311,39 +273,39 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* MEMORY & STORAGE */}
             {hasData(SECTIONS.MEMORY, mergedSpecs) && (
-                <SpecSection title="Memory & Storage" colorClass="text-blue-400 border-blue-400/20">
+                <SpecSection title="Memory & storage" colorClass="text-blue-400">
                     <SpecRow label="RAM" value={ramData?.val} unit={ramData?.unit} />
                     <SpecRow label="RAM Type" value={mergedSpecs.ram_type} />
                     <SpecRow label="RAM Speed" value={mergedSpecs.ram_speed_mhz} unit="MHz" />
                     <SpecRow label="Storage" value={mergedSpecs.storage_gb} unit="GB" />
                     <SpecRow label="Storage Type" value={mergedSpecs.storage_type} />
-                    <SpecRow label="Expandable" value={mergedSpecs.storage_expandable ? 'YES' : 'NO'} />
+                    <SpecRow label="Expandable" value={yesNo(mergedSpecs.storage_expandable as any)} />
                     <SpecRow label="Card Slot" value={formatExpansion(mergedSpecs)} />
                 </SpecSection>
             )}
 
             {/* DISPLAY */}
             {hasData(SECTIONS.DISPLAY, mergedSpecs) && (
-                <SpecSection title="Display" colorClass="text-cyan-500 border-cyan-500/20">
+                <SpecSection title="Display" colorClass="text-cyan-400">
                     <SpecRow label="Size" value={mergedSpecs.screen_size_inch} unit='"' />
-                    <SpecRow label="Resolution" value={`${mergedSpecs.screen_resolution_x} x ${mergedSpecs.screen_resolution_y}`} />
+                    <SpecRow label="Resolution" value={mergedSpecs.screen_resolution_x && mergedSpecs.screen_resolution_y ? `${mergedSpecs.screen_resolution_x} × ${mergedSpecs.screen_resolution_y}` : null} />
                     <SpecRow label="Panel Type" value={mergedSpecs.display_type} />
                     <SpecRow label="Technology" value={mergedSpecs.display_tech} />
                     <SpecRow label="Refresh Rate" value={mergedSpecs.refresh_rate_hz} unit="Hz" />
                     <SpecRow label="Brightness" value={mergedSpecs.brightness_nits} unit="nits" />
-                    <SpecRow label="Touchscreen" value={mergedSpecs.touchscreen ? 'YES' : 'NO'} />
+                    <SpecRow label="Touchscreen" value={yesNo(mergedSpecs.touchscreen as any)} />
                     <SpecRow label="Aspect Ratio" value={mergedSpecs.aspect_ratio} />
                     <SpecRow label="PPI" value={mergedSpecs.ppi} />
                     <SpecRow label="Screen Lens" value={formatLens(mergedSpecs)} />
                     {mergedSpecs.second_screen_size && (
                         <>
-                             {viewMode === 'grid' && <div className="py-2 border-b border-white/10 text-[10px] font-mono text-gray-500 uppercase mt-2">Secondary Display</div>}
+                             <div className="px-4 py-2 border-b border-line bg-surface-raised font-mono text-ds-caption text-fg-muted">Second screen</div>
                              <SpecRow label="Size 2" value={mergedSpecs.second_screen_size} unit='"' />
-                             <SpecRow label="Res 2" value={`${mergedSpecs.second_screen_resolution_x} x ${mergedSpecs.second_screen_resolution_y}`} />
+                             <SpecRow label="Resolution 2" value={mergedSpecs.second_screen_resolution_x && mergedSpecs.second_screen_resolution_y ? `${mergedSpecs.second_screen_resolution_x} × ${mergedSpecs.second_screen_resolution_y}` : null} />
                              <SpecRow label="Panel 2" value={mergedSpecs.second_screen_display_type} />
                              <SpecRow label="Technology 2" value={mergedSpecs.second_screen_tech} />
                              <SpecRow label="Lens 2" value={mergedSpecs.second_screen_lens} />
-                             <SpecRow label="Touch 2" value={mergedSpecs.second_screen_touch ? 'YES' : 'NO'} />
+                             <SpecRow label="Touch 2" value={yesNo(mergedSpecs.second_screen_touch as any)} />
                              <SpecRow label="Aspect Ratio 2" value={mergedSpecs.second_screen_aspect_ratio} />
                              <SpecRow label="PPI 2" value={mergedSpecs.second_screen_ppi} />
                              <SpecRow label="Refresh 2" value={mergedSpecs.second_screen_refresh_rate} unit="Hz" />
@@ -355,18 +317,18 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* INPUT */}
             {hasData(SECTIONS.INPUT, mergedSpecs) && (
-                <SpecSection title="Input" colorClass="text-violet-500 border-violet-500/20">
+                <SpecSection title="Input" colorClass="text-violet-400">
                     {mergedSpecs.variant_input_profile ? (
                         <>
-                            <SpecRow label="D-Pad Shape" value={formatInputEnum('rc_dpad_shape', mergedSpecs.variant_input_profile.dpad_shape)} />
-                            <SpecRow label="D-Pad Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.dpad_tech)} />
-                            <SpecRow label="D-Pad Pos" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.dpad_placement)} />
+                            <SpecRow label="D-pad shape" value={formatInputEnum('rc_dpad_shape', mergedSpecs.variant_input_profile.dpad_shape)} />
+                            <SpecRow label="D-pad tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.dpad_tech)} />
+                            <SpecRow label="D-pad position" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.dpad_placement)} />
                             <SpecRow label="Face Buttons" value={mergedSpecs.variant_input_profile.face_button_count} />
                             <SpecRow label="Face Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.face_button_tech)} />
                             <SpecRow label="Face Labels" value={formatInputEnum('rc_label_scheme', mergedSpecs.variant_input_profile.face_label_scheme)} />
                             <SpecRow label="Sticks" value={mergedSpecs.variant_input_profile.stick_count} />
                             <SpecRow label="Stick Layout" value={formatInputEnum('rc_stick_layout', mergedSpecs.variant_input_profile.stick_layout)} />
-                            <SpecRow label="Stick Pos" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.stick_placement)} />
+                            <SpecRow label="Stick position" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.stick_placement)} />
                             <SpecRow label="Stick Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.stick_tech)} />
                             <SpecRow label="Stick Clicks" value={yesNo(mergedSpecs.variant_input_profile.stick_clicks)} />
                             <SpecRow label="Stick Cap" value={formatInputEnum('rc_stick_cap', mergedSpecs.variant_input_profile.stick_cap)} />
@@ -383,21 +345,20 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                             <SpecRow label="Touchpads" value={mergedSpecs.variant_input_profile.touchpad_count} />
                             <SpecRow label="Pad Clicks" value={yesNo(mergedSpecs.variant_input_profile.touchpad_clickable)} />
                             <SpecRow label="Keyboard" value={yesNo(mergedSpecs.variant_input_profile.has_keyboard)} />
-                            <SpecRow label="Confidence" value={formatInputEnum('rc_confidence', mergedSpecs.variant_input_profile.input_confidence)} />
                             {mergedSpecs.variant_input_profile.input_notes && <SpecRow label="Input Notes" value={mergedSpecs.variant_input_profile.input_notes} />}
                         </>
                     ) : (
-                        <div className="text-xs font-mono text-gray-600 py-2 px-4">[ NO INPUT DATA ]</div>
+                        <div className="px-4 py-2.5 font-mono text-ds-label text-fg-muted">No input data yet</div>
                     )}
                 </SpecSection>
             )}
 
             {/* CONNECTIVITY */}
             {hasData(SECTIONS.CONNECTIVITY, mergedSpecs) && (
-                <SpecSection title="Connectivity" colorClass="text-yellow-500 border-yellow-500/20">
+                <SpecSection title="Connectivity" colorClass="text-yellow-400">
                     <SpecRow label="Wi-Fi" value={mergedSpecs.wifi_specs} />
                     <SpecRow label="Bluetooth" value={mergedSpecs.bluetooth_specs} />
-                    <SpecRow label="Cellular" value={mergedSpecs.cellular_connectivity ? 'YES' : 'NO'} />
+                    <SpecRow label="Cellular" value={yesNo(mergedSpecs.cellular_connectivity as any)} />
                     <SpecRow label="Video Out" value={mergedSpecs.video_out} />
                     <SpecRow label="Other" value={mergedSpecs.other_connectivity} />
                 </SpecSection>
@@ -405,8 +366,8 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* POWER & CHASSIS */}
             {hasData(SECTIONS.POWER, mergedSpecs) && (
-                <SpecSection title="Power & Thermals" colorClass="text-emerald-500 border-emerald-500/20">
-                    <SpecRow label="Battery Cap" value={mergedSpecs.battery_capacity_mah} unit="mAh" />
+                <SpecSection title="Power & thermals" colorClass="text-emerald-400">
+                    <SpecRow label="Battery capacity" value={mergedSpecs.battery_capacity_mah} unit="mAh" />
                     <SpecRow label="Battery Energy" value={mergedSpecs.battery_capacity_wh} unit="Wh" />
                     <SpecRow label="Type" value={mergedSpecs.battery_type} />
                     <SpecRow label="Swappable" value={yesNo((mergedSpecs as any).battery_swappable)} />
@@ -420,7 +381,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* CHASSIS */}
             {hasData(SECTIONS.CHASSIS, mergedSpecs) && (
-                <SpecSection title="Chassis" colorClass="text-emerald-500 border-emerald-500/20">
+                <SpecSection title="Chassis" colorClass="text-emerald-400">
                     <SpecRow label="Dimensions" value={getDimString()} unit="mm" />
                     <SpecRow label="Weight" value={mergedSpecs.weight_g} unit="g" />
                     <SpecRow label="Material" value={mergedSpecs.body_material} />
@@ -431,11 +392,11 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* AUDIO & EXTRAS */}
             {hasData(SECTIONS.AUDIO, mergedSpecs) && (
-                <SpecSection title="Audio & Sensors" colorClass="text-pink-500 border-pink-500/20">
+                <SpecSection title="Audio & sensors" colorClass="text-pink-400">
                     <SpecRow label="Speakers" value={formatSpeakers(mergedSpecs)} />
                     <SpecRow label="Audio Output" value={mergedSpecs.audio_tech} />
                     <SpecRow label="Sensors" value={mergedSpecs.sensors} />
-                    <SpecRow label="Headphone Jack" value={mergedSpecs.has_headphone_jack && (mergedSpecs as any).headphone_jack_position ? `YES (${label((mergedSpecs as any).headphone_jack_position)?.toLowerCase()})` : yesNo(mergedSpecs.has_headphone_jack)} />
+                    <SpecRow label="Headphone Jack" value={mergedSpecs.has_headphone_jack && (mergedSpecs as any).headphone_jack_position ? `Yes (${label((mergedSpecs as any).headphone_jack_position)?.toLowerCase()})` : yesNo(mergedSpecs.has_headphone_jack)} />
                     <SpecRow label="Microphone" value={yesNo(mergedSpecs.has_microphone)} />
                     <SpecRow label="Biometrics" value={mergedSpecs.biometrics} />
                     <SpecRow label="Camera" value={mergedSpecs.camera_specs} />
@@ -445,29 +406,8 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
         </TechViewContext.Provider>
     );
 
-    if (viewMode === 'table') {
-        return (
-            <div className="overflow-x-auto w-full border border-white/10 rounded-sm bg-[#09090b]">
-                <table className="w-full text-left border-collapse min-w-[600px]">
-                    <tbody>
-                        {content}
-                    </tbody>
-                </table>
-            </div>
-        );
-    }
-
-    if (viewMode === 'ribbon') {
-        return (
-            <div className="flex flex-col rounded-sm overflow-hidden">
-                {content}
-            </div>
-        );
-    }
-
-    // Default Grid (Masonry Columns)
     return (
-        <div className="columns-1 md:columns-2 lg:columns-3 gap-8 space-y-8 pb-12">
+        <div>
             {content}
         </div>
     );

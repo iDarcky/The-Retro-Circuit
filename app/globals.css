@@ -149,27 +149,118 @@ body {
     var(--rc-panel);
 }
 
-/* Mockup motion (prototype/arena-redesign). Every use is behind motion-safe:. */
-@keyframes floatIn {
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
-  to { opacity: 1; transform: none; }
+/* ---------------------------------------------------------------------------------------
+ * DESIGN SYSTEM TOKENS (2026-11). One source for colour; components use these job names,
+ * never raw hex. Reference and live examples: /design.
+ * ------------------------------------------------------------------------------------- */
+:root {
+  --surface-page: #0a0a0c;
+  --surface-card: #111114;
+  --surface-raised: #17171b;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --fg: #f4f4f5;
+  --fg-secondary: #a1a1aa;
+  --fg-muted: #71717a;
+  --page: #8b5cf6;      /* the current page's colour, set by data-page below */
+  --page-2: #c4b5fd;    /* second stop of the title gradient */
+  --page-ink: #0a0a0c;  /* text on top of the page colour */
+  --status-success: #34d399;
+  --status-warning: #ffb020;
+  --status-error: #ff4d5e;
 }
-@keyframes vsPop {
-  0% { transform: translate(-50%, -50%) scale(0); }
-  70% { transform: translate(-50%, -50%) scale(1.15); }
-  100% { transform: translate(-50%, -50%) scale(1); }
+[data-page="home"]        { --page: #8b5cf6; --page-2: #c4b5fd; }
+[data-page="vault"]       { --page: #22d3ee; --page-2: #a5f3fc; }
+[data-page="best"]        { --page: #facc15; --page-2: #fef08a; }
+[data-page="fabricators"] { --page: #34d399; --page-2: #a7f3d0; }
+[data-page="vs"]          { --page: #3b82f6; --page-2: #ef4444; }
+[data-page="news"]        { --page: #fb923c; --page-2: #fed7aa; }
+
+/* visibility (not opacity) so the cursor can sit inside the gradient-clipped title text. */
+/* The title cursor breathes, as on the live site: a slow fade to half and back.
+   It sits outside the gradient-clipped text (opacity cannot fade clipped text), in the
+   gradient's end colour, so it still reads as the gradient carrying on. */
+@keyframes dsBreathe { 50% { opacity: .5; } }
+.ds-cursor { animation: dsBreathe 2s cubic-bezier(.4, 0, .6, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }
+
+/* Big screens: grow the whole site a little, so a 2K or 4K monitor at 100% scaling does not
+ * show small text in a narrow middle column. Media queries still read the real width. */
+html { --zoom: 1; }
+@media (min-width: 1800px) { html { zoom: 1.125; --zoom: 1.125; } }
+@media (min-width: 2300px) { html { zoom: 1.25; --zoom: 1.25; } }
+/* Zoom also scales viewport units, so screen-height boxes divide it back out. */
+.h-screen { height: calc(100vh / var(--zoom)); }
+.min-h-screen { min-height: calc(100vh / var(--zoom)); }
+
+/* Bit, the neon mascot: a gentle bob, a wave in bursts, a blink, and the odd neon flicker */
+/* Homepage motion (from the designed homepage). Every use is behind motion-safe:. */
+/* VS Mode, arcade split: two full-colour halves cut by a diagonal seam (stacked on phones,
+ * side by side from md). The colour sits on its own layer so the clip never cuts off a
+ * dropdown that opens inside a half. */
+.vs-half { position: absolute; inset: 0; pointer-events: none; }
+.vs-half::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.3px); background-size: 12px 12px; }
+.vs-half-a { background: #1d4ed8; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), 0 100%); }
+.vs-half-b { background: #b91c1c; clip-path: polygon(0 28px, 100% 0, 100% 100%, 0 100%); }
+/* Comparison page: one photo box split by a diagonal (narrower lean on phones). */
+.vs-split-a { background: #1d4ed8; clip-path: polygon(0 0, calc(50% + 20px) 0, calc(50% - 20px) 100%, 0 100%); }
+.vs-split-b { background: #b91c1c; clip-path: polygon(calc(50% + 20px) 0, 100% 0, 100% 100%, calc(50% - 20px) 100%); }
+@media (min-width: 768px) {
+  .vs-split-a { clip-path: polygon(0 0, calc(50% + 40px) 0, calc(50% - 40px) 100%, 0 100%); }
+  .vs-split-b { clip-path: polygon(calc(50% + 40px) 0, 100% 0, 100% 100%, calc(50% - 40px) 100%); }
 }
-/* Two-frame bob, like an idle sprite */
+@media (min-width: 768px) {
+  .vs-half-a { clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
+  .vs-half-b { clip-path: polygon(40px 0, 100% 0, 100% 100%, 0 100%); }
+}
+/* Fight: both halves pull back and slam into the seam, the row shakes for a few frames,
+ * square pixel sparks fly out, the VS badge stamps, then blue and red flood the screen. */
+@keyframes vsSlamA { 0% { transform: none; } 35% { transform: translateY(-10px); } 100% { transform: translateY(8px); } }
+@keyframes vsSlamB { 0% { transform: none; } 35% { transform: translateY(10px); } 100% { transform: translateY(-8px); } }
+@keyframes vsSlamAx { 0% { transform: none; } 35% { transform: translateX(-10px); } 100% { transform: translateX(8px); } }
+@keyframes vsSlamBx { 0% { transform: none; } 35% { transform: translateX(10px); } 100% { transform: translateX(-8px); } }
+@keyframes vsShake { 0%, 100% { transform: none; } 25% { transform: translate(-5px, 3px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes vsStamp { 0% { transform: scale(1); } 40% { transform: scale(2.2) rotate(-6deg); } 100% { transform: scale(1.5) rotate(-6deg); } }
+@keyframes vsSpark { 0% { opacity: 1; transform: translate(-50%, -50%); } 70% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.15), calc(-50% + var(--dy) * 1.15)); } }
+@keyframes vsWipeX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vsWipeY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes vsOpenUp    { from { transform: none; } to { transform: translateY(-100%); } }
+@keyframes vsOpenDown  { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes vsOpenLeft  { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes vsOpenRight { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes vsOpenBadge { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+.vs-open-a { animation: vsOpenUp 520ms cubic-bezier(.7,0,.3,1) 120ms forwards; }
+.vs-open-b { animation: vsOpenDown 520ms cubic-bezier(.7,0,.3,1) 120ms forwards; }
+.vs-open-badge { animation: vsOpenBadge 400ms ease-out forwards; }
+@media (min-width: 768px) {
+  .vs-open-a { animation-name: vsOpenLeft; }
+  .vs-open-b { animation-name: vsOpenRight; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vs-fight .vs-slot-a { animation: vsSlamA 480ms cubic-bezier(.6,0,1,.4) forwards; }
+  .vs-fight .vs-slot-b { animation: vsSlamB 480ms cubic-bezier(.6,0,1,.4) forwards; }
+  .vs-fight .vs-row { animation: vsShake 220ms steps(4) 440ms; }
+  .vs-fight .vs-badge { animation: vsStamp 200ms ease-out 430ms forwards; }
+  .vs-spark { animation: vsSpark 420ms steps(6) forwards; }
+  .vs-wipe-a, .vs-wipe-b { animation: vsWipeY 300ms cubic-bezier(.7,0,.3,1) forwards; }
+  @media (min-width: 768px) {
+    .vs-fight .vs-slot-a { animation-name: vsSlamAx; }
+    .vs-fight .vs-slot-b { animation-name: vsSlamBx; }
+    .vs-wipe-a, .vs-wipe-b { animation-name: vsWipeX; }
+  }
+}
 @keyframes stripLoop {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
-
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes spriteBob {
   0% { transform: translateY(0); }
   100% { transform: translateY(-4px); }
 }
-/* Homepage mark: the four face buttons turn a quarter at a time, like a d-pad clicking round */
 @keyframes faceTurn {
   0%, 18% { transform: rotate(0deg); }
   25%, 43% { transform: rotate(90deg); }
@@ -178,7 +269,6 @@ body {
   100% { transform: rotate(360deg); }
 }
 
-/* Bit, the neon mascot: a gentle bob, a wave in bursts, a blink, and the odd neon flicker */
 @keyframes bitBob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
@@ -203,14 +293,3 @@ body {
   91.5% { opacity: 0.4; }
   93% { opacity: 1; }
 }
-
-
-/* Big screens: grow the whole site a little, so a 2K or 4K monitor at 100% scaling does not
- * show small text in a narrow middle column. Media queries still read the real width. */
-html { --zoom: 1; }
-@media (min-width: 1800px) { html { zoom: 1.125; --zoom: 1.125; } }
-@media (min-width: 2300px) { html { zoom: 1.25; --zoom: 1.25; } }
-/* Zoom also scales viewport units, so screen-height boxes divide it back out. */
-.h-screen { height: calc(100vh / var(--zoom)); }
-.min-h-screen { min-height: calc(100vh / var(--zoom)); }
-

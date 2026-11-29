@@ -1,17 +1,17 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import Link from 'next/link';
-import { IconHome, IconChip, IconDatabase, IconVS } from '../ui/Icons';
+import Link from '../ui/HoverPrefetchLink';
+import { House, Gamepad2, Swords, Newspaper } from 'lucide-react';
 
 const MobileBottomNav = () => {
     const pathname = usePathname();
 
     const navItems = [
-        { label: 'Home', icon: IconHome, path: '/', exact: true },
-        { label: 'Fabricators', icon: IconChip, path: '/fabricators' },
-        { label: 'Consoles', icon: IconDatabase, path: '/consoles' },
-        { label: 'VS Mode', icon: IconVS, path: '/arena' },
+        { label: 'Home', icon: House, path: '/', exact: true },
+        { label: 'Consoles', icon: Gamepad2, path: '/consoles' },
+        { label: 'VS Mode', icon: Swords, path: '/arena' },
+        { label: 'News', icon: Newspaper, path: '/news' },
     ];
 
     return (
@@ -34,7 +34,7 @@ const MobileBottomNav = () => {
                                 ? 'scale-110 drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]'
                                 : 'group-hover:scale-105'
                             }`}>
-                            <item.icon className="w-5 h-5" />
+                            <item.icon size={20} strokeWidth={1.5} aria-hidden="true" />
                         </div>
 
                         {/* Purple Active Dot */}

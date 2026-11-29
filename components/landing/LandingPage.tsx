@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { loadHomeData } from './home-data';
-import HandheldPicker from './HandheldPicker';
-import HeadToHead from './HeadToHead';
 import JustAdded from './JustAdded';
 import Bit from '../brand/Bit';
 import HeroBackground from './HeroBackground';
-import { PageTitle } from '../layout/PageTitle';
+import SectionTiles from './SectionTiles';
+import FinderBlock from './FinderBlock';
+import Newsletter from './Newsletter';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500';
 
@@ -29,7 +29,7 @@ export default async function LandingPage() {
     const sprites = withImg.filter((_, i) => i % step === 0).slice(0, 12).map((d) => ({ slug: d.slug, image: d.image! }));
 
     return (
-        <div className="bg-bg-primary min-h-screen text-text-primary font-sans">
+        <main data-page="home" className="bg-surface-page min-h-screen text-fg font-sans">
             {/* Hero: fills the first screen and ends in the "Just added" strip */}
             <header className="relative flex flex-col min-h-[calc(100svh/var(--zoom,1)-3.5rem)] md:min-h-[calc(100svh/var(--zoom,1)-4.125rem)] overflow-hidden">
                 <HeroBackground sprites={sprites} />
@@ -38,7 +38,11 @@ export default async function LandingPage() {
                     <div className="w-full max-w-[1200px] mx-auto grid md:grid-cols-[1fr_auto] items-center gap-10 md:gap-16">
                         <div>
                             <div className="mb-6"><FaceButtons /></div>
-                            <PageTitle size="hero" color="home" lead={<>Welcome to<br /></>} accent="the Circuit" />
+                            <h1 className="font-pixel text-[26px] sm:text-[40px] lg:text-[52px] xl:text-[60px] leading-[1.25] text-fg">
+                                Welcome to<br />the{' '}
+                                <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">Circuit</span>
+                                <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
+                            </h1>
                             <p className="mt-6 text-xl md:text-3xl font-semibold tracking-[-0.02em] text-text-secondary">
                                 Every handheld. <span className="text-white">Every spec.</span>
                             </p>
@@ -71,14 +75,16 @@ export default async function LandingPage() {
                     </div>
                 </div>
 
-                {data.newest.length > 0 && <div className="relative bg-bg-primary"><JustAdded devices={data.newest} /></div>}
+                {data.newest.length > 0 && <div className="relative bg-surface-page"><JustAdded devices={data.newest} /></div>}
             </header>
 
-            <HandheldPicker devices={data.all} />
+            <SectionTiles />
 
-            <HeadToHead pairs={data.pairs} />
+            <FinderBlock />
+
+            <Newsletter />
 
             <div className="h-20 md:h-32" />
-        </div>
+        </main>
     );
 }

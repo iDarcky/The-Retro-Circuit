@@ -5,25 +5,35 @@ import { usePathname } from 'next/navigation';
 import { useSearch } from '../ui/SearchContext';
 import { Search } from 'lucide-react';
 
-// Each section has its own signal colour, shown as the underline under its link.
-const navItems = [
-  { name: 'CONSOLES', path: '/consoles', bar: 'bg-cyan-500' },
-  { name: 'BEST OF', path: '/best', bar: 'bg-yellow-400' },
-  { name: 'FABRICATORS', path: '/fabricators', bar: 'bg-emerald-500' },
-  { name: 'VS MODE', path: '/arena', bar: 'bg-gradient-to-r from-blue-500 to-red-500' },
-  { name: 'NEWS', path: '/news', bar: 'bg-orange-500' },
-];
+/* Site header on the design system (see /design). Each section link carries its page
+ * colour through data-page, so its underline, and the header's bottom line on that page,
+ * use the same token. */
+export const NAV_ITEMS = [
+  { name: 'Consoles', path: '/consoles', page: 'vault' },
+  { name: 'Fabricators', path: '/fabricators', page: 'fabricators' },
+  { name: 'VS Mode', path: '/arena', page: 'vs' },
+  { name: 'News & Guides', path: '/news', page: 'news' },
+] as const;
 
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:-outline-offset-2';
+/** Best of guides live under News & Guides, so /best keeps that tab lit. */
+export const isActiveFor = (path: string, pathname: string) =>
+  pathname.startsWith(path) || (path === '/news' && pathname.startsWith('/best'));
 
-/** The four face buttons, the site's small mark. */
-function FaceButtons() {
-  const dot = 'w-[6px] h-[6px] rounded-full';
+export function pageFor(pathname: string): string {
+  if (pathname.startsWith('/best')) return 'best';
+  return NAV_ITEMS.find((n) => pathname.startsWith(n.path))?.page ?? 'home';
+}
+
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg focus-visible:outline-offset-2';
+
+/** The four face buttons, the site's small mark, as square pixels. */
+export function FaceButtons() {
+  const dot = 'w-[6px] h-[6px]';
   return (
-    <span aria-hidden className="inline-grid grid-cols-3 gap-px shrink-0 transition-transform duration-500 group-hover:rotate-90">
-      <span /><span className={`${dot} bg-violet-500`} /><span />
-      <span className={`${dot} bg-cyan-500`} /><span /><span className={`${dot} bg-rose-500`} />
-      <span /><span className={`${dot} bg-orange-500`} /><span />
+    <span aria-hidden className="inline-grid grid-cols-3 gap-px shrink-0 transition-transform duration-500 group-hover:rotate-90 motion-reduce:transition-none">
+      <span /><span className={`${dot} bg-[#8b5cf6]`} /><span />
+      <span className={`${dot} bg-[#22d3ee]`} /><span /><span className={`${dot} bg-[#ef4444]`} />
+      <span /><span className={`${dot} bg-[#fb923c]`} /><span />
     </span>
   );
 }
@@ -33,62 +43,52 @@ export default function DesktopHeader() {
   const { openSearch } = useSearch();
 
   return (
-    <div data-site-header className="sticky top-0 z-50 flex flex-col bg-bg-primary border-b-2 border-violet-500">
-      <nav aria-label="Main" className="hidden md:flex h-16 items-stretch divide-x divide-border-subtle">
-        {/* Logo */}
-        <Link href="/" className={`group shrink-0 flex items-center gap-3 px-4 lg:px-6 hover:bg-white/[0.04] transition-colors ${focus}`}>
+    <div data-site-header data-page={pageFor(pathname)} className="sticky top-0 z-50 flex flex-col bg-surface-page border-b-2 border-page">
+      <nav aria-label="Main" className="hidden md:flex h-16 items-center gap-6 px-4 lg:px-8">
+        <Link href="/" className={`group shrink-0 flex items-center gap-3 h-10 ${focus}`}>
           <FaceButtons />
-          <span className="hidden lg:inline font-pixel text-[12px] xl:text-[13px] leading-none text-white whitespace-nowrap">
-            RETRO CIRCUIT<span className="text-violet-500 motion-safe:animate-pulse">_</span>
+          <span className="hidden lg:inline font-pixel text-ds-caption leading-none text-fg whitespace-nowrap">
+            RETRO CIRCUIT<span className="text-page">_</span>
           </span>
           <span className="sr-only lg:hidden">The Retro Circuit</span>
         </Link>
 
-        {/* Search: a full bar when there is room, a square button when there is not */}
-        <div className="flex-1 min-w-0 flex items-center justify-center px-3 lg:px-6">
-          <button
-            type="button"
-            onClick={openSearch}
-            aria-label="Search the database"
-            className={`group w-10 h-10 xl:w-full xl:max-w-sm xl:h-auto flex items-center justify-center xl:justify-between border border-white/10 px-0 xl:px-4 xl:py-2 text-zinc-500 hover:text-white hover:border-white/30 transition-colors ${focus}`}
-          >
-            <span className="flex items-center gap-3">
-              <Search size={14} className="group-hover:text-violet-400 transition-colors" />
-              <span className="hidden xl:inline text-xs font-mono">Search handhelds, chips, brands</span>
-            </span>
-            <span className="hidden xl:flex gap-1 font-mono text-[10px]">
-              <kbd className="border border-white/10 px-1.5 py-0.5">⌘</kbd>
-              <kbd className="border border-white/10 px-1.5 py-0.5">K</kbd>
-            </span>
-          </button>
-        </div>
-
-        {/* Navigation */}
-        <div className="flex items-center gap-4 lg:gap-6 xl:gap-8 px-4 lg:px-6 xl:px-8 shrink-0">
-          {navItems.map((item) => {
-            const isActive = pathname.startsWith(item.path);
+        <div className="flex-1 flex items-center justify-center gap-6 lg:gap-9">
+          {NAV_ITEMS.map((item) => {
+            const isActive = isActiveFor(item.path, pathname);
             return (
               <Link
                 key={item.path}
                 href={item.path}
+                data-page={item.page}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group relative font-pixel text-[9px] lg:text-[10px] py-1 whitespace-nowrap transition-colors ${isActive ? 'text-white' : 'text-zinc-500 hover:text-white'} ${focus}`}
+                className={`group relative py-1 font-pixel text-[11px] lg:text-[12px] leading-none whitespace-nowrap transition-colors duration-150 ${isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'} ${focus}`}
               >
                 {item.name}
-                <span className={`absolute -bottom-1.5 left-0 h-[2px] ${item.bar} transition-all duration-300 ease-out ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}`} />
+                <span className={`absolute -bottom-1.5 left-0 right-0 h-[2px] ${item.page === 'vs' ? 'bg-gradient-to-r from-page to-page-2' : 'bg-page'} origin-left transition-transform duration-200 ease-out ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
               </Link>
             );
           })}
         </div>
 
-        {/* The Finder, Bit's quiz */}
-        <Link
-          href="/finder"
-          aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
-          className={`shrink-0 flex items-center px-4 lg:px-6 font-pixel text-[9px] lg:text-[10px] whitespace-nowrap bg-violet-600 text-white hover:bg-white hover:text-black transition-colors ${focus}`}
-        >
-          FIND MINE
-        </Link>
+        <div className="shrink-0 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Search (Command K)"
+            title="Search  ⌘K"
+            className={`h-10 w-10 flex items-center justify-center text-fg-muted hover:text-fg border border-transparent hover:border-line transition-colors duration-150 ${focus}`}
+          >
+            <Search size={20} strokeWidth={1.5} />
+          </button>
+          <Link
+            href="/finder"
+            aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
+            className={`h-10 flex items-center gap-2 px-4 font-mono text-ds-label whitespace-nowrap border border-fg-muted text-fg hover:bg-fg hover:text-surface-page hover:border-fg transition-colors duration-150 ${focus}`}
+          >
+            Help me pick
+          </Link>
+        </div>
       </nav>
     </div>
   );

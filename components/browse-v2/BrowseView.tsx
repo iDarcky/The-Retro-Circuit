@@ -5,11 +5,10 @@
  * console page gets a real link in the HTML without a separate A-Z list. */
 
 import { useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import DeviceCard, { type CardDevice, SHAPE_COLOR, osLabel } from './DeviceCard';
 import Bit from '../brand/Bit';
-import { SwissDropdown } from '../ui/SwissDropdown';
-import { PageTitle } from '../layout/PageTitle';
+import { PageHeader, Chip, Dropdown, Button, Box } from '../ds';
 
 export interface BrowseDevice extends CardDevice {
     released?: number; // ms, for sorting
@@ -29,22 +28,6 @@ const SORTS = [
     { id: 'dear', label: 'Priciest' },
     { id: 'az', label: 'A to Z' },
 ];
-
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500';
-
-function Chip({ on, onClick, children, dot }: { on: boolean; onClick: () => void; children: React.ReactNode; dot?: string }) {
-    return (
-        <button
-            type="button"
-            aria-pressed={on}
-            onClick={onClick}
-            className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 border px-3 py-2 text-[13px] sm:text-sm transition-colors ${on ? 'bg-white text-black border-white' : 'border-white/10 text-zinc-300 hover:border-white/40'} ${focus}`}
-        >
-            {dot && <span className={`w-2 h-2 ${dot}`} />}
-            {children}
-        </button>
-    );
-}
 
 export default function BrowseView({ devices }: { devices: BrowseDevice[]; variantCount?: number }) {
     const [q, setQ] = useState('');
@@ -86,88 +69,82 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
     const reset = () => { setQ(''); setShapes([]); setBand(null); setOs(null); setBrand(''); };
     const toggleShape = (s: string) => { setShapes((cur) => (cur[0] === s ? [] : [s])); };
 
-    return (
-        <div>
-            {/* Header */}
-            <header className="px-5 md:px-12 pt-12 md:pt-20 pb-8">
-                <div className="max-w-[1400px] mx-auto">
-                    <PageTitle lead="Console" accent="Vault" color="vault" />
-                    <p className="mt-5 text-lg md:text-xl text-text-secondary max-w-[56ch]">
-                        The complete archive of handheld gaming history. Filter by shape, price and operating system, then sort by what matters to you.
-                    </p>
-                </div>
-            </header>
+    const group = (title: string, children: React.ReactNode) => (
+        <div className="flex flex-col gap-2">
+            <span className="font-mono text-ds-caption text-fg-muted">{title}</span>
+            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 lg:mx-0 lg:px-0 lg:flex-wrap [scrollbar-width:none]">{children}</div>
+        </div>
+    );
 
-            {/* Filters: all visible, sticky under the site header */}
-            <div className="sticky top-0 z-30 bg-bg-primary/95 backdrop-blur border-y border-white/10 px-5 md:px-12 py-4">
-                <div className="max-w-[1400px] mx-auto flex flex-col gap-3">
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <label className="relative flex-1">
-                            <span className="sr-only">Search handhelds</span>
-                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" aria-hidden />
-                            <input
-                                value={q}
-                                onChange={(e) => { setQ(e.target.value); }}
-                                placeholder="Search by name, brand or chip"
-                                className="w-full bg-transparent border border-white/15 focus:border-violet-500 outline-none pl-9 pr-3 py-2.5 text-sm placeholder:text-zinc-600"
-                            />
-                        </label>
-                        <div className="flex gap-3">
-                            <SwissDropdown
-                                value={brand}
-                                onChange={(v) => setBrand(v)}
-                                options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]}
-                                labelPrefix=""
-                                className="flex-1 sm:flex-none"
-                                buttonClassName="!py-[9px] !text-sm !normal-case !tracking-normal min-w-[150px]"
-                                menuClassName="z-[60] max-h-[60vh] overflow-y-auto"
-                            />
-                            <SwissDropdown
-                                value={sort}
-                                onChange={(v) => setSort(v)}
-                                options={SORTS.map((s) => ({ value: s.id, label: s.label }))}
-                                labelPrefix=""
-                                className="flex-1 sm:flex-none"
-                                buttonClassName="!py-[9px] !text-sm !normal-case !tracking-normal min-w-[130px]"
-                                menuClassName="z-[60] right-0 left-auto"
-                            />
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 md:mx-0 md:px-0 md:flex-wrap pb-1 md:pb-0 [scrollbar-width:none]">
-                        {SHAPES.map((s) => <Chip key={s} dot={SHAPE_COLOR[s.toLowerCase()]} on={shapes.includes(s.toLowerCase())} onClick={() => toggleShape(s.toLowerCase())}>{s}</Chip>)}
-                        <span className="w-px h-6 bg-white/10 mx-1 shrink-0" aria-hidden />
-                        {PRICE_BANDS.map((b) => <Chip key={b.id} on={band === b.id} onClick={() => { setBand(band === b.id ? null : b.id); }}>{b.label}</Chip>)}
-                        <span className="w-px h-6 bg-white/10 mx-1 shrink-0" aria-hidden />
-                        {osOptions.map((o) => <Chip key={o} on={os === o} onClick={() => { setOs(os === o ? null : o); }}>{osLabel(o)}</Chip>)}
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-text-secondary" aria-live="polite">
-                        <span><span className="text-white font-semibold">{list.length}</span> of {devices.length}</span>
-                        {active && <button type="button" onClick={reset} className={`inline-flex items-center gap-1 font-mono text-xs text-violet-400 hover:text-white ${focus}`}><X size={12} /> Clear filters</button>}
-                    </div>
-                </div>
+    const filters = (
+        <div className="flex flex-col gap-5">
+            <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-ds-caption text-fg-muted">Search</span>
+                <span className="relative">
+                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" aria-hidden />
+                    <input
+                        value={q}
+                        onChange={(e) => { setQ(e.target.value); }}
+                        placeholder="Name, brand or chip"
+                        className="h-10 w-full bg-surface-raised border border-line pl-9 pr-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-150"
+                    />
+                </span>
+            </label>
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
+                <Dropdown label="Brand" value={brand} onChange={setBrand} options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
+                <Dropdown label="Sort by" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
             </div>
+            {group('Shape', SHAPES.map((s) => (
+                <Chip key={s} className="shrink-0 inline-flex items-center gap-2 whitespace-nowrap" selected={shapes.includes(s.toLowerCase())} onClick={() => toggleShape(s.toLowerCase())}>
+                    <span aria-hidden className={`w-2 h-2 ${SHAPE_COLOR[s.toLowerCase()]}`} />{s}
+                </Chip>
+            )))}
+            {group('Price', PRICE_BANDS.map((b) => (
+                <Chip key={b.id} className="shrink-0 whitespace-nowrap" selected={band === b.id} onClick={() => { setBand(band === b.id ? null : b.id); }}>{b.label}</Chip>
+            )))}
+            {group('Operating system', osOptions.map((o) => (
+                <Chip key={o} className="shrink-0 whitespace-nowrap" selected={os === o} onClick={() => { setOs(os === o ? null : o); }}>{osLabel(o)}</Chip>
+            )))}
+        </div>
+    );
 
-            {/* Results */}
-            <section className="px-5 md:px-12 py-8" aria-label="Handhelds">
-                <div className="max-w-[1400px] mx-auto">
-                    {list.length === 0 ? (
-                        <div className="flex flex-col sm:flex-row items-center gap-6 border border-white/10 px-6 py-12 justify-center">
-                            <Bit size={110} />
-                            <div>
-                                <p className="font-pixel text-[11px] leading-relaxed">Nothing matches all of that.</p>
-                                <p className="mt-2 text-text-secondary">Try fewer filters.</p>
-                                <button type="button" onClick={reset} className={`mt-4 bg-white text-black font-mono text-sm px-5 py-2.5 hover:bg-violet-500 hover:text-white ${focus}`}>Clear filters</button>
-                            </div>
+    return (
+        <div className="px-5 md:px-12 pb-24">
+            <div className="max-w-[1400px] mx-auto">
+                <PageHeader
+                    lead="Console"
+                    accent="Vault"
+                    subtitle="Every retro handheld, with specs, prices and emulation results."
+                />
+
+                <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10 border-t border-line pt-6">
+                    {/* Filters: a side panel on desktop, stacked above the grid on phones */}
+                    <aside aria-label="Filters" className="mb-8 lg:mb-0 lg:sticky lg:top-24 lg:self-start">
+                        {filters}
+                    </aside>
+
+                    <section aria-label="Handhelds">
+                        <div className="flex items-center justify-between gap-4 mb-5 font-mono text-ds-label text-fg-muted" aria-live="polite">
+                            <span><span className="text-fg">{list.length}</span> of {devices.length} handhelds</span>
+                            {active && <button type="button" onClick={reset} className="text-fg-secondary hover:text-fg underline underline-offset-4 transition-colors duration-150">Clear filters</button>}
                         </div>
-                    ) : (
-                        <>
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 md:gap-6">
+                        {list.length === 0 ? (
+                            <Box className="flex flex-col sm:flex-row items-center gap-6 px-6 py-12 justify-center">
+                                <Bit size={110} />
+                                <div>
+                                    <p className="font-pixel text-ds-title text-fg">Nothing matches all of that.</p>
+                                    <p className="mt-2 text-ds-body text-fg-secondary">Try fewer filters.</p>
+                                    <Button className="mt-4" onClick={reset}>Clear filters</Button>
+                                </div>
+                            </Box>
+                        ) : (
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4">
                                 {list.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 6} />)}
                             </div>
-                        </>
-                    )}
+                        )}
+                    </section>
                 </div>
-            </section>
+            </div>
         </div>
     );
 }

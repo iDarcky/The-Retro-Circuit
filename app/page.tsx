@@ -6,10 +6,6 @@ export const metadata = {
   alternates: { canonical: '/' },
 };
 
-export default async function ControlRoomPage() {
-  return (
-    <div className="w-full">
-      <LandingPage />
-    </div>
-  );
+export default async function Home() {
+  return <LandingPage />;
 }

@@ -2,9 +2,11 @@ import { cache } from 'react';
 import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { fetchConsoleBySlug } from '../../../app/actions';
-import { fetchConsoleList, fetchSuccessor } from '../../../app/actions/consoles';
+import { fetchConsoleList, fetchSuccessor, fetchVaultConsoles } from '../../../app/actions/consoles';
 import { fetchConsoleImages } from '../../../app/actions/images';
-import ConsoleDetailView from '../../../components/console/ConsoleDetailView';
+import ConsolePage from '../../../components/console-v2/ConsolePage';
+import { similarTo } from '../../../lib/consoles/similar';
+import { getConsoleImage } from '../../../lib/utils';
 import { fetchCatalogueStats } from '../../actions/scoring';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
 import { ConsoleDetails } from '../../../lib/types';
@@ -163,6 +165,16 @@ export default async function ConsoleSpecsPage(props: Props) {
     ? await fetchSuccessor((consoleData as any).manufacturer_id, (consoleData as any).id)
     : null;
 
+  // Similar handhelds are picked here, so the browser never downloads the catalogue.
+  const allConsoles = await fetchVaultConsoles();
+
+  // Real photos when there are any; otherwise the pixel-art cover as a single image.
+  const coverVariant = consoleData.variants?.find((v) => v.is_default) ?? consoleData.variants?.[0];
+  const cover = getConsoleImage({ console: consoleData, variant: coverVariant });
+  const shots = galleryImages.length
+    ? galleryImages.map((g: any) => ({ id: String(g.id), url: g.url, alt_text: g.alt_text ?? null }))
+    : cover ? [{ id: 'cover', url: cover, alt_text: consoleData.name }] : [];
+
   // Generate JSON-LD Product Schema
   const mfgName = consoleData.manufacturer?.name || '';
   const fullName = mfgName ? `${mfgName} ${consoleData.name}` : consoleData.name;
@@ -306,9 +318,14 @@ export default async function ConsoleSpecsPage(props: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
-      {/* Gallery feeds the hero frame directly — a separate section below the fold
-          duplicated the cover shot and buried the extra angles. */}
-      <ConsoleDetailView consoleData={consoleData} galleryImages={galleryImages} catalogueStats={catalogueStats} successor={successor} />
+      <ConsolePage
+        console={consoleData}
+        shots={shots}
+        pixelFallback={galleryImages.length === 0 && !!cover}
+        catalogueStats={catalogueStats}
+        similar={similarTo(consoleData, allConsoles)}
+        successor={successor}
+      />
     </>
   );
 }

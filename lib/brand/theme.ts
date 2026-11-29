@@ -37,3 +37,11 @@ export function brandFill(name: string, raw?: string | null): { bg: string; fg: 
     const light = lum > 0.55;
     return { bg: `rgb(${rgb.join(',')})`, fg: light ? '#0b0b0e' : '#ffffff', muted: light ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)' };
 }
+
+/** Two stops for a brand-coloured title: the readable brand colour, then a lighter tint. */
+export function brandGradient(name: string, raw?: string | null): [string, string] {
+    const base = brandColor(name, raw);
+    const rgb = (base.match(/\d+/g) ?? ['16', '185', '129']).map(Number);
+    const light = `rgb(${rgb.map((c) => Math.round(c + (255 - c) * 0.45)).join(',')})`;
+    return [base, light];
+}

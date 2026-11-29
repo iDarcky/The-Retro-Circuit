@@ -80,6 +80,12 @@ const FORM_NOUN: Record<string, string> = {
     vertical: 'verticals',
     clamshell: 'clamshells',
 };
+/* "A mid-priced device" needs the singular; "One of the cheapest devices" the plural. */
+const FORM_ONE: Record<string, string> = {
+    horizontal: 'horizontal handheld',
+    vertical: 'vertical',
+    clamshell: 'clamshell',
+};
 
 export function buildVerdict(opts: {
     profile?: EmulationProfile | null;
@@ -98,7 +104,8 @@ export function buildVerdict(opts: {
     const caps = topCapability(profile);
     if (caps.length === 0) return null;
 
-    const form = FORM_NOUN[String(formFactor ?? '').toLowerCase()];
+    const ff = String(formFactor ?? '').toLowerCase();
+    const form = (/devices$/.test(position) ? FORM_NOUN : FORM_ONE)[ff];
     const subject = form ? `${position.replace(/ devices?$/, '')} ${form}` : position;
 
     const runs = caps.length === 2 ? `${caps[0]} and ${caps[1]}` : caps[0];

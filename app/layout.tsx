@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Press_Start_2P, JetBrains_Mono, Share_Tech_Mono, Inter } from "next/font/google";
+import { Press_Start_2P, Geist, Geist_Mono, Share_Tech_Mono } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import ClientShell from "../components/layout/ClientShell";
@@ -23,8 +23,8 @@ const pressStart = Press_Start_2P({
   variable: '--font-press-start'
 });
 
-const jetBrainsMono = JetBrains_Mono({
-  weight: ["400", "700"],
+// Design system fonts: Geist for reading text and numbers, Geist Mono for labels and specs.
+const geistMono = Geist_Mono({
   subsets: ["latin"],
   display: 'swap',
   variable: '--font-mono'
@@ -38,7 +38,7 @@ const shareTechMono = Share_Tech_Mono({
   variable: '--font-share-tech'
 });
 
-const inter = Inter({
+const geist = Geist({
   subsets: ["latin"],
   variable: '--font-sans',
   display: 'swap',
@@ -125,7 +125,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className="dark">
-      <body className={`${pressStart.variable} ${jetBrainsMono.variable} ${shareTechMono.variable} ${inter.variable} font-sans min-h-screen flex flex-col bg-bg-primary text-text-primary antialiased selection:bg-violet-500/30 selection:text-white`}>
+      <body className={`${pressStart.variable} ${geistMono.variable} ${shareTechMono.variable} ${geist.variable} font-sans min-h-screen flex flex-col bg-bg-primary text-text-primary antialiased selection:bg-violet-500/30 selection:text-white`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

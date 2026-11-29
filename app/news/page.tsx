@@ -1,143 +1,113 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { siteConfig } from '../../config/site';
-import { Metadata } from 'next';
+import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
+import { getArticles } from '../../lib/articles';
+import { fetchArticleConsoles } from '../../lib/articles/consoles';
+import PageHeader from '../../components/articles/PageHeader';
+import { ArticleListItem, FeaturedArticle } from '../../components/articles/ArticleCard';
+import SignalsFeed from '../../components/articles/SignalsFeed';
 import { fetchActiveSignals } from '../actions/signals';
-import { fetchPublicReviews } from '../actions/reviews';
-import { fetchPublicNews } from '../actions/news';
-import { fetchVaultConsoles } from '../actions/consoles';
-import DeviceCard from '../../components/browse-v2/DeviceCard';
-import Bit from '../../components/brand/Bit';
-import { PageTitle } from '../../components/layout/PageTitle';
 
-// BETA BRANCH: redesigned in place. Notes from the editor lead, then reviews and news when
-// there are any, then the newest handhelds in the catalogue so the page is never empty.
-export const revalidate = false;
+// Rebuilt once a day so expired Signals drop off on their own (see SIGNAL_DAYS). One
+// regeneration a day for one page; posting a Signal also revalidates it straight away.
+export const revalidate = 86400;
+
+/** A Signal is shown for this many days after it is posted, then hides itself. */
+const SIGNAL_DAYS = 14;
 
 export const metadata: Metadata = {
-    title: 'News and Updates | The Retro Circuit',
-    description: 'Notes from the editor, reviews, and the newest retro handhelds added to the catalogue.',
+    title: { absolute: 'News & Buying Guides for Retro Handhelds | The Retro Circuit' },
+    description:
+        'Quick news, buying guides and always-updated rankings for retro handhelds. Every pick links to full specs, prices and comparisons.',
     alternates: { canonical: '/news' },
+    openGraph: {
+        title: 'News & Guides | The Retro Circuit',
+        description: 'Buying guides, gift guides and news on retro handhelds.',
+        type: 'website',
+    },
 };
 
-const SIGNAL_COLOR: Record<string, string> = { status: 'bg-cyan-500', alert: 'bg-rose-500', update: 'bg-violet-500', thought: 'bg-orange-500' };
-const SIGNAL_LABEL: Record<string, string> = { status: 'Status', alert: 'Heads up', update: 'Update', thought: 'Thought' };
-const fmt = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const sectionTitle = 'font-pixel text-ds-title text-fg m-0 mb-6';
 
 export default async function NewsPage() {
-    const [signals, reviews, news, consoles] = await Promise.all([
-        fetchActiveSignals().catch(() => []),
-        fetchPublicReviews().catch(() => []),
-        fetchPublicNews().catch(() => []),
-        fetchVaultConsoles().catch(() => []),
-    ]);
+    const articles = getArticles();
+    // Newest first. The article marked `featured` gets the big card; everything else follows.
+    const featured = articles.find((a) => a.featured) ?? articles[0];
+    const rest = articles.filter((a) => a !== featured);
 
-    const newest = consoles
-        .map((c: any) => ({ c, s: c.specs || {} }))
-        .filter(({ s }) => s.release_date)
-        .sort((a, b) => new Date(b.s.release_date).getTime() - new Date(a.s.release_date).getTime())
-        .slice(0, 6)
-        .map(({ c, s }) => ({
-            slug: c.slug, name: c.name, brand: c.manufacturer?.name, image: c.image_url, shape: c.form_factor,
-            price: Number(s.price_launch_usd) >= 20 ? Math.round(Number(s.price_launch_usd)) : null,
-            chip: s.soc_name, screen: s.screen_size_inch, os: s.os_family, year: String(s.release_date).slice(0, 4),
-        }));
+    const [covers, allSignals] = await Promise.all([
+        fetchArticleConsoles(articles.map((a) => a.cover || '')),
+        fetchActiveSignals(),
+    ]);
+    const cutoff = Date.now() - SIGNAL_DAYS * 24 * 60 * 60 * 1000;
+    const signals = allSignals.filter((sg) => new Date(sg.created_at).getTime() >= cutoff);
+    const coverOf = (slug?: string) => (slug ? covers.get(slug)?.image_url : undefined);
 
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: 'News and Updates',
+        name: 'News & Guides',
+        description: 'Buying guides, gift guides and news on retro handhelds.',
         url: `${siteConfig.url}/news`,
+        mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: [
+                ...articles.filter((a) => !a.draft).map((a) => `/news/${a.slug}`),
+                ...BEST_OF_COLLECTIONS.map((c) => `/best/${c.slug}`),
+            ].map((path, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteConfig.url}${path}` })),
+        },
     };
 
     return (
-        <main className="bg-bg-primary min-h-screen text-text-primary font-sans pb-24">
+        <div data-page="news" className="w-full bg-surface-page min-h-screen text-fg font-sans pb-24">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-            <header className="px-5 md:px-12 pt-12 md:pt-20 pb-12">
-                <div className="max-w-[1100px] mx-auto">
-                    <PageTitle lead="News &" accent="Signals" color="news" />
-                    <p className="mt-5 text-lg md:text-xl text-text-secondary max-w-[52ch]">New releases, notes from the editor, and what&apos;s worth knowing this week.</p>
+
+            <PageHeader lead="News &" accent="Guides" sub="Quick signals, buying guides and rankings for retro handhelds." />
+
+            {/* Desktop: guides left, Signals + Rankings in a sticky sidebar on the right.
+                Phone: Signals first as a swipe row, then guides, then Rankings. */}
+            <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
+                <div className="min-w-0 flex flex-col gap-12 order-2 lg:order-none">
+                    {featured ? (
+                        <section id="latest" className="scroll-mt-20">
+                            <h2 className={sectionTitle}>Latest</h2>
+                            <FeaturedArticle article={featured} image={coverOf(featured.cover)} />
+                            {rest.length > 0 && (
+                                <div className="flex flex-col gap-3 mt-3">
+                                    {rest.map((a) => (
+                                        <ArticleListItem key={a.slug} article={a} image={coverOf(a.cover)} />
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    ) : (
+                        <p className="text-fg-muted font-mono text-sm">Nothing here yet.</p>
+                    )}
                 </div>
-            </header>
 
-            <div className="px-5 md:px-12">
-                <div className="max-w-[1100px] mx-auto space-y-20 md:space-y-28">
-                    {/* Editor's notes */}
-                    <section aria-labelledby="notes">
-                        <h2 id="notes" className="font-pixel text-base md:text-xl leading-snug text-orange-400">From the editor</h2>
-                        {signals.length > 0 ? (
-                            <ol className="mt-8 border-l border-white/10">
-                                {signals.map((s: any) => (
-                                    <li key={s.id} className="relative pl-8 pb-10 last:pb-0">
-                                        <span className={`absolute -left-[5px] top-1.5 w-[9px] h-[9px] ${SIGNAL_COLOR[s.type] ?? 'bg-white'}`} aria-hidden />
-                                        <p className="font-mono text-xs text-text-secondary">{fmt(s.created_at)} · {SIGNAL_LABEL[s.type] ?? s.type}</p>
-                                        <p className="mt-2 text-lg md:text-xl leading-relaxed max-w-[62ch]">{s.content}</p>
-                                    </li>
-                                ))}
-                            </ol>
-                        ) : (
-                            <p className="mt-6 text-text-secondary">Nothing yet.</p>
-                        )}
-                    </section>
-
-                    {/* Reviews, only when there are any */}
-                    {reviews.length > 0 && (
-                        <section aria-labelledby="reviews">
-                            <h2 id="reviews" className="font-pixel text-base md:text-xl leading-snug text-orange-400">Reviews</h2>
-                            <div className="mt-8 grid md:grid-cols-2 gap-4">
-                                {reviews.map((r: any) => (
-                                    <Link key={r.id} href={`/consoles/${r.console_slug}`} className="group bg-cyan-600 p-6 md:p-8 flex flex-col hover:bg-white hover:text-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                                        <div className="flex items-start justify-between gap-4">
-                                            <span className="font-mono text-xs opacity-80">{r.console_name} · {fmt(r.published_at)}</span>
-                                            <span className="font-pixel text-2xl">{r.score}<span className="text-xs opacity-70">/10</span></span>
-                                        </div>
-                                        <h3 className="mt-6 text-2xl font-extrabold tracking-[-0.02em] leading-tight">{r.title}</h3>
-                                        {r.summary && <p className="mt-3 leading-relaxed opacity-90 line-clamp-3">{r.summary}</p>}
-                                        <span className="mt-6 font-mono text-sm">Read it →</span>
+                <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-24">
+                    <div className="order-1 lg:order-none min-w-0">
+                        <SignalsFeed signals={signals} />
+                    </div>
+                    <section id="rankings" aria-labelledby="rankings-title" className="order-3 lg:order-none border border-line bg-surface-card scroll-mt-20">
+                        <h2 id="rankings-title" className="m-0 px-4 py-3 border-b border-line font-pixel text-[12px] leading-relaxed text-page">
+                            Rankings
+                        </h2>
+                        <p className="m-0 px-4 pt-3 text-[13px] text-fg-muted">Update automatically as new handhelds arrive.</p>
+                        <ul className="m-0 p-0 list-none">
+                            {BEST_OF_COLLECTIONS.map((c) => (
+                                <li key={c.slug} className="border-b border-line last:border-0">
+                                    <Link href={`/best/${c.slug}`} className="block px-4 py-2.5 text-[15px] hover:text-page transition-colors">
+                                        {c.title}
                                     </Link>
-                                ))}
-                            </div>
-                        </section>
-                    )}
-
-                    {/* News posts, only when there are any */}
-                    {news.length > 0 && (
-                        <section aria-labelledby="posts">
-                            <h2 id="posts" className="font-pixel text-base md:text-xl leading-snug text-orange-400">Posts</h2>
-                            <ul className="mt-8 border-t border-white/10">
-                                {news.map((n: any) => (
-                                    <li key={n.id} className="border-b border-white/10 py-6 grid md:grid-cols-[140px_1fr] gap-2 md:gap-8">
-                                        <span className="font-mono text-xs text-text-secondary">{fmt(n.published_at)}<br /><span className="text-violet-400">{n.category}</span></span>
-                                        <div>
-                                            <h3 className="text-xl font-bold">{n.title}</h3>
-                                            {n.excerpt && <p className="mt-2 text-text-secondary leading-relaxed">{n.excerpt}</p>}
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-
-                    {/* Newest handhelds */}
-                    <section aria-labelledby="newest">
-                        <div className="flex flex-wrap items-end justify-between gap-4">
-                            <h2 id="newest" className="font-pixel text-base md:text-xl leading-snug text-orange-400">Newest handhelds</h2>
-                            <Link href="/consoles" className="font-mono text-sm text-violet-400 hover:text-white">See all →</Link>
-                        </div>
-                        <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-3">
-                            {newest.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 3} />)}
-                        </div>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
-
-                    {/* Bit sign-off */}
-                    <section className="flex flex-col sm:flex-row items-center gap-6 border border-white/10 p-8 md:p-10">
-                        <Bit size={110} />
-                        <div>
-                            <p className="font-pixel text-[11px] leading-relaxed">More stories are on the way.</p>
-                            <p className="mt-2 text-text-secondary">Got a tip or a handheld we&apos;re missing? <a href="mailto:contact@theretrocircuit.com" className="text-violet-400 hover:text-white">contact@theretrocircuit.com</a></p>
-                        </div>
-                    </section>
-                </div>
+                </aside>
             </div>
-        </main>
+        </div>
     );
 }

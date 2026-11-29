@@ -3,12 +3,12 @@ import { type FC, type ReactNode } from 'react';
 /* One section shell for the whole console page.
  *
  * The page had two header treatments at once: three sections used
- * `font-pixel text-sm text-orange-500`, while Playability and Compare carried their own
+ * `font-pixel text-sm text-status-warning`, while Playability and Compare carried their own
  * inline mono labels. Together with a violet fold that made the page read as unfinished,
  * which is the honest reason it did not look like the mockup.
  *
  * Violet, not orange, because the site already decided: DesktopHeader is
- * `border-b-2 border-violet-500` with violet nav underlines, and DESIGN.md reserves
+ * `border-b-2 border-fg` with violet nav underlines, and DESIGN.md reserves
  * orange for warnings, attention and beta, which is the PRE-ALPHA badge and nothing else
  * on this page. The three orange headers were the legacy, not the direction.
  *
@@ -25,22 +25,27 @@ interface SectionProps {
     actions?: ReactNode;
     /** First section on the page skips the top rule. */
     first?: boolean;
+    /** Shown as a tab panel: hidden unless its tab is open. */
+    hidden?: boolean;
     children: ReactNode;
 }
 
-const Section: FC<SectionProps> = ({ id, title, eyebrow, actions, first = false, children }) => (
+const Section: FC<SectionProps> = ({ id, title, eyebrow, actions, first = false, hidden, children }) => (
     <section
         id={id}
-        className={`scroll-mt-32 ${first ? '' : 'rc-rule-top pt-[18px] mt-20'}`}
+        role={hidden === undefined ? undefined : 'tabpanel'}
+        aria-labelledby={hidden === undefined ? undefined : `tab-${id}`}
+        hidden={hidden}
+        className={`scroll-mt-32 ${first ? '' : 'border-t border-line pt-8 mt-16'}`}
     >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 mb-6">
             <div>
                 {eyebrow && (
-                    <div className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-gray-500 mb-2">
+                    <div className="font-mono text-ds-caption text-fg-muted mb-2">
                         {eyebrow}
                     </div>
                 )}
-                <h2 className="font-pixel text-base md:text-xl leading-snug text-cyan-400 uppercase">
+                <h2 className="font-pixel text-ds-title text-fg">
                     {title}
                 </h2>
             </div>

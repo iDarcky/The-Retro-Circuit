@@ -57,6 +57,7 @@ export interface Manufacturer {
   brand_color?: string;
   known_for?: string[];
   who_its_for?: string;
+  tagline?: string | null;
 }
 
 export interface ConsoleFilterState {
