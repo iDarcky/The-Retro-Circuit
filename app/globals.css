@@ -249,6 +249,10 @@ html { --zoom: 1; }
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes spriteBob {
   0% { transform: translateY(0); }
   100% { transform: translateY(-4px); }
