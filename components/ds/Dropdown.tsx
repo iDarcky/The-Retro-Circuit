@@ -13,22 +13,24 @@ const fromRadix = (v: string) => (v === EMPTY ? '' : v);
 
 /** The system's select, built on Radix Select: a labelled button that opens a list.
  *  Radix handles keyboard, focus, typeahead, screen readers and placement. */
-export function Dropdown({ label, value, options, onChange, className = '' }: {
+export function Dropdown({ label, value, options, onChange, className = '', inline = false }: {
     label: string;
     value: string;
     options: DropdownOption[];
     onChange: (value: string) => void;
     className?: string;
+    /** Label beside a shorter button, for toolbars and tab rows. */
+    inline?: boolean;
 }) {
     const id = useId();
     const current = options.find((o) => o.value === value) ?? options[0];
     return (
-        <div className={`flex flex-col gap-1.5 ${className}`}>
-            <span id={`${id}-l`} className="font-mono text-ds-caption text-fg-muted">{label}</span>
+        <div className={`flex ${inline ? 'items-center gap-3' : 'flex-col gap-1.5'} ${className}`}>
+            <span id={`${id}-l`} className="shrink-0 font-mono text-ds-caption text-fg-muted">{label}</span>
             <Select.Root value={toRadix(value)} onValueChange={(v) => { onChange(fromRadix(v)); }}>
                 <Select.Trigger
                     aria-labelledby={`${id}-l`}
-                    className="group h-10 w-full flex items-center justify-between gap-2 bg-surface-raised border border-line px-3 text-left text-ds-body text-fg transition-colors duration-150 hover:border-fg-muted focus:outline-none focus-visible:border-fg-secondary data-[state=open]:border-fg-secondary"
+                    className={`group ${inline ? 'h-9 text-ds-label' : 'h-10 text-ds-body'} w-full min-w-0 flex items-center justify-between gap-2 bg-surface-raised border border-line px-3 text-left text-fg transition-colors duration-150 hover:border-fg-muted focus:outline-none focus-visible:border-fg-secondary data-[state=open]:border-fg-secondary`}
                 >
                     {/* Label passed in so it renders on the server too; Radix only learns the options once the list mounts. */}
                     <span className="truncate"><Select.Value>{current?.label}</Select.Value></span>

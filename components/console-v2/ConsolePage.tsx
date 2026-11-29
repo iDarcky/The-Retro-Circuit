@@ -45,7 +45,7 @@ const priceOf = (v?: Merged | null): number | null => {
 };
 
 /* ---------- Photo: arrows, position bars and swipe when there is more than one ---------- */
-const Photo: FC<{ shots: Shot[]; name: string; pixel: boolean }> = ({ shots, name, pixel }) => {
+const Photo: FC<{ shots: Shot[]; name: string; pixel: boolean; className?: string }> = ({ shots, name, pixel, className = '' }) => {
     const [i, setI] = useState(0);
     const startX = useRef<number | null>(null);
     const n = shots.length;
@@ -54,7 +54,7 @@ const Photo: FC<{ shots: Shot[]; name: string; pixel: boolean }> = ({ shots, nam
 
     return (
         <div
-            className="relative w-full aspect-[4/3] bg-surface-raised border border-line flex items-center justify-center overflow-hidden select-none"
+            className={`relative w-full aspect-[4/3] ${className} bg-surface-raised border border-line flex items-center justify-center overflow-hidden select-none`}
             onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
             onTouchEnd={(e) => {
                 if (startX.current === null || n < 2) return;
@@ -269,14 +269,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
 
                 {/* 2-5. The top. Phones: name, photo, buy box, one column. Desktop: photo on the
                     left; name and buy box on the right. Key specs run full width below. */}
-                <div className="lg:grid lg:grid-cols-2 lg:gap-10 lg:items-start">
-                    <div className="mb-6 text-center lg:hidden">{nameBlock}</div>
-                    <div className="mx-auto w-full max-w-[420px] lg:max-w-none">
-                        <Photo shots={shots} name={c.name} pixel={pixelFallback} />
+                <div className="mb-6 md:mb-8 text-center">{nameBlock}</div>
+                <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-stretch">
+                    {/* On desktop the photo stretches to the buy box's height, so no gap opens under it. */}
+                    <div className="mx-auto w-full max-w-[420px] lg:max-w-none lg:flex">
+                        <Photo shots={shots} name={c.name} pixel={pixelFallback} className="lg:aspect-auto lg:min-h-[320px] lg:h-full" />
                     </div>
 
                     <div className="mt-6 lg:mt-0">
-                    <div className="hidden lg:block mb-6">{nameBlock}</div>
                     {/* Buy box */}
                     <div className="border border-line bg-surface-card text-left">
                         {variants.length > 1 && (
@@ -374,7 +374,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
 
                 {/* 6. Tabs */}
                 <div className="mt-14">
-                    <div role="tablist" aria-label="Console details" className="flex gap-1 border-b border-line">
+                    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line">
+                    <div role="tablist" aria-label="Console details" className="flex gap-1">
                         {([['playability', 'Playability'], ['specs', 'Specs']] as const).map(([id, label]) => (
                             <button
                                 key={id}
@@ -392,20 +393,22 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </button>
                         ))}
                     </div>
+                    {/* Which configuration the specs describe: a small picker on the tab row, Specs tab only. */}
+                    {tab === 'specs' && variants.length > 1 && (
+                        <Dropdown
+                            inline
+                            label="Configuration"
+                            value={variantId}
+                            onChange={chooseVariant}
+                            options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
+                            className="pb-2 w-full sm:w-auto sm:min-w-[260px]"
+                        />
+                    )}
+                    </div>
                     <section id="panel-playability" role="tabpanel" aria-labelledby="tab-playability" hidden={tab !== 'playability'} className="pt-8">
                         {profile ? <PlayabilityTiers profile={profile} footnote={false} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
                     </section>
                     <section id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden={tab !== 'specs'} className="pt-8">
-                        {variants.length > 1 && (
-                            <div className="mb-8 w-full sm:w-[240px]">
-                                <Dropdown
-                                    label="Configuration"
-                                    value={variantId}
-                                    onChange={chooseVariant}
-                                    options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
-                                />
-                            </div>
-                        )}
                         <TechnicalReference mergedSpecs={specs as any} />
                     </section>
                 </div>
