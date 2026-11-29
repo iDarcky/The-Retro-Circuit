@@ -1,7 +1,5 @@
 import Link from 'next/link';
 import { loadHomeData } from './home-data';
-import HandheldPicker from './HandheldPicker';
-import HeadToHead from './HeadToHead';
 import JustAdded from './JustAdded';
 import Bit from '../brand/Bit';
 import HeroBackground from './HeroBackground';
@@ -81,10 +79,6 @@ export default async function LandingPage() {
             </header>
 
             <SectionTiles />
-
-            <HandheldPicker devices={data.all} />
-
-            <HeadToHead pairs={data.pairs} />
 
             <FinderBlock />
 
