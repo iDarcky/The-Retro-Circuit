@@ -43,7 +43,7 @@ function Slot({ n, value, others, onPick, onClear }: {
                         {value.image && <img src={value.image} alt="" className="max-h-40 md:max-h-48 max-w-[80%] object-contain" />}
                     </div>
                     <p className="relative text-ds-heading font-semibold">{value.label}</p>
-                    <button type="button" onClick={onClear} className="relative mt-2 font-mono text-ds-caption text-white/75 hover:text-white underline-offset-4 hover:underline transition-colors">
+                    <button type="button" onClick={onClear} className={`relative mt-2 ${a ? 'self-start' : 'self-start md:self-end'} font-mono text-ds-caption text-white/75 hover:text-white underline-offset-4 hover:underline transition-colors`}>
                         Change
                     </button>
                 </>
@@ -97,7 +97,7 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                 </header>
 
                 <div className={fight ? 'vs-fight' : ''}>
-                    <div className="vs-row relative grid grid-cols-1 md:grid-cols-2 items-stretch">
+                    <div className="vs-row relative grid grid-cols-1 auto-rows-fr md:grid-cols-2 items-stretch">
                         <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} />
                         <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} />
                         <span aria-hidden="true" className="pointer-events-none absolute z-30 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
