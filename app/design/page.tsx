@@ -32,7 +32,7 @@ const SURFACES = [
 
 const TYPE = [
     ['ds-display', 'Press Start 2P · 40/1.25 (24 on phones)', 'Page title', 'font-pixel text-ds-display-sm md:text-ds-display', 'Console Vault'],
-    ['ds-title', 'Press Start 2P · 16/1.5', 'Section titles', 'font-pixel text-ds-title uppercase', 'Top picks'],
+    ['ds-title', 'Press Start 2P · 16/1.5', 'Section titles', 'font-pixel text-ds-title', 'Top picks'],
     ['ds-number', 'Geist 700 · 40/1', 'Big stats, scores', 'font-sans text-ds-number', '462'],
     ['ds-heading', 'Geist 600 · 20/1.3', 'Card and group headings', 'font-sans text-ds-heading', 'Retroid Pocket 6'],
     ['ds-body-lg', 'Geist 400 · 18/1.55', 'Subtitles, intros', 'font-sans text-ds-body-lg text-fg-secondary', 'Every handheld, every spec, side by side.'],
@@ -79,11 +79,12 @@ export default function DesignSystemPage() {
 
                 <section className="mb-20" aria-labelledby="principles">
                     <SectionTitle id="principles">Principles</SectionTitle>
-                    <div className="grid gap-4 md:grid-cols-3">
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                         {[
                             ['Calm by default', 'Dark background, flat surfaces, lots of space. Most of a page is plain and quiet.'],
                             ['Retro in a few places', 'The pixel font, the cursor, the page colour and Bit are the fun parts. The page colour lives only in the header.'],
                             ['One way to do each thing', 'One header, one button, one box. If two pages show the same thing, they show it the same way.'],
+                            ['Sentence case', 'Every label, button, tag and title is written in sentence case, pixel titles included. Nothing is forced to capitals.'],
                         ].map(([t, d]) => (
                             <Box key={t} className="p-5">
                                 <h3 className="text-ds-heading mb-2">{t}</h3>
