@@ -99,7 +99,7 @@ export default function ArenaHub({ consoles, popular, first = null }: {
 
     return (
         <main data-page="vs" className="w-full bg-surface-page text-fg pb-24">
-            <div className="max-w-[1064px] mx-auto px-4 md:px-8">
+            <div className="max-w-[1400px] mx-auto px-5 md:px-12">
                 <header className="pt-8 md:pt-12 pb-6 md:pb-8">
                     <h1 className="font-pixel text-ds-display-sm md:text-ds-display text-fg">
                         VS{' '}
