@@ -191,8 +191,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const nameBlock = (
         <>
             {brand && (brandSlug ? (
-                <Link href={`/fabricators/${brandSlug}`} className="group inline-flex items-baseline gap-2 font-mono text-ds-label text-fg-secondary hover:text-fg transition-colors">
-                    {brand}<span className="text-ds-caption text-fg-muted group-hover:text-fg transition-colors">All models &rarr;</span>
+                <Link href={`/fabricators/${brandSlug}`} className="inline-flex items-baseline font-mono text-ds-label text-fg-secondary hover:text-fg transition-colors">
+                    {brand}
                 </Link>
             ) : <div className="font-mono text-ds-label text-fg-secondary">{brand}</div>)}
             <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words">
@@ -267,15 +267,18 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </button>
                 </div>
 
-                {/* 2-5. The top: name, photo, buy box, key specs */}
-                <div className="text-center">
-                    <div className="mb-6">{nameBlock}</div>
-                    <div className="mx-auto w-full max-w-[420px]">
+                {/* 2-5. The top. Phones: name, photo, buy box, one column. Desktop: photo on the
+                    left; name and buy box on the right. Key specs run full width below. */}
+                <div className="lg:grid lg:grid-cols-2 lg:gap-10 lg:items-start">
+                    <div className="mb-6 text-center lg:hidden">{nameBlock}</div>
+                    <div className="mx-auto w-full max-w-[420px] lg:max-w-none">
                         <Photo shots={shots} name={c.name} pixel={pixelFallback} />
                     </div>
 
+                    <div className="mt-6 lg:mt-0">
+                    <div className="hidden lg:block mb-6">{nameBlock}</div>
                     {/* Buy box */}
-                    <div className="mt-6 border border-line bg-surface-card text-left">
+                    <div className="border border-line bg-surface-card text-left">
                         {variants.length > 1 && (
                             <div className="px-4 py-4 border-b border-line">
                                 <Dropdown
@@ -286,12 +289,11 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                         const p = priceOf(v as Merged);
                                         return { value: v.id, label: `${variantLabel(v.variant_name)}${p ? ` · $${p}` : ''}` };
                                     })}
-                                    className="sm:max-w-[360px]"
                                 />
                             </div>
                         )}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-                            <div className="px-4 py-4 border-b lg:border-b-0 sm:border-r border-line">
+                        <div className="grid grid-cols-1 sm:grid-cols-2">
+                            <div className="px-4 py-4 border-b sm:border-r border-line">
                                 <div className="font-mono text-ds-caption text-fg-muted">Price</div>
                                 <div className="mt-2 text-ds-number text-fg leading-none tabular-nums">{price ? `$${price}` : 'Not known'}</div>
                                 <div className="mt-3 font-mono text-ds-caption text-fg-muted">
@@ -300,7 +302,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                         : price ? 'Too few devices in its tier to compare' : 'No price recorded yet'}
                                 </div>
                             </div>
-                            <div className="px-4 py-4 border-b lg:border-b-0 lg:border-r border-line">
+                            <div className="px-4 py-4 border-b border-line">
                                 <div className="flex items-baseline justify-between gap-2">
                                     <span className="font-mono text-ds-caption text-fg-muted">Circuit Score</span>
                                 </div>
@@ -330,7 +332,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                     </>
                                 )}
                             </div>
-                            <div className="px-4 py-4 sm:col-span-2 lg:col-span-1 flex flex-col justify-center gap-2">
+                            <div className="px-4 py-4 sm:col-span-2 flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
                                 <Link href={compareUrl} className="flex items-center justify-center px-4 py-3 bg-fg hover:bg-fg-secondary text-surface-page font-mono text-ds-label transition-colors">
                                     Compare in VS Mode
                                 </Link>
@@ -341,7 +343,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </div>
                         </div>
                     </div>
-                    {buy && <AffiliateDisclosure className="mt-3 text-left" />}
+                    {buy && <AffiliateDisclosure compact className="mt-3 text-left" />}
                     {discontinued && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
@@ -351,11 +353,13 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             <span className="font-mono text-ds-caption text-fg shrink-0">View &rarr;</span>
                         </Link>
                     )}
+                    </div>
+                </div>
 
                     {/* Key specs: cells carry their own border, so a short last row leaves no empty box */}
                     {keySpecs.length > 0 && (
                         <dl
-                            className="mt-4 grid grid-cols-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] pl-px pt-px text-left"
+                            className="mt-6 grid grid-cols-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] pl-px pt-px text-left"
                             style={{ ['--n' as string]: keySpecs.length } as React.CSSProperties}
                         >
                             {keySpecs.map(([k, v, sub], idx) => (
@@ -367,7 +371,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             ))}
                         </dl>
                     )}
-                </div>
 
                 {/* 6. Tabs */}
                 <div className="mt-14">
@@ -394,7 +397,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                     <section id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden={tab !== 'specs'} className="pt-8">
                         {variants.length > 1 && (
-                            <div className="mb-8 sm:max-w-[360px]">
+                            <div className="mb-8 w-full sm:w-[240px]">
                                 <Dropdown
                                     label="Configuration"
                                     value={variantId}

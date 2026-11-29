@@ -33,7 +33,10 @@ const withUnit = (v: unknown, unit: string): string | null => {
 };
 
 const SpecRow = ({ label, value, unit }: { label: string, value: string | number | undefined | null | React.ReactNode, unit?: string | null }) => {
-    if (value === undefined || value === null || value === '') return null;
+    if (value === undefined || value === null || value === '' || value === false) return null;
+    // Some text columns hold "true"/"false" (Biometrics). A "no" row says nothing, so it goes.
+    if (typeof value === 'string' && /^(false|none|n\/a)$/i.test(value.trim())) return null;
+    if (value === true || (typeof value === 'string' && /^true$/i.test(value.trim()))) value = 'Yes';
     // "android 13" -> "Android 13". Only plain strings that start lowercase.
     if (typeof value === 'string' && /^[a-z]/.test(value)) value = value.charAt(0).toUpperCase() + value.slice(1);
     return (
