@@ -14,6 +14,7 @@ import { Dropdown } from '../ds';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
 import { SIDE } from './side';
+import VsCurtain from './VsCurtain';
 
 /* The comparison page, rebuilt on the design system (2026-11-29) in the console page's
  * language: breadcrumb + share, centred title, two player boxes (photo, configuration,
@@ -147,6 +148,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
 
     return (
         <main data-page="vs" className="w-full bg-surface-page text-fg pb-24">
+            <VsCurtain />
             <div ref={barRef} />
 
             {/* Sticky bar once the two boxes scroll away */}
@@ -336,8 +338,8 @@ export default function ArenaPage({ a, b, consoles, related }: {
 
                 {/* 5. Tabs */}
                 <div className="mt-12">
-                    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line">
-                        <div role="tablist" aria-label="Comparison" className="flex gap-1 overflow-x-auto">
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line">
+                        <div role="tablist" aria-label="Comparison" className="flex">
                             {TABS.map(([id, label]) => (
                                 <button
                                     key={id}
@@ -347,7 +349,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                                     aria-selected={tab === id}
                                     aria-controls={`panel-${id}`}
                                     onClick={() => setTab(id)}
-                                    className={`px-4 py-3.5 -mb-px font-mono text-ds-label whitespace-nowrap border-b-2 transition-colors ${
+                                    className={`px-3 md:px-4 py-3.5 -mb-px font-mono text-ds-label whitespace-nowrap border-b-2 transition-colors ${
                                         tab === id ? 'text-fg border-violet-500' : 'text-fg-muted border-transparent hover:text-fg'
                                     }`}
                                 >
@@ -356,7 +358,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                             ))}
                         </div>
                         {tab !== 'key' && (
-                            <label className="mb-3 inline-flex items-center gap-2 font-mono text-ds-caption text-fg-secondary cursor-pointer select-none">
+                            <label className="py-2 inline-flex items-center gap-2 font-mono text-ds-caption text-fg-secondary cursor-pointer select-none">
                                 <input type="checkbox" checked={diffOnly} onChange={(e) => setDiffOnly(e.target.checked)} className="accent-violet-500 w-4 h-4" />
                                 Only differences
                             </label>

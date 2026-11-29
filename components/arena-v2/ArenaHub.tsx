@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
+import { CURTAIN_KEY } from './VsCurtain';
 import { pairKey } from '../../lib/arena/indexable';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
 import { SIDE } from './side';
@@ -67,18 +68,32 @@ export default function ArenaHub({ consoles, popular, first = null }: {
     const [fight, setFight] = useState(false);
     const [sparks, setSparks] = useState(false);
     const [wipe, setWipe] = useState(false);
+    // The visitor can switch the Fight animation off; the choice is remembered on this device.
+    const [anim, setAnim] = useState(true);
+    useEffect(() => {
+        try { if (localStorage.getItem('vs-anim') === 'off') setAnim(false); } catch {}
+    }, []);
+    const toggleAnim = (on: boolean) => {
+        setAnim(on);
+        try { localStorage.setItem('vs-anim', on ? 'on' : 'off'); } catch {}
+    };
+    const reset = () => { setOne(null); setTwo(null); };
     const router = useRouter();
     const href = one && two ? `/arena/${pairKey(one.slug, two.slug)}` : null;
-    // The halves slam together, then the comparison opens. Reduced motion skips straight there.
+    /* The halves slam together and the colours fill the screen; the comparison page then
+     * opens them back out (VsCurtain). Reduced motion, or the toggle off, goes straight there. */
     const go = (e: React.MouseEvent) => {
-        if (!href || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!href || !anim || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         e.preventDefault();
         if (fight) return;
         setFight(true);
         router.prefetch(href);
         setTimeout(() => setSparks(true), 440);
         setTimeout(() => setWipe(true), 700);
-        setTimeout(() => router.push(href), 1000);
+        setTimeout(() => {
+            try { sessionStorage.setItem(CURTAIN_KEY, '1'); } catch {}
+            router.push(href);
+        }, 1000);
     };
     const byslug = new Map(consoles.map((c) => [c.slug, c]));
 
@@ -115,15 +130,33 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                     </div>
                 )}
 
-                {href ? (
-                    <Link href={href} onClick={go} className="mt-4 flex items-center justify-center gap-3 px-5 py-4 bg-violet-600 hover:bg-violet-500 text-white transition-colors">
-                        <span className="font-pixel text-ds-label">Fight</span>
-                        <span className="font-mono text-ds-caption text-white/80 truncate">{one!.label} vs {two!.label}</span>
-                        <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-                    </Link>
-                ) : (
-                    <p className="mt-4 px-5 py-4 border border-dashed border-line-strong text-center font-mono text-ds-label text-fg-muted">Pick two to compare</p>
-                )}
+                <div className="mt-4 flex gap-2">
+                    {href ? (
+                        <Link href={href} onClick={go} className="flex-1 min-w-0 flex items-center justify-center gap-3 px-5 py-4 bg-violet-600 hover:bg-violet-500 text-white transition-colors">
+                            <span className="font-pixel text-ds-label">Fight</span>
+                            <span className="font-mono text-ds-caption text-white/80 truncate">{one!.label} vs {two!.label}</span>
+                            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                        </Link>
+                    ) : (
+                        <p className="flex-1 px-5 py-4 border border-dashed border-line-strong text-center font-mono text-ds-label text-fg-muted">Pick two to compare</p>
+                    )}
+                    {(one || two) && (
+                        <button
+                            type="button"
+                            onClick={reset}
+                            disabled={fight}
+                            className="shrink-0 inline-flex items-center gap-2 px-4 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors"
+                        >
+                            <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
+                            <span className="hidden sm:inline">Reset</span>
+                            <span className="sr-only sm:hidden">Reset both picks</span>
+                        </button>
+                    )}
+                </div>
+                <label className="mt-3 flex items-center justify-end gap-2 font-mono text-ds-caption text-fg-secondary cursor-pointer select-none">
+                    <input type="checkbox" checked={anim} onChange={(e) => toggleAnim(e.target.checked)} className="accent-violet-500 w-4 h-4" />
+                    Fight animation
+                </label>
 
                 {popular.length > 0 && (
                     <section className="mt-16 border-t border-line pt-10" aria-labelledby="popular">

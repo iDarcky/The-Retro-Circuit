@@ -220,6 +220,18 @@ html { --zoom: 1; }
 @keyframes vsSpark { 0% { opacity: 1; transform: translate(-50%, -50%); } 70% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.15), calc(-50% + var(--dy) * 1.15)); } }
 @keyframes vsWipeX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes vsWipeY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes vsOpenUp    { from { transform: none; } to { transform: translateY(-100%); } }
+@keyframes vsOpenDown  { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes vsOpenLeft  { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes vsOpenRight { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes vsOpenBadge { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+.vs-open-a { animation: vsOpenUp 520ms cubic-bezier(.7,0,.3,1) 120ms forwards; }
+.vs-open-b { animation: vsOpenDown 520ms cubic-bezier(.7,0,.3,1) 120ms forwards; }
+.vs-open-badge { animation: vsOpenBadge 400ms ease-out forwards; }
+@media (min-width: 768px) {
+  .vs-open-a { animation-name: vsOpenLeft; }
+  .vs-open-b { animation-name: vsOpenRight; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .vs-fight .vs-slot-a { animation: vsSlamA 480ms cubic-bezier(.6,0,1,.4) forwards; }
   .vs-fight .vs-slot-b { animation: vsSlamB 480ms cubic-bezier(.6,0,1,.4) forwards; }
