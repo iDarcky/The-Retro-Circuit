@@ -11,8 +11,7 @@ import PlayabilityTiers from './swiss/PlayabilityTiers';
 import { pickBuyTarget } from '../../lib/affiliate';
 import Section from './swiss/Section';
 import VariantGuide from './swiss/VariantGuide';
-import TierComparison from './swiss/TierComparison';
-import { circuitScore, percentileOf } from '../../lib/scoring/circuit-score';
+import { circuitScore } from '../../lib/scoring/circuit-score';
 import PlayabilityMatrix from './PlayabilityMatrix';
 import { getConsoleImage } from '../../lib/utils';
 
@@ -128,7 +127,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     };
 
     const TABS = [
-        ...(variants.length > 1 ? [{ id: 'configurations', label: 'Configurations' }] : []),
         { id: 'playability', label: 'Playability' },
         { id: 'tech', label: 'Specs' },
     ];
@@ -147,7 +145,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
         consoleData.setup_ease_score,
         consoleData.community_score,
     );
-    const heroTierStats = heroScore && catalogueStats ? catalogueStats[heroScore.reach] : undefined;
     const heroPrice = currentVariant?.price_avg_usd ?? currentVariant?.price_launch_usd ?? null;
     const stickyBuy = pickBuyTarget({
         asin: currentVariant?.amazon_asin,
@@ -194,36 +191,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 }}
              />
 
-             <main id="console-panels" className="max-w-[1600px] mx-auto px-4 md:px-8 mt-10 scroll-mt-32">
-
-                {/* CONFIGURATIONS — the question only this site can answer, so it leads
-                    on any device that ships in more than one. */}
-                {variants.length > 1 && (
-                    <Section
-                        id="configurations"
-                        first
-                        hidden={activeTab !== 'configurations'}
-                        eyebrow={`${variants.length} configurations of this device`}
-                        title="Which one to buy"
-                        actions={
-                            <button
-                                type="button"
-                                onClick={() => setIsVariantModalOpen(true)}
-                                className="px-3 py-2 border border-line-strong text-fg-secondary hover:border-fg hover:text-fg
-                                           font-mono text-ds-caption transition-colors"
-                            >
-                                Full spec table
-                            </button>
-                        }
-                    >
-                        <VariantGuide
-                            variants={variants}
-                            selectedId={selectedVariantId}
-                            onSelect={handleVariantChange}
-                            consoleSlug={consoleData.slug}
-                        />
-                    </Section>
-                )}
+             <main id="console-panels" className="max-w-[1064px] mx-auto px-4 md:px-8 mt-10 scroll-mt-32">
 
                 {/* PLAYABILITY — the site's one unique asset. */}
                 <Section
@@ -241,9 +209,31 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     id="tech"
                         first
                         hidden={activeTab !== 'tech'}
-                    eyebrow="Every recorded field for this configuration"
-                    title="Full specifications"
+                    eyebrow={variants.length > 1 ? `For the ${variantLabel(currentVariant?.variant_name)} configuration` : 'Every recorded field'}
+                    title="Specifications"
                 >
+                     {/* Configurations, when there are several: what changes between them and
+                         what each step costs. The picker in the top panel switches between them. */}
+                     {variants.length > 1 && (
+                         <div className="mb-10">
+                             <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+                                 <h3 className="font-pixel text-ds-caption text-fg">{variants.length} configurations</h3>
+                                 <button
+                                     type="button"
+                                     onClick={() => setIsVariantModalOpen(true)}
+                                     className="font-mono text-ds-caption text-fg-muted hover:text-fg underline underline-offset-4 transition-colors"
+                                 >
+                                     Full comparison table
+                                 </button>
+                             </div>
+                             <VariantGuide
+                                 variants={variants}
+                                 selectedId={selectedVariantId}
+                                 onSelect={handleVariantChange}
+                                 consoleSlug={consoleData.slug}
+                             />
+                         </div>
+                     )}
                      <TechnicalReference mergedSpecs={mergedSpecs}  />
                 </Section>
 
@@ -251,7 +241,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
              </div>
 
              {/* Below the tabs: always shown. The tab bar's sticky area ends above this. */}
-             <div className="max-w-[1600px] mx-auto px-4 md:px-8">
+             <div className="max-w-[1064px] mx-auto px-4 md:px-8">
                 {/* ABOUT — the description, below the specs so it does not split the fold. */}
                 {consoleData.description && (
                     <Section id="about" eyebrow="What it is and who it suits" title="About">
@@ -266,33 +256,9 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     they are one section rather than two the reader has to join up. */}
                 <Section
                     id="similar"
-                    eyebrow={heroScore ? `Ranked against tier ${heroScore.reach}` : 'Comparable devices'}
-                    title="How it stands"
+                    eyebrow={heroScore ? `Close in price and reach, tier ${heroScore.reach}` : 'Comparable devices'}
+                    title="Similar handhelds"
                 >
-                     {heroScore && (
-                         <div className="mb-10">
-                             <TierComparison
-                             reach={heroScore.reach}
-                             stats={heroTierStats}
-                             price={heroPrice ? Number(heroPrice) : null}
-                             pricePercentile={heroPrice && heroTierStats?.prices.length
-                                 ? percentileOf(Number(heroPrice), heroTierStats.prices) : null}
-                             score={heroScore.score}
-                             scorePercentile={heroTierStats?.scores.length
-                                 ? percentileOf(heroScore.score, heroTierStats.scores) : null}
-                             batteryMah={mergedSpecs.battery_capacity_mah}
-                             batteryWh={mergedSpecs.battery_capacity_wh}
-                             batteryPercentile={
-                                 // Rank against the population that shares this device's unit.
-                                 mergedSpecs.battery_capacity_wh && heroTierStats?.batteriesWh.length
-                                     ? percentileOf(Number(mergedSpecs.battery_capacity_wh), heroTierStats.batteriesWh)
-                                     : mergedSpecs.battery_capacity_mah && heroTierStats?.batteriesMah.length
-                                         ? percentileOf(Number(mergedSpecs.battery_capacity_mah), heroTierStats.batteriesMah)
-                                         : null
-                             }
-                        />
-                         </div>
-                     )}
                      <SimilarConsoles currentConsole={consoleData} />
                 </Section>
 
@@ -325,7 +291,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
             <SwissModal
                 isOpen={isEmulationModalOpen}
                 onClose={() => setIsEmulationModalOpen(false)}
-                title={`EMULATION MATRIX // ${consoleData.name}`}
+                title={`Emulation matrix: ${consoleData.name}`}
             >
                 <div className="p-4 md:p-8">
                      <PlayabilityMatrix profile={emulationProfile} />

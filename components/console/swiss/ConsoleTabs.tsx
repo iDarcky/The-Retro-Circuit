@@ -50,7 +50,7 @@ const ConsoleTabs: FC<Props> = ({ tabs, active, onSelect, device }) => {
            which already starts below the site header; offsetting by the header pushed it
            down and opened the gap it was meant to close. */
         <div ref={barRef} className="sticky top-0 z-30 bg-surface-page border-b border-line mt-10">
-            <div className="max-w-[1600px] mx-auto px-4 md:px-8 flex items-center gap-4">
+            <div className="max-w-[1064px] mx-auto px-4 md:px-8 flex items-center gap-4">
                 {device && (
                     <div
                         className={`hidden md:flex items-baseline gap-2.5 min-w-0 shrink-0 overflow-hidden transition-all duration-200

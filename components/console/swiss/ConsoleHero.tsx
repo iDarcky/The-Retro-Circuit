@@ -11,6 +11,7 @@ import {
 import AffiliateDisclosure from './AffiliateDisclosure';
 import type { CatalogueStats } from '../../../app/actions/scoring';
 import { variantLabel } from '../../../lib/variants/label';
+import { Dropdown } from '../../ds';
 
 /* The console page fold, centred.
  *
@@ -227,29 +228,17 @@ const ConsoleHero: FC<Props> = ({
                 {/* Buy panel: configuration, price, score, actions. */}
                 <div className="mt-6 border border-line bg-surface-card text-left">
                     {variants.length > 1 && (
-                        <div className="px-4 py-3 border-b border-line">
-                            <div className="font-mono text-ds-caption text-fg-muted mb-2">Configuration</div>
-                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Configuration">
-                                {variants.map((v) => {
-                                    const on = v.id === variant?.id;
+                        <div className="px-4 py-4 border-b border-line">
+                            <Dropdown
+                                label={`Configuration · ${variants.length} options`}
+                                value={variant?.id ?? ''}
+                                onChange={onVariant}
+                                options={variants.map((v) => {
                                     const p = priceOf(v);
-                                    return (
-                                        <button
-                                            key={v.id}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={on}
-                                            onClick={() => onVariant(v.id)}
-                                            className={`px-3 py-2 border font-mono text-ds-label transition-colors ${
-                                                on ? 'border-fg text-fg bg-surface-raised' : 'border-line text-fg-secondary hover:border-fg-muted hover:text-fg'
-                                            }`}
-                                        >
-                                            {variantLabel(v.variant_name)}
-                                            {p ? <span className="ml-2 text-fg-muted">${p}</span> : null}
-                                        </button>
-                                    );
+                                    return { value: v.id, label: `${variantLabel(v.variant_name)}${p ? ` · $${p}` : ''}` };
                                 })}
-                            </div>
+                                className="sm:max-w-[360px]"
+                            />
                         </div>
                     )}
 

@@ -18,28 +18,30 @@ interface TechnicalReferenceProps {
  * null lets SpecRow drop the row entirely. */
 const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? null : v ? 'Yes' : 'No');
 
+/** "CPU Arch" -> "CPU arch", "Model No" -> "Model no"; acronyms and mixed-case words (SoC) stay. */
+const sentenceLabel = (l: string) => l.split(' ')
+    .map((w, i) => (i === 0 || /[A-Z].*[A-Z]/.test(w) || /\d/.test(w) ? w : w.toLowerCase()))
+    .join(' ');
+
 const SpecRow = ({ label, value, unit }: { label: string, value: string | number | undefined | null | React.ReactNode, unit?: string | null }) => {
     if (value === undefined || value === null || value === '') return null;
     return (
-        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-line px-4 py-2.5 last:border-b-0">
-            <dt className="font-mono text-ds-label text-fg-muted">{label}</dt>
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-line py-2.5 last:border-b-0">
+            <dt className="text-ds-label text-fg-muted">{sentenceLabel(label)}</dt>
             <dd className="text-ds-label text-fg break-words">
-                {value}{unit && <span className="font-mono text-ds-caption text-fg-muted ml-1">{unit}</span>}
+                {value}{unit && <span className="text-fg-muted ml-1">{unit}</span>}
             </dd>
         </div>
     );
 };
 
-/* One foldable group, the same anatomy as the design system's SpecGroup: pixel title,
- * open by default, rows of mono label and value. */
+/* One group: its name on the left, the rows on the right, a rule between groups.
+ * On a phone the name sits above the rows. */
 const SpecSection = ({ title, children }: { title: string, children: React.ReactNode, colorClass?: string }) => (
-    <details open className="group mb-4 break-inside-avoid border border-line bg-surface-card">
-        <summary className="flex h-12 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden hover:bg-surface-raised transition-colors duration-150">
-            <h3 className="font-pixel text-ds-caption text-fg">{title}</h3>
-            <span aria-hidden="true" className="font-mono text-fg-muted transition-transform duration-200 group-open:rotate-90">▸</span>
-        </summary>
-        <dl className="border-t border-line">{children}</dl>
-    </details>
+    <section className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)] gap-x-8 gap-y-2 border-t border-line py-5 first:border-t-0 first:pt-0">
+        <h3 className="font-pixel text-ds-caption text-fg md:pt-3">{title}</h3>
+        <dl>{children}</dl>
+    </section>
 );
 
 // `os_family` + `os_version` are the structured truth; `os` is the display
@@ -248,7 +250,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="GPU Cores" value={mergedSpecs.gpu_cores} />
                     <SpecRow label="Compute Units" value={mergedSpecs.gpu_compute_units} />
                     <SpecRow label="GPU Clock" value={gpuClockData.value} unit={gpuClockData.unit} />
-                    <SpecRow label="GPU Perf" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
+                    <SpecRow label="GPU performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
                     <SpecRow label="Benchmark" value={mergedSpecs.benchmark_score} />
                     <SpecRow label="Performance Rating" value={mergedSpecs.performance_grade} />
                 </SpecSection>
@@ -284,7 +286,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                         <>
                              <div className="px-4 py-2 border-b border-line bg-surface-raised font-mono text-ds-caption text-fg-muted">Second screen</div>
                              <SpecRow label="Size 2" value={mergedSpecs.second_screen_size} unit='"' />
-                             <SpecRow label="Res 2" value={`${mergedSpecs.second_screen_resolution_x} x ${mergedSpecs.second_screen_resolution_y}`} />
+                             <SpecRow label="Resolution 2" value={`${mergedSpecs.second_screen_resolution_x} x ${mergedSpecs.second_screen_resolution_y}`} />
                              <SpecRow label="Panel 2" value={mergedSpecs.second_screen_display_type} />
                              <SpecRow label="Technology 2" value={mergedSpecs.second_screen_tech} />
                              <SpecRow label="Lens 2" value={mergedSpecs.second_screen_lens} />
@@ -303,15 +305,15 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                 <SpecSection title="Input">
                     {mergedSpecs.variant_input_profile ? (
                         <>
-                            <SpecRow label="D-Pad Shape" value={formatInputEnum('rc_dpad_shape', mergedSpecs.variant_input_profile.dpad_shape)} />
-                            <SpecRow label="D-Pad Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.dpad_tech)} />
-                            <SpecRow label="D-Pad Pos" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.dpad_placement)} />
+                            <SpecRow label="D-pad shape" value={formatInputEnum('rc_dpad_shape', mergedSpecs.variant_input_profile.dpad_shape)} />
+                            <SpecRow label="D-pad tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.dpad_tech)} />
+                            <SpecRow label="D-pad position" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.dpad_placement)} />
                             <SpecRow label="Face Buttons" value={mergedSpecs.variant_input_profile.face_button_count} />
                             <SpecRow label="Face Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.face_button_tech)} />
                             <SpecRow label="Face Labels" value={formatInputEnum('rc_label_scheme', mergedSpecs.variant_input_profile.face_label_scheme)} />
                             <SpecRow label="Sticks" value={mergedSpecs.variant_input_profile.stick_count} />
                             <SpecRow label="Stick Layout" value={formatInputEnum('rc_stick_layout', mergedSpecs.variant_input_profile.stick_layout)} />
-                            <SpecRow label="Stick Pos" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.stick_placement)} />
+                            <SpecRow label="Stick position" value={formatInputEnum('rc_placement', mergedSpecs.variant_input_profile.stick_placement)} />
                             <SpecRow label="Stick Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.stick_tech)} />
                             <SpecRow label="Stick Clicks" value={yesNo(mergedSpecs.variant_input_profile.stick_clicks)} />
                             <SpecRow label="Stick Cap" value={formatInputEnum('rc_stick_cap', mergedSpecs.variant_input_profile.stick_cap)} />
@@ -351,7 +353,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
             {/* POWER & CHASSIS */}
             {hasData(SECTIONS.POWER, mergedSpecs) && (
                 <SpecSection title="Power & thermals">
-                    <SpecRow label="Battery Cap" value={mergedSpecs.battery_capacity_mah} unit="mAh" />
+                    <SpecRow label="Battery capacity" value={mergedSpecs.battery_capacity_mah} unit="mAh" />
                     <SpecRow label="Battery Energy" value={mergedSpecs.battery_capacity_wh} unit="Wh" />
                     <SpecRow label="Type" value={mergedSpecs.battery_type} />
                     <SpecRow label="Swappable" value={yesNo((mergedSpecs as any).battery_swappable)} />
@@ -391,7 +393,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
     );
 
     return (
-        <div className="columns-1 md:columns-2 xl:columns-3 gap-4">
+        <div>
             {content}
         </div>
     );

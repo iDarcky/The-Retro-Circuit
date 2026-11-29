@@ -27,9 +27,9 @@ const GRADE_CLASS: Record<number, string> = {
 
 /** Minimum grade each filter admits. */
 const FILTERS = [
-    { key: 'all', label: 'All graded', min: 1 },
-    { key: 'playable', label: 'Playable+', min: 3 },
-    { key: 'great', label: 'Great+', min: 4 },
+    { key: 'all', label: 'All', min: 1 },
+    { key: 'playable', label: 'Playable and up', min: 3 },
+    { key: 'great', label: 'Great and up', min: 4 },
     { key: 'perfect', label: 'Perfect', min: 5 },
 ] as const;
 
@@ -56,19 +56,17 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
     return (
         <div>
             <div className="flex flex-wrap items-center gap-3 mb-4">
-                <span className="font-mono text-ds-caption text-fg-muted">
-                    Playability by system
-                </span>
-                <div className="flex gap-px ml-auto" role="group" aria-label="Filter systems by grade">
+                <span className="font-mono text-ds-caption text-fg-muted">Show</span>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter systems by grade">
                     {FILTERS.map(f => (
                         <button
                             key={f.key}
                             type="button"
                             onClick={() => setFilter(f.key)}
                             aria-pressed={filter === f.key}
-                            className={`px-2.5 py-1.5 border font-mono text-ds-caption transition-colors ${
+                            className={`px-3 py-1.5 border font-mono text-ds-caption transition-colors ${
                                 filter === f.key
-                                    ? 'border-fg bg-fg text-surface-page'
+                                    ? 'border-fg text-fg bg-surface-raised'
                                     : 'border-line text-fg-muted hover:text-fg hover:border-fg-muted'
                             }`}
                         >
@@ -78,38 +76,36 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
                 </div>
             </div>
 
-            <div className="border border-line">
+            {/* One block per tier: a small heading, then even tiles. Tiles keep one width
+                whatever the tier holds, so a tier of two no longer stretches across the page. */}
+            <div className="flex flex-col gap-6">
                 {rows.map(row => (
-                    <div key={row.n} className="grid grid-cols-1 sm:grid-cols-[130px_1fr] border-b border-line last:border-b-0">
-                        <div className="px-4 py-3 bg-surface-card border-b sm:border-b-0 sm:border-r border-line">
-                            <div className="font-mono text-ds-caption text-fg-muted">Tier {row.n}</div>
-                            <div className="font-mono text-ds-label text-fg-secondary mt-1">{row.title}</div>
+                    <div key={row.n}>
+                        <div className="flex items-baseline gap-2 mb-2">
+                            <span className="font-mono text-ds-caption text-fg-muted">Tier {row.n}</span>
+                            <span className="font-mono text-ds-label text-fg-secondary">{row.title}</span>
                         </div>
-
-                        {/* Horizontally scrollable rather than reflowing: a tier is a unit. */}
-                        <div className="flex overflow-x-auto">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                             {row.systems.map(sys => {
                                 const value = SCORE_MAP[sys.grade] ?? 0;
                                 const dim = value < min;
                                 return (
                                     <div
                                         key={sys.key}
-                                        title={`${sys.label} — ${sys.grade}`}
-                                        className={`flex-1 min-w-[92px] px-3 py-3 border-r border-line last:border-r-0 transition-opacity ${
-                                            dim ? 'opacity-25' : ''
-                                        }`}
+                                        title={`${sys.label}: ${sys.grade}`}
+                                        className={`border border-line bg-surface-card px-3 py-3 transition-opacity ${dim ? 'opacity-25' : ''}`}
                                     >
-                                        <div className="font-mono text-ds-caption text-fg-secondary truncate">{sys.label}</div>
-                                        <div className="flex gap-0.5 mt-2" aria-hidden="true">
+                                        <div className="flex items-baseline justify-between gap-2">
+                                            <span className="text-ds-label text-fg truncate">{sys.label}</span>
+                                            <span className="font-mono text-ds-caption text-fg-muted shrink-0">{sys.grade}</span>
+                                        </div>
+                                        <div className="flex gap-0.5 mt-2.5" aria-hidden="true">
                                             {[1, 2, 3, 4, 5].map(n => (
                                                 <span
                                                     key={n}
-                                                    className={`h-1.5 flex-1 ${n <= value ? GRADE_CLASS[value] : 'rc-track'}`}
+                                                    className={`h-1.5 flex-1 ${n <= value ? GRADE_CLASS[value] : 'bg-line'}`}
                                                 />
                                             ))}
-                                        </div>
-                                        <div className="font-mono text-ds-caption text-fg-muted mt-1.5">
-                                            {sys.grade}
                                         </div>
                                     </div>
                                 );
