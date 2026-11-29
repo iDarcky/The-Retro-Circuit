@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Share2, ExternalLink } from 'lucide-react';
@@ -8,6 +8,7 @@ import type { Manufacturer } from '../../lib/types';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import BrandCard, { type BrandCardProps } from './BrandCard';
 import AdminEditTrigger from '../admin/AdminEditTrigger';
+import { ClampText, Dropdown, Tag } from '../ds';
 
 /* A brand page, rebuilt to match the console page (2026-11-29). Same order and parts:
  *   breadcrumb + share · eyebrow, name, one line · logo beside the info box
@@ -33,6 +34,8 @@ interface Props {
     devices: CardDevice[];
     stats: BrandStats;
     similar: BrandCardProps[];
+    /** Two colour stops for the name, from the brand colour (lifted when too dark). */
+    gradient: [string, string];
 }
 
 const H2 = ({ id, children, aside }: { id?: string; children: React.ReactNode; aside?: React.ReactNode }) => (
@@ -45,9 +48,9 @@ const H2 = ({ id, children, aside }: { id?: string; children: React.ReactNode; a
 const range = (a: number | null, b: number | null, fmt = (n: number) => String(n)) =>
     a === null || b === null ? null : a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`;
 
-export default function BrandPage({ profile, about, origin, devices, stats, similar }: Props) {
+export default function BrandPage({ profile, about, origin, devices, stats, similar, gradient }: Props) {
     const [copied, setCopied] = useState(false);
-    const [aboutOpen, setAboutOpen] = useState(false);
+    const [sort, setSort] = useState('newest');
     const share = () => {
         navigator.clipboard?.writeText(window.location.href).then(() => {
             setCopied(true);
@@ -56,11 +59,21 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
     };
 
     const newest = devices[0];
-    const meta = [
-        origin ? `Based in ${origin}` : null,
-        profile.founded_year ? `Founded ${profile.founded_year}` : null,
+    const sorted = useMemo(() => {
+        const list = [...devices];
+        const y = (d: CardDevice) => Number(d.year) || 0;
+        const p = (d: CardDevice, hi: boolean) => d.price ?? (hi ? -1 : Infinity);
+        if (sort === 'oldest') list.sort((a, b) => y(a) - y(b));
+        else if (sort === 'price-asc') list.sort((a, b) => p(a, false) - p(b, false));
+        else if (sort === 'price-desc') list.sort((a, b) => p(b, true) - p(a, true));
+        return list; // 'newest' is the server order
+    }, [devices, sort]);
+    const tags = [
+        origin,
+        profile.founded_year ? `Since ${profile.founded_year}` : null,
         `${stats.count} handheld${stats.count === 1 ? '' : 's'}`,
-    ].filter(Boolean).join(' · ');
+        stats.systems[0]?.[0] ? `Mostly ${stats.systems[0][0]}` : null,
+    ].filter((t): t is string => !!t);
 
     const top = (t: [string, number][]) => t[0]?.[0] ?? null;
     const rest = (t: [string, number][]) => t.length > 1 ? t.map(([k, n]) => `${k} ${n}`).join(' · ') : null;
@@ -96,10 +109,14 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
                 <div className="mb-6 md:mb-8 text-center">
                     <div className="font-mono text-ds-label text-fg-secondary">Fabricator</div>
                     <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display leading-tight break-words">
-                        <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">{profile.name}</span>
-                        <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
+                        <span className="bg-clip-text text-transparent" style={{ backgroundImage: `linear-gradient(90deg, ${gradient[0]}, ${gradient[1]})` }}>{profile.name}</span>
+                        <span aria-hidden="true" className="ds-cursor" style={{ color: gradient[1] }}>_</span>
                     </h1>
-                    {meta && <p className="mt-3 font-mono text-ds-label text-fg-muted">{meta}</p>}
+                    {tags.length > 0 && (
+                        <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="At a glance">
+                            {tags.map((t) => <li key={t}><Tag>{t}</Tag></li>)}
+                        </ul>
+                    )}
                 </div>
 
                 {/* 3. Logo beside the info box (stacked on phones) */}
@@ -147,9 +164,11 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
                         )}
 
                         <div className="px-4 py-4 flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
-                            <a href="#handhelds" className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
-                                See all handhelds
-                            </a>
+                            {newest && (
+                                <Link href={`/arena/${newest.slug}-vs-select`} className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
+                                    Compare the {newest.name}
+                                </Link>
+                            )}
                             {profile.website ? (
                                 <a href={profile.website} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-4 py-3 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors">
                                     Official site <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -181,16 +200,7 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
                 {(about || profile.known_for?.length || profile.who_its_for) && (
                     <section className="mt-14" aria-labelledby="about">
                         <H2 id="about">About</H2>
-                        {about && (
-                            <>
-                                <p className={`max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line ${aboutOpen ? '' : 'line-clamp-3'}`}>{about}</p>
-                                {about.length > 160 && (
-                                    <button type="button" onClick={() => setAboutOpen((o) => !o)} aria-expanded={aboutOpen} className="mt-2 font-mono text-ds-caption text-violet-400 hover:text-violet-300 transition-colors">
-                                        {aboutOpen ? 'Show less' : 'Read more'}
-                                    </button>
-                                )}
-                            </>
-                        )}
+                        {about && <ClampText text={about} className="max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line" />}
                         {(profile.known_for?.length || profile.who_its_for) && (
                             <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {profile.known_for && profile.known_for.length > 0 && (
@@ -216,12 +226,19 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
 
                 {/* 6. Handhelds */}
                 <section id="handhelds" className="mt-16 border-t border-line pt-10 scroll-mt-6" aria-labelledby="handhelds-title">
-                    <H2 id="handhelds-title" aside="Newest first">Handhelds</H2>
+                    <H2 id="handhelds-title" aside={devices.length > 3 ? (
+                        <Dropdown inline label="Sort" value={sort} onChange={setSort} className="min-w-[220px]" options={[
+                            { value: 'newest', label: 'Newest first' },
+                            { value: 'oldest', label: 'Oldest first' },
+                            { value: 'price-asc', label: 'Price, low to high' },
+                            { value: 'price-desc', label: 'Price, high to low' },
+                        ]} />
+                    ) : null}>Handhelds</H2>
                     {devices.length === 0 ? (
                         <div className="border border-line bg-surface-card px-6 py-10 text-center text-ds-body text-fg-secondary">No published handhelds from {profile.name} yet.</div>
                     ) : (
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-                            {devices.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 4} />)}
+                            {sorted.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 4} />)}
                         </div>
                     )}
                 </section>

@@ -9,7 +9,7 @@ import { pickBuyTarget, getBuyUrl, vendorName } from '../../lib/affiliate';
 import { circuitScore, percentileOf, bandOf, BAND_LABELS, MIN_POPULATION_FOR_RANK } from '../../lib/scoring/circuit-score';
 import { variantLabel } from '../../lib/variants/label';
 import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
-import { Dropdown } from '../ds';
+import { Dropdown, ClampText } from '../ds';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import PlayabilityTiers from '../console/swiss/PlayabilityTiers';
 import TechnicalReference from '../console/swiss/TechnicalReference';
@@ -113,7 +113,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const [variantId, setVariantId] = useState(defaultId);
     const [tab, setTab] = useState<'playability' | 'specs'>('playability');
     const [copied, setCopied] = useState(false);
-    const [aboutOpen, setAboutOpen] = useState(false);
 
     // ?variant=<slug> picks a configuration; #specs opens that tab. Read after load so the
     // page stays static.
@@ -400,12 +399,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 {c.description && (
                     <section className="mt-14" aria-labelledby="about">
                         <H2 id="about">About</H2>
-                        <p className={`max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line ${aboutOpen ? '' : 'line-clamp-3'}`}>{c.description}</p>
-                        {c.description.length > 160 && (
-                            <button type="button" onClick={() => setAboutOpen((o) => !o)} aria-expanded={aboutOpen} className="mt-2 font-mono text-ds-caption text-violet-400 hover:text-violet-300 transition-colors">
-                                {aboutOpen ? 'Show less' : 'Read more'}
-                            </button>
-                        )}
+                        <ClampText text={c.description} className="max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line" />
                     </section>
                 )}
 

@@ -7,7 +7,7 @@ import BrandPage, { type BrandStats } from '../../../components/fabricator/Brand
 import type { CardDevice } from '../../../components/browse-v2/DeviceCard';
 import type { BrandCardProps } from '../../../components/fabricator/BrandCard';
 import { fetchVaultConsoles } from '../../../app/actions/consoles';
-import { brandColor, brandTagline } from '../../../lib/brand/theme';
+import { brandColor, brandGradient, brandTagline } from '../../../lib/brand/theme';
 import { fetchPublicManufacturers } from '../../../app/actions/manufacturers';
 import { defaultVariantOf } from '../../../lib/normalize';
 
@@ -207,7 +207,7 @@ export default async function FabricatorDetailPage(props: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            <BrandPage profile={profile} about={desc ?? tagline} origin={origin} devices={devices} stats={stats} similar={similar} />
+            <BrandPage profile={profile} about={desc ?? tagline} origin={origin} devices={devices} stats={stats} similar={similar} gradient={brandGradient(profile.name, (profile as any).brand_color)} />
         </>
     );
 }
