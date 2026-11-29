@@ -6,47 +6,50 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { pairKey } from '../../lib/arena/indexable';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
-import { DOT_GRID, SIDE } from './side';
+import { SIDE } from './side';
 
-/* /arena with nothing (or one side) picked, rebuilt on the design system (2026-11-29) in
- * the console page's language: pixel title, two player boxes with a coloured top line,
- * one violet action, then the comparisons people already make. */
+/* /arena with nothing (or one side) picked. Arcade split (chosen 2026-11-30): two
+ * full-colour halves, player 1 blue and player 2 red, cut by a diagonal seam with the VS
+ * badge on it; stacked on phones. Fight slams the halves together, throws pixel sparks,
+ * stamps the badge and floods the screen in the two colours before the comparison opens. */
 
-function Slot({ n, value, others, onPick, onClear, hit }: {
+const SPARKS = Array.from({ length: 14 }, (_, i) => {
+    const ang = (Math.PI * 2 * i) / 14, r = 70 + (i % 4) * 28;
+    return { dx: `${Math.round(Math.cos(ang) * r)}px`, dy: `${Math.round(Math.sin(ang) * r)}px`, c: i % 3 ? '#fff' : i % 2 ? '#93c5fd' : '#fca5a5' };
+});
+
+function Slot({ n, value, others, onPick, onClear }: {
     n: 'a' | 'b';
     value: PickerConsole | null;
     others: PickerConsole[];
     onPick: (c: PickerConsole) => void;
     onClear: () => void;
-    /** Fight was pressed: rush toward the other box. */
-    hit: boolean;
 }) {
     const s = SIDE[n];
-    const anim = hit
-        ? (n === 'a'
-            ? 'motion-safe:animate-[vsHitDown_650ms_cubic-bezier(.5,0,.3,1.4)_forwards] md:motion-safe:animate-[vsHitLeft_650ms_cubic-bezier(.5,0,.3,1.4)_forwards]'
-            : 'motion-safe:animate-[vsHitUp_650ms_cubic-bezier(.5,0,.3,1.4)_forwards] md:motion-safe:animate-[vsHitRight_650ms_cubic-bezier(.5,0,.3,1.4)_forwards]')
-        : '';
+    const a = n === 'a';
     return (
-        <div className={`relative focus-within:z-20 border ${s.box} flex flex-col min-w-0 ${anim}`}>
-            <div className={`${s.block} px-4 md:px-5 py-2.5 flex items-center justify-between gap-3`}>
-                <span className="font-pixel text-ds-caption text-white">{s.name}</span>
-                <span className="font-mono text-ds-caption text-white/80">{value ? 'Ready' : 'Waiting'}</span>
+        <div className={`vs-slot-${n} relative focus-within:z-20 min-w-0 flex flex-col min-h-[17rem] md:min-h-[22rem] p-5 md:p-6 text-white ${
+            a ? 'pb-12 -mb-[14px] md:mb-0 md:pb-6 md:pr-14 md:-mr-5' : 'pt-12 -mt-[14px] md:mt-0 md:pt-6 md:pl-14 md:-ml-5 md:items-end md:text-right'
+        }`}>
+            <span aria-hidden="true" className={`vs-half vs-half-${n}`} />
+            <div className={`relative flex items-center justify-between gap-3 w-full ${a ? '' : 'md:flex-row-reverse'}`}>
+                <span className="font-pixel text-ds-label">{s.tag}</span>
+                <span className="font-mono text-ds-caption text-white/75">{value ? 'Ready' : 'Waiting'}</span>
             </div>
             {value ? (
-                <div className="p-4 md:p-5 flex-1 flex flex-col">
-                    <div className={`h-32 md:h-40 ${s.block} flex items-center justify-center`} style={DOT_GRID}>
+                <>
+                    <div className="relative flex-1 w-full min-h-[8rem] my-4 flex items-center justify-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {value.image && <img src={value.image} alt="" className="max-h-[80%] max-w-[80%] object-contain" />}
+                        {value.image && <img src={value.image} alt="" className="max-h-40 md:max-h-48 max-w-[80%] object-contain" />}
                     </div>
-                    <p className="mt-4 text-ds-heading font-semibold text-fg">{value.label}</p>
-                    <button type="button" onClick={onClear} className="mt-auto pt-3 self-start font-mono text-ds-caption text-fg-secondary hover:text-fg transition-colors">
+                    <p className="relative text-ds-heading font-semibold">{value.label}</p>
+                    <button type="button" onClick={onClear} className="relative mt-2 font-mono text-ds-caption text-white/75 hover:text-white underline-offset-4 hover:underline transition-colors">
                         Change
                     </button>
-                </div>
+                </>
             ) : (
-                <div className="p-4 md:p-5 min-h-[14rem]">
-                    <DevicePicker consoles={others} onPick={onPick} label={n === 'a' ? 'Pick the first handheld' : 'Pick the second handheld'} />
+                <div className="relative mt-auto mb-auto pt-6 w-full text-left [&_label]:text-white/80">
+                    <DevicePicker consoles={others} onPick={onPick} label={a ? 'Pick the first handheld' : 'Pick the second handheld'} />
                 </div>
             )}
         </div>
@@ -62,15 +65,20 @@ export default function ArenaHub({ consoles, popular, first = null }: {
     const [one, setOne] = useState<PickerConsole | null>(first);
     const [two, setTwo] = useState<PickerConsole | null>(null);
     const [fight, setFight] = useState(false);
+    const [sparks, setSparks] = useState(false);
+    const [wipe, setWipe] = useState(false);
     const router = useRouter();
     const href = one && two ? `/arena/${pairKey(one.slug, two.slug)}` : null;
-    // The boxes collide, then the comparison opens. Reduced motion skips straight there.
+    // The halves slam together, then the comparison opens. Reduced motion skips straight there.
     const go = (e: React.MouseEvent) => {
         if (!href || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         e.preventDefault();
+        if (fight) return;
         setFight(true);
         router.prefetch(href);
-        setTimeout(() => router.push(href), 750);
+        setTimeout(() => setSparks(true), 440);
+        setTimeout(() => setWipe(true), 700);
+        setTimeout(() => router.push(href), 1000);
     };
     const byslug = new Map(consoles.map((c) => [c.slug, c]));
 
@@ -88,13 +96,24 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                     </p>
                 </header>
 
-                <div className="relative grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-6 items-stretch">
-                    <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} hit={fight} />
-                    <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} hit={fight} />
-                    <span aria-hidden="true" className="pointer-events-none absolute z-30 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                        <span className={`block bg-fg text-surface-page font-pixel text-ds-label md:text-ds-title px-2.5 py-2 md:px-3 md:py-2.5 ${fight ? 'motion-safe:animate-[vsFlash_650ms_ease-out_forwards]' : ''}`}>VS</span>
-                    </span>
+                <div className={fight ? 'vs-fight' : ''}>
+                    <div className="vs-row relative grid grid-cols-1 md:grid-cols-2 items-stretch">
+                        <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} />
+                        <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} />
+                        <span aria-hidden="true" className="pointer-events-none absolute z-30 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                            <span className="vs-badge block bg-white text-black font-pixel text-ds-label md:text-ds-title px-2.5 py-2 md:px-3 md:py-2.5">VS</span>
+                            {sparks && SPARKS.map((p, i) => (
+                                <span key={i} className="vs-spark absolute left-1/2 top-1/2 h-2 w-2" style={{ background: p.c, ['--dx' as string]: p.dx, ['--dy' as string]: p.dy } as React.CSSProperties} />
+                            ))}
+                        </span>
+                    </div>
                 </div>
+                {wipe && (
+                    <div aria-hidden="true" className="fixed inset-0 z-[100] grid grid-rows-2 md:grid-rows-1 md:grid-cols-2 pointer-events-none">
+                        <span className="vs-wipe-a block bg-blue-700 origin-top md:origin-left" />
+                        <span className="vs-wipe-b block bg-red-700 origin-bottom md:origin-right" />
+                    </div>
+                )}
 
                 {href ? (
                     <Link href={href} onClick={go} className="mt-4 flex items-center justify-center gap-3 px-5 py-4 bg-violet-600 hover:bg-violet-500 text-white transition-colors">

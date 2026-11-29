@@ -13,7 +13,7 @@ import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
 import { Dropdown } from '../ds';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
-import { DOT_GRID, SIDE } from './side';
+import { SIDE } from './side';
 
 /* The comparison page, rebuilt on the design system (2026-11-29) in the console page's
  * language: breadcrumb + share, centred title, two player boxes (photo, configuration,
@@ -201,7 +201,9 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 </div>
 
                 {/* 3. The two players */}
-                <div className="grid grid-cols-2 gap-2 md:gap-6">
+                <div className="relative grid grid-cols-2 gap-2 md:gap-6">
+                    {/* The arcade split: the two photo blocks lean into each other around the VS badge. */}
+                    <span aria-hidden="true" className="pointer-events-none absolute z-10 left-1/2 top-16 sm:top-[5.5rem] md:top-28 -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
                     {sides.map(({ key, s, v, i }) => {
                         const price = priceOf(v);
                         const prof = v.emulation_profile ?? v.emulation_profiles;
@@ -210,10 +212,11 @@ export default function ArenaPage({ a, b, consoles, related }: {
                         const img = v.image_url || s.image;
                         return (
                             <div key={key} className={`border ${SIDE[key].box} flex flex-col min-w-0`}>
-                                <div className={`relative h-32 sm:h-44 md:h-56 ${SIDE[key].block} flex items-center justify-center`} style={DOT_GRID}>
-                                    <span className={`absolute top-2 ${key === 'a' ? 'left-2' : 'right-2'} font-pixel text-ds-caption text-white`}>{SIDE[key].tag}</span>
+                                <div className={`relative h-32 sm:h-44 md:h-56 flex items-center justify-center`}>
+                                    <span aria-hidden="true" className={`vs-half vs-photo-${key}`} />
+                                    <span className={`absolute top-2.5 ${key === 'a' ? 'left-3' : 'right-3'} font-pixel text-ds-caption text-white`}>{SIDE[key].tag}</span>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    {img ? <img src={img} alt={s.label} className="max-h-[78%] max-w-[78%] object-contain" /> : <span className="font-mono text-ds-caption text-fg-muted">No photo yet</span>}
+                                    {img ? <img src={img} alt={s.label} className="relative max-h-[78%] max-w-[70%] object-contain" /> : <span className="relative font-mono text-ds-caption text-white/75">No photo yet</span>}
                                 </div>
                                 <div className="p-3 md:p-5 flex-1 flex flex-col gap-4">
                                     <div className="min-w-0">
