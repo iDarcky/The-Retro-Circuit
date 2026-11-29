@@ -155,7 +155,8 @@ const ConsoleHero: FC<Props> = ({
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 pt-6">
 
             {/* Breadcrumb — the brand carries the product, so it is a real link. */}
-            <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
+            <div className="mb-6 md:mb-8 flex items-center justify-between gap-4">
+            <nav aria-label="Breadcrumb" className="min-w-0">
                 <ol className="flex items-center gap-1.5 font-mono text-ds-caption overflow-hidden">
                     <li className="shrink-0">
                         <Link href="/consoles" className="text-fg-muted hover:text-fg transition-colors">Vault</Link>
@@ -172,11 +173,23 @@ const ConsoleHero: FC<Props> = ({
                     </li>
                 </ol>
             </nav>
+                <button
+                    type="button"
+                    onClick={onShare}
+                    aria-label="Copy link to this console"
+                    className="shrink-0 inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
+                >
+                    <Share2 className="w-3.5 h-3.5" />
+                    {shareCopied ? 'Link copied' : 'Share'}
+                </button>
+            </div>
 
             {/* Centred fold: photo, name, key specs, the decision row, the actions. */}
             <div className="max-w-[1200px] mx-auto text-center">
 
-                <div className="mx-auto w-full max-w-[400px]">
+                {/* On a phone the name leads, then the photo; on wider screens the photo leads. */}
+                <div className="flex flex-col items-center">
+                <div className="order-3 md:order-1 mt-5 md:mt-0 mx-auto w-full max-w-[400px]">
                     <div className="bg-surface-raised relative w-full aspect-[4/3] border border-line flex items-center justify-center overflow-hidden">
                         {shot ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
@@ -216,26 +229,27 @@ const ConsoleHero: FC<Props> = ({
 
                 {brand && (
                     brandSlug ? (
-                        <Link href={`/fabricators/${brandSlug}`} className="group mt-6 inline-flex items-baseline gap-2 font-mono text-ds-label text-fg-secondary hover:text-fg transition-colors">
+                        <Link href={`/fabricators/${brandSlug}`} className="order-1 md:order-2 md:mt-6 group inline-flex items-baseline gap-2 font-mono text-ds-label text-fg-secondary hover:text-fg transition-colors">
                             {brand}
                             <span className="text-ds-caption text-fg-muted group-hover:text-fg transition-colors">All models &rarr;</span>
                         </Link>
                     ) : (
-                        <div className="mt-6 font-mono text-ds-label text-fg-secondary">{brand}</div>
+                        <div className="order-1 md:order-2 md:mt-6 font-mono text-ds-label text-fg-secondary">{brand}</div>
                     )
                 )}
-                <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words">
+                <h1 className="order-2 md:order-3 mt-3 font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words">
                     {consoleData.name}
                     <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
                 </h1>
 
-                <div className="mt-5 flex flex-wrap justify-center gap-1.5 md:gap-2">
+                <div className="order-4 mt-5 flex flex-wrap justify-center gap-1.5 md:gap-2">
                     {tags.filter(t => !/"|^\d+ g$/.test(t.label)).map(t => (
                         <Chip key={t.label} tone={t.tone}>
                             {t.dot && <span className="w-1.5 h-1.5 bg-current inline-block" aria-hidden="true" />}
                             {t.label}
                         </Chip>
                     ))}
+                </div>
                 </div>
 
                 {/* Key specs, one strip */}
@@ -311,19 +325,6 @@ const ConsoleHero: FC<Props> = ({
                             {price ? <span className="opacity-70">· ${price}</span> : null}
                         </a>
                     )}
-                    <button
-                        type="button"
-                        onClick={onShare}
-                        aria-label="Copy link to this console"
-                        className="relative px-4 py-3 border border-line-strong text-fg-secondary hover:border-fg hover:text-fg transition-colors"
-                    >
-                        <Share2 className="w-4 h-4" />
-                        {shareCopied && (
-                            <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-fg text-surface-page px-2 py-1 font-mono text-ds-caption whitespace-nowrap">
-                                Copied
-                            </span>
-                        )}
-                    </button>
                 </div>
 
                 {buy && <AffiliateDisclosure className="mt-3" />}

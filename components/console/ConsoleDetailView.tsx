@@ -133,6 +133,13 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
         ...(consoleData.description ? [{ id: 'about', label: 'About' }] : []),
         { id: 'similar', label: 'Similar' },
     ];
+    const [activeTab, setActiveTab] = useState<string>(TABS[0].id);
+    // Open the tab named in the URL (#tech, #about), so shared links land on it.
+    useEffect(() => {
+        const h = window.location.hash.slice(1);
+        if (h && TABS.some(t => t.id === h)) setActiveTab(h);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Recomputed here so the comparison strip can stand on its own; the hero does the
     // same arithmetic for its cards. Both read the one formula in lib/scoring.
@@ -172,6 +179,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
 
              <ConsoleTabs
                 tabs={TABS}
+                active={activeTab}
+                onSelect={setActiveTab}
                 device={{
                     name: consoleData.name,
                     imageUrl: heroShots[0]?.url ?? consoleData.image_url ?? null,
@@ -183,7 +192,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 }}
              />
 
-             <main className="max-w-[1600px] mx-auto px-4 md:px-8 mt-10 animate-fadeIn">
+             <main id="console-panels" className="max-w-[1600px] mx-auto px-4 md:px-8 mt-10 scroll-mt-32">
 
                 {/* CONFIGURATIONS — the question only this site can answer, so it leads
                     on any device that ships in more than one. */}
@@ -191,6 +200,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     <Section
                         id="configurations"
                         first
+                        hidden={activeTab !== 'configurations'}
                         eyebrow={`${variants.length} configurations of this device`}
                         title="WHICH ONE TO BUY"
                         actions={
@@ -216,7 +226,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 {/* PLAYABILITY — the site's one unique asset. */}
                 <Section
                     id="playability"
-                    first={variants.length <= 1}
+                        first
+                        hidden={activeTab !== 'playability'}
                     eyebrow="Measured per system, not estimated"
                     title="PLAYABILITY"
                 >
@@ -226,6 +237,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 {/* SPECIFICATION */}
                 <Section
                     id="tech"
+                        first
+                        hidden={activeTab !== 'tech'}
                     eyebrow="Every recorded field for this configuration"
                     title="FULL SPECIFICATIONS"
                 >
@@ -234,24 +247,12 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
 
                 {/* ABOUT — the description, below the specs so it does not split the fold. */}
                 {consoleData.description && (
-                    <Section id="about" eyebrow="What it is and who it suits" title="ABOUT">
+                    <Section id="about"
+                        first
+                        hidden={activeTab !== 'about'} eyebrow="What it is and who it suits" title="ABOUT">
                         <div className="max-w-[72ch]">
                             <SystemAnalysis description={consoleData.description} />
                         </div>
-                    </Section>
-                )}
-
-                {/* ROW 4: LINKS — reviews and retail */}
-                {/* Guard on approval, not on the raw rows. Nothing from the import is
-                    approved, so this section is absent until someone greenlights a link
-                    in /admin/revenue, and appears by itself once they do. */}
-                {(consoleData.links ?? []).some(l => l.approved) && (
-                    <Section id="links" eyebrow="Reviews and retail" title="ELSEWHERE">
-                        <ConsoleLinks
-                            links={consoleData.links}
-                            productName={consoleData.name}
-                            manufacturerName={consoleData.manufacturer?.name}
-                        />
                     </Section>
                 )}
 
@@ -260,6 +261,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     they are one section rather than two the reader has to join up. */}
                 <Section
                     id="similar"
+                        first
+                        hidden={activeTab !== 'similar'}
                     eyebrow={heroScore ? `Ranked against tier ${heroScore.reach}` : 'Comparable devices'}
                     title="HOW IT STANDS"
                 >
@@ -289,6 +292,20 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                      )}
                      <SimilarConsoles currentConsole={consoleData} />
                 </Section>
+
+                {/* ROW 4: LINKS — reviews and retail */}
+                {/* Guard on approval, not on the raw rows. Nothing from the import is
+                    approved, so this section is absent until someone greenlights a link
+                    in /admin/revenue, and appears by itself once they do. */}
+                {activeTab === 'similar' && (consoleData.links ?? []).some(l => l.approved) && (
+                    <Section id="links" eyebrow="Reviews and retail" title="ELSEWHERE">
+                        <ConsoleLinks
+                            links={consoleData.links}
+                            productName={consoleData.name}
+                            manufacturerName={consoleData.manufacturer?.name}
+                        />
+                    </Section>
+                )}
 
              </main>
 

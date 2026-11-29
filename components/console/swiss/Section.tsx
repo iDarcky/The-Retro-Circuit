@@ -25,12 +25,17 @@ interface SectionProps {
     actions?: ReactNode;
     /** First section on the page skips the top rule. */
     first?: boolean;
+    /** Shown as a tab panel: hidden unless its tab is open. */
+    hidden?: boolean;
     children: ReactNode;
 }
 
-const Section: FC<SectionProps> = ({ id, title, eyebrow, actions, first = false, children }) => (
+const Section: FC<SectionProps> = ({ id, title, eyebrow, actions, first = false, hidden, children }) => (
     <section
         id={id}
+        role={hidden === undefined ? undefined : 'tabpanel'}
+        aria-labelledby={hidden === undefined ? undefined : `tab-${id}`}
+        hidden={hidden}
         className={`scroll-mt-32 ${first ? '' : 'border-t border-line pt-8 mt-16'}`}
     >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 mb-6">
