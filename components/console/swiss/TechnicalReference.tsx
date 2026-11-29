@@ -51,9 +51,9 @@ const SpecRow = ({ label, value, unit }: { label: string, value: string | number
 
 /* One group: its name on the left, the rows on the right, a rule between groups.
  * On a phone the name sits above the rows. */
-const SpecSection = ({ title, children }: { title: string, children: React.ReactNode, colorClass?: string }) => (
+const SpecSection = ({ title, children, colorClass = 'text-fg' }: { title: string, children: React.ReactNode, colorClass?: string }) => (
     <section className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)] gap-x-8 gap-y-2 border-t border-line py-5 first:border-t-0 first:pt-0">
-        <h3 className="font-pixel text-ds-caption text-fg md:pt-3">{title}</h3>
+        <h3 className={`font-pixel text-ds-caption md:pt-3 ${colorClass}`}>{title}</h3>
         <dl>{children}</dl>
     </section>
 );
@@ -238,7 +238,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
         <TechViewContext.Provider value={viewMode}>
             {/* PLATFORM / OS */}
             {hasData(SECTIONS.PLATFORM, mergedSpecs) && (
-                <SpecSection title="Platform">
+                <SpecSection title="Platform" colorClass="text-violet-400">
                     <SpecRow label="OS" value={formatOs(mergedSpecs)} />
                     <SpecRow label="Second OS" value={[(mergedSpecs as any).os_secondary_family, (mergedSpecs as any).os_secondary_version].filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()) || null} />
                     <SpecRow label="UI Skin" value={mergedSpecs.ui_skin} />
@@ -249,7 +249,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* SILICON */}
             {hasData(SECTIONS.SILICON, mergedSpecs) && (
-                <SpecSection title="Silicon">
+                <SpecSection title="Silicon" colorClass="text-violet-400">
                     <SpecRow label="Chip" value={formatSoc(mergedSpecs)} />
                     <SpecRow label="CPU" value={formatClusters(mergedSpecs.cpu_clusters) ?? mergedSpecs.cpu_model} />
                     {/* One row, not two: cpu_arch is the clean enum, cpu_architecture the imported text. */}
@@ -273,7 +273,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* MEMORY & STORAGE */}
             {hasData(SECTIONS.MEMORY, mergedSpecs) && (
-                <SpecSection title="Memory & storage">
+                <SpecSection title="Memory & storage" colorClass="text-blue-400">
                     <SpecRow label="RAM" value={ramData?.val} unit={ramData?.unit} />
                     <SpecRow label="RAM Type" value={mergedSpecs.ram_type} />
                     <SpecRow label="RAM Speed" value={mergedSpecs.ram_speed_mhz} unit="MHz" />
@@ -286,7 +286,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* DISPLAY */}
             {hasData(SECTIONS.DISPLAY, mergedSpecs) && (
-                <SpecSection title="Display">
+                <SpecSection title="Display" colorClass="text-cyan-400">
                     <SpecRow label="Size" value={mergedSpecs.screen_size_inch} unit='"' />
                     <SpecRow label="Resolution" value={mergedSpecs.screen_resolution_x && mergedSpecs.screen_resolution_y ? `${mergedSpecs.screen_resolution_x} × ${mergedSpecs.screen_resolution_y}` : null} />
                     <SpecRow label="Panel Type" value={mergedSpecs.display_type} />
@@ -317,7 +317,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* INPUT */}
             {hasData(SECTIONS.INPUT, mergedSpecs) && (
-                <SpecSection title="Input">
+                <SpecSection title="Input" colorClass="text-violet-400">
                     {mergedSpecs.variant_input_profile ? (
                         <>
                             <SpecRow label="D-pad shape" value={formatInputEnum('rc_dpad_shape', mergedSpecs.variant_input_profile.dpad_shape)} />
@@ -355,7 +355,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* CONNECTIVITY */}
             {hasData(SECTIONS.CONNECTIVITY, mergedSpecs) && (
-                <SpecSection title="Connectivity">
+                <SpecSection title="Connectivity" colorClass="text-yellow-400">
                     <SpecRow label="Wi-Fi" value={mergedSpecs.wifi_specs} />
                     <SpecRow label="Bluetooth" value={mergedSpecs.bluetooth_specs} />
                     <SpecRow label="Cellular" value={yesNo(mergedSpecs.cellular_connectivity as any)} />
@@ -366,7 +366,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* POWER & CHASSIS */}
             {hasData(SECTIONS.POWER, mergedSpecs) && (
-                <SpecSection title="Power & thermals">
+                <SpecSection title="Power & thermals" colorClass="text-emerald-400">
                     <SpecRow label="Battery capacity" value={mergedSpecs.battery_capacity_mah} unit="mAh" />
                     <SpecRow label="Battery Energy" value={mergedSpecs.battery_capacity_wh} unit="Wh" />
                     <SpecRow label="Type" value={mergedSpecs.battery_type} />
@@ -381,7 +381,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* CHASSIS */}
             {hasData(SECTIONS.CHASSIS, mergedSpecs) && (
-                <SpecSection title="Chassis">
+                <SpecSection title="Chassis" colorClass="text-emerald-400">
                     <SpecRow label="Dimensions" value={getDimString()} unit="mm" />
                     <SpecRow label="Weight" value={mergedSpecs.weight_g} unit="g" />
                     <SpecRow label="Material" value={mergedSpecs.body_material} />
@@ -392,7 +392,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* AUDIO & EXTRAS */}
             {hasData(SECTIONS.AUDIO, mergedSpecs) && (
-                <SpecSection title="Audio & sensors">
+                <SpecSection title="Audio & sensors" colorClass="text-pink-400">
                     <SpecRow label="Speakers" value={formatSpeakers(mergedSpecs)} />
                     <SpecRow label="Audio Output" value={mergedSpecs.audio_tech} />
                     <SpecRow label="Sensors" value={mergedSpecs.sensors} />

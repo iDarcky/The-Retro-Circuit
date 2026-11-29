@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Share2, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
-import { pickBuyTarget } from '../../lib/affiliate';
+import { pickBuyTarget, getBuyUrl, vendorName } from '../../lib/affiliate';
 import { circuitScore, percentileOf, bandOf, BAND_LABELS, MIN_POPULATION_FOR_RANK } from '../../lib/scoring/circuit-score';
 import { variantLabel } from '../../lib/variants/label';
 import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
@@ -13,12 +13,11 @@ import { Dropdown } from '../ds';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import PlayabilityTiers from '../console/swiss/PlayabilityTiers';
 import TechnicalReference from '../console/swiss/TechnicalReference';
-import ConsoleLinks from '../console/ConsoleLinks';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
- *   · tabs (Playability, Specs) · About · Similar handhelds · shop links
+ *   · About · tabs (Playability, Specs) · Similar handhelds. Other shops sit under Buy.
  * plus a bar that sticks once the top scrolls away. Phones use the same order. */
 
 export interface Shot { id: string; url: string; alt_text: string | null }
@@ -114,6 +113,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const [variantId, setVariantId] = useState(defaultId);
     const [tab, setTab] = useState<'playability' | 'specs'>('playability');
     const [copied, setCopied] = useState(false);
+    const [aboutOpen, setAboutOpen] = useState(false);
 
     // ?variant=<slug> picks a configuration; #specs opens that tab. Read after load so the
     // page stays static.
@@ -177,13 +177,25 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         ['Battery', specs.battery_capacity_mah ? `${specs.battery_capacity_mah} mAh` : specs.battery_capacity_wh ? `${specs.battery_capacity_wh} Wh` : null, null],
         ['Weight', specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null, dims],
     ] as [string, string | null, string | null][]).filter(([, v]) => v);
+    const KEY_ACCENT: Record<string, string> = {
+        Chip: 'border-t-violet-500', Screen: 'border-t-cyan-400', Resolution: 'border-t-cyan-400',
+        Memory: 'border-t-blue-400', Battery: 'border-t-emerald-400', Weight: 'border-t-pink-400',
+    };
 
     const discontinued = (c as any).release_status === 'discontinued';
     const buy = discontinued ? null : pickBuyTarget({
         asin: variant?.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links,
     });
     const compareUrl = `/arena/${c.slug}${(variant as any)?.slug ? `-${(variant as any).slug}` : ''}-vs-select`;
-    const hasLinks = (c.links ?? []).some((l: any) => l.approved);
+    /* Other approved shops, shown under Buy. Amazon is rebuilt through getBuyUrl so the
+     * affiliate tag applies; the one already behind the Buy button is skipped. */
+    const shops = (c.links ?? [])
+        .filter((l: any) => l.approved && l.kind === 'vendor' && l.url)
+        .map((l: any) => ({
+            url: /amazon\./i.test(l.url) ? (getBuyUrl({ name: c.name, manufacturer: brand }) ?? l.url) : l.url,
+            label: vendorName(l.url),
+        }))
+        .filter((l, i, all) => l.url !== buy?.url && all.findIndex((x) => x.label === l.label) === i);
 
     /* Sticky bar appears once the top has scrolled away. */
     const { ref: barRef, past } = useScrollRoot(560);
@@ -196,7 +208,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 </Link>
             ) : <div className="font-mono text-ds-label text-fg-secondary">{brand}</div>)}
             <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words">
-                {c.name}<span aria-hidden="true" className="ds-cursor text-page-2">_</span>
+                <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">{c.name}</span><span aria-hidden="true" className="ds-cursor text-page-2">_</span>
             </h1>
             {meta && <p className="mt-3 font-mono text-ds-label text-fg-muted">{meta}</p>}
         </>
@@ -309,19 +321,19 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                 {score ? (
                                     <>
                                         <div className="mt-2 flex items-baseline gap-2">
-                                            <span className="text-ds-number text-fg leading-none tabular-nums">{score.score}</span>
+                                            <span className="text-ds-number text-violet-400 leading-none tabular-nums">{score.score}</span>
                                             <span className="font-mono text-ds-caption text-fg-muted">/ 100</span>
                                         </div>
                                         <div className="flex h-2 mt-3 border border-line" role="img" aria-label={`Reach ${score.parts.reach}, Polish ${score.parts.polish}, Feel ${score.parts.feel}`}>
-                                            <span className="bg-fg" style={{ width: `${score.parts.reach}%` }} />
-                                            <span className="bg-fg-secondary" style={{ width: `${score.parts.polish}%` }} />
-                                            <span className="bg-fg-muted" style={{ width: `${score.parts.feel}%` }} />
+                                            <span className="bg-violet-500" style={{ width: `${score.parts.reach}%` }} />
+                                            <span className="bg-cyan-400" style={{ width: `${score.parts.polish}%` }} />
+                                            <span className="bg-emerald-400" style={{ width: `${score.parts.feel}%` }} />
                                         </div>
                                         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 font-mono text-ds-caption text-fg-muted">
-                                            <span><i className="inline-block w-2 h-2 mr-1.5 bg-fg" />Reach {score.parts.reach}</span>
-                                            <span><i className="inline-block w-2 h-2 mr-1.5 bg-fg-secondary" />Polish {score.parts.polish}</span>
+                                            <span><i className="inline-block w-2 h-2 mr-1.5 bg-violet-500" />Reach {score.parts.reach}</span>
+                                            <span><i className="inline-block w-2 h-2 mr-1.5 bg-cyan-400" />Polish {score.parts.polish}</span>
                                             {score.feel !== null
-                                                ? <span><i className="inline-block w-2 h-2 mr-1.5 bg-fg-muted" />Feel {score.parts.feel}</span>
+                                                ? <span><i className="inline-block w-2 h-2 mr-1.5 bg-emerald-400" />Feel {score.parts.feel}</span>
                                                 : <span>Feel not scored yet</span>}
                                         </div>
                                     </>
@@ -333,7 +345,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                 )}
                             </div>
                             <div className="px-4 py-4 sm:col-span-2 flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
-                                <Link href={compareUrl} className="flex items-center justify-center px-4 py-3 bg-fg hover:bg-fg-secondary text-surface-page font-mono text-ds-label transition-colors">
+                                <Link href={compareUrl} className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
                                     Compare in VS Mode
                                 </Link>
                                 {buyButton()}
@@ -343,7 +355,18 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </div>
                         </div>
                     </div>
-                    {buy && <AffiliateDisclosure compact className="mt-3 text-left" />}
+                    {shops.length > 0 && (
+                        <p className="mt-3 font-mono text-ds-caption text-fg-muted text-left">
+                            Also at:{' '}
+                            {shops.map((sh, i) => (
+                                <span key={sh.url}>
+                                    {i > 0 && ', '}
+                                    <a href={sh.url} target="_blank" rel="noopener noreferrer sponsored nofollow" className="text-fg-secondary underline underline-offset-2 hover:text-fg">{sh.label}</a>
+                                </span>
+                            ))}
+                        </p>
+                    )}
+                    {buy && <AffiliateDisclosure compact className="mt-2 text-left" />}
                     {discontinued && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
@@ -363,7 +386,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             style={{ ['--n' as string]: keySpecs.length } as React.CSSProperties}
                         >
                             {keySpecs.map(([k, v, sub], idx) => (
-                                <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line bg-surface-card min-w-0 ${keySpecs.length % 2 === 1 && idx === keySpecs.length - 1 ? 'col-span-2 md:col-span-1' : ''}`}>
+                                <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line border-t-2 ${KEY_ACCENT[k] ?? ''} bg-surface-card min-w-0 ${keySpecs.length % 2 === 1 && idx === keySpecs.length - 1 ? 'col-span-2 md:col-span-1' : ''}`}>
                                     <dt className="font-mono text-ds-caption text-fg-muted">{k}</dt>
                                     <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>{v}</dd>
                                     {sub && <dd className="font-mono text-ds-caption text-fg-muted truncate" title={sub}>{sub}</dd>}
@@ -372,8 +395,22 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </dl>
                     )}
 
+                {/* About, above the tabs. The full text is always in the page (Google reads it);
+                    only its height is clipped until "Read more". */}
+                {c.description && (
+                    <section className="mt-14" aria-labelledby="about">
+                        <H2 id="about">About</H2>
+                        <p className={`max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line ${aboutOpen ? '' : 'line-clamp-3'}`}>{c.description}</p>
+                        {c.description.length > 260 && (
+                            <button type="button" onClick={() => setAboutOpen((o) => !o)} aria-expanded={aboutOpen} className="mt-2 font-mono text-ds-caption text-violet-400 hover:text-violet-300 transition-colors">
+                                {aboutOpen ? 'Show less' : 'Read more'}
+                            </button>
+                        )}
+                    </section>
+                )}
+
                 {/* 6. Tabs */}
-                <div className="mt-14">
+                <div className="mt-12">
                     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line">
                     <div role="tablist" aria-label="Console details" className="flex gap-1">
                         {([['playability', 'Playability'], ['specs', 'Specs']] as const).map(([id, label]) => (
@@ -386,7 +423,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                 aria-controls={`panel-${id}`}
                                 onClick={() => chooseTab(id)}
                                 className={`px-4 py-3.5 -mb-px font-mono text-ds-label border-b-2 transition-colors ${
-                                    tab === id ? 'text-fg border-fg' : 'text-fg-muted border-transparent hover:text-fg'
+                                    tab === id ? 'text-fg border-violet-500' : 'text-fg-muted border-transparent hover:text-fg'
                                 }`}
                             >
                                 {label}
@@ -413,13 +450,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                 </div>
 
-                {/* 7. About */}
-                {c.description && (
-                    <section className="mt-16 border-t border-line pt-10" aria-labelledby="about">
-                        <H2 id="about">About</H2>
-                        <p className="max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line">{c.description}</p>
-                    </section>
-                )}
 
                 {/* 8. Similar handhelds */}
                 {similar.length > 0 && (
@@ -431,13 +461,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                 )}
 
-                {/* 9. Reviews and shop links, once approved */}
-                {hasLinks && (
-                    <section className="mt-16 border-t border-line pt-10" aria-labelledby="links">
-                        <H2 id="links">Reviews and shops</H2>
-                        <ConsoleLinks links={c.links} productName={c.name} manufacturerName={brand} />
-                    </section>
-                )}
             </div>
         </div>
     );

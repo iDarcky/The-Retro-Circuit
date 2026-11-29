@@ -50,7 +50,7 @@ const VENDOR_LABELS: [RegExp, string][] = [
   [/banggood\./i, 'Banggood'],
 ];
 
-const vendorName = (url: string): string => {
+export const vendorName = (url: string): string => {
   for (const [re, label] of VENDOR_LABELS) if (re.test(url)) return label;
   try {
     return new URL(url).hostname.replace(/^www\./, '');
