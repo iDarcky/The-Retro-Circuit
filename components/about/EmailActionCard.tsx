@@ -1,27 +1,18 @@
 "use client";
 
-import { Mail, ArrowRight, Check } from "lucide-react";
-import Link from '../ui/HoverPrefetchLink';
+import { Mail, ArrowUpRight, Check } from "lucide-react";
 import { useState } from "react";
 
-export interface EmailActionCardProps {
-    hoverBorderColor?: string;
-    hoverIconBorderColor?: string;
-    hoverTextColor?: string;
-}
+const EMAIL = "contact@theretrocircuit.com";
 
-export default function EmailActionCard({
-    hoverBorderColor = "hover:border-orange-500/30",
-    hoverIconBorderColor = "group-hover:border-orange-500/50",
-    hoverTextColor = "group-hover:text-orange-400"
-}: EmailActionCardProps) {
+/** Email row on the About page. On desktop a click copies the address; on phones it opens the mail app. */
+export default function EmailActionCard() {
     const [copied, setCopied] = useState(false);
 
     const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        // Only override on desktop/tablet views (md: >= 768px)
-        if (typeof window !== "undefined" && window.innerWidth >= 768) {
+        if (typeof window !== "undefined" && window.innerWidth >= 768 && navigator.clipboard) {
             e.preventDefault();
-            navigator.clipboard.writeText("contact@theretrocircuit.com").then(() => {
+            navigator.clipboard.writeText(EMAIL).then(() => {
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
             });
@@ -29,31 +20,23 @@ export default function EmailActionCard({
     };
 
     return (
-        <Link
-            href="mailto:contact@theretrocircuit.com"
+        <a
+            href={`mailto:${EMAIL}`}
             onClick={handleClick}
-            className={`group block border border-white/10 bg-white/[0.02] p-4 hover:bg-white/5 transition-all relative overflow-hidden ${hoverBorderColor}`}
+            className="group flex items-center justify-between gap-4 border border-line bg-surface-card p-4 transition-colors hover:bg-surface-raised"
         >
-            <div className="flex items-center justify-between relative z-10">
-                <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-400 group-hover:text-white transition-colors ${hoverIconBorderColor}`}>
-                        {copied ? <Check size={18} className="text-emerald-400" /> : <Mail size={18} />}
-                    </div>
-                    <div>
-                        <div className={`text-white font-medium text-sm transition-colors ${hoverTextColor}`}>
-                            {copied ? "Email Copied!" : "Open Comms"}
-                        </div>
-                        <div className="text-zinc-500 text-xs font-mono">
-                            contact@theretrocircuit.com
-                        </div>
-                    </div>
-                </div>
-                {copied ? (
-                    <span className="text-xs text-emerald-400 font-mono tracking-widest uppercase">Copied</span>
-                ) : (
-                    <ArrowRight size={16} className="text-zinc-600 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                )}
-            </div>
-        </Link>
+            <span className="flex items-center gap-4 min-w-0">
+                <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised flex items-center justify-center text-fg-secondary group-hover:text-fg">
+                    {copied ? <Check size={18} className="text-status-success" /> : <Mail size={18} />}
+                </span>
+                <span className="min-w-0">
+                    <span className="block text-ds-body text-fg">{copied ? "Email copied" : "Email"}</span>
+                    <span className="block font-mono text-ds-caption text-fg-muted truncate">{EMAIL}</span>
+                </span>
+            </span>
+            {copied
+                ? <span className="font-mono text-ds-caption text-status-success">Copied</span>
+                : <ArrowUpRight size={16} className="shrink-0 text-fg-muted group-hover:text-fg" />}
+        </a>
     );
 }
