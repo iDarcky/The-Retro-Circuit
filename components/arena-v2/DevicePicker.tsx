@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 
@@ -28,6 +28,27 @@ export default function DevicePicker({ consoles, hrefFor, onPick, label, autoFoc
         return consoles.filter((c) => words.every((w) => c.label.toLowerCase().includes(w)));
     }, [consoles, q]);
 
+    /* Keep the list above the phone's floating bottom nav and the keyboard: measure the room
+     * left under the input and cap the list to it (never under 10rem, never over 18rem). */
+    const [maxH, setMaxH] = useState<number | null>(null);
+    const fit = useCallback(() => {
+        const el = root.current?.querySelector('input');
+        if (!el) return;
+        const navGap = window.innerWidth < 768 ? 104 : 16; // bottom nav (56px) + its 24px offset + air
+        const room = (window.visualViewport?.height ?? window.innerHeight) - el.getBoundingClientRect().bottom - navGap;
+        setMaxH(Math.max(160, Math.min(288, Math.floor(room))));
+    }, []);
+    useEffect(() => {
+        if (!open) return;
+        // On phones, bring the input up near the top first so the list has room to open.
+        if (window.innerWidth < 768) root.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        const t = setTimeout(fit, 350);
+        fit();
+        window.visualViewport?.addEventListener('resize', fit);
+        window.addEventListener('scroll', fit, { passive: true });
+        return () => { clearTimeout(t); window.visualViewport?.removeEventListener('resize', fit); window.removeEventListener('scroll', fit); };
+    }, [open, fit]);
+
     // Close when a click or focus lands outside, or on Escape.
     useEffect(() => {
         if (!open) return;
@@ -42,7 +63,7 @@ export default function DevicePicker({ consoles, hrefFor, onPick, label, autoFoc
     const item = 'w-full flex items-center gap-3 px-3 py-2 text-left text-ds-label text-fg-secondary hover:bg-surface-raised hover:text-fg focus-visible:bg-surface-raised focus-visible:text-fg focus:outline-none transition-colors';
 
     return (
-        <div ref={root} className="relative">
+        <div ref={root} className="relative scroll-mt-20">
             <label className="block font-mono text-ds-caption text-fg-muted mb-1.5">{label}</label>
             <div className="relative">
                 <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" aria-hidden />
@@ -52,6 +73,10 @@ export default function DevicePicker({ consoles, hrefFor, onPick, label, autoFoc
                     onFocus={() => setOpen(true)}
                     placeholder="Search handhelds"
                     autoFocus={autoFocus}
+                    autoComplete="off"
+                    data-form-type="other"
+                    data-lpignore="true"
+                    data-1p-ignore=""
                     role="combobox"
                     aria-expanded={open}
                     aria-controls={listId}
@@ -59,7 +84,7 @@ export default function DevicePicker({ consoles, hrefFor, onPick, label, autoFoc
                 />
             </div>
             {open && (
-                <ul id={listId} className="absolute z-50 left-0 right-0 top-full mt-1 py-1 bg-surface-card border border-line-strong max-h-[18rem] overflow-y-auto">
+                <ul id={listId} style={maxH ? { maxHeight: maxH } : undefined} className="absolute z-50 left-0 right-0 top-full mt-1 py-1 bg-surface-card border border-line-strong max-h-[18rem] overflow-y-auto">
                     {hits.length === 0 && <li className="px-3 py-3 text-ds-label text-fg-muted">No handheld matches that.</li>}
                     {hits.map((c) => {
                         const inner = (

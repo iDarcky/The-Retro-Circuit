@@ -29,7 +29,7 @@ function Slot({ n, value, others, onPick, onClear }: {
     const s = SIDE[n];
     const a = n === 'a';
     return (
-        <div className={`vs-slot-${n} relative focus-within:z-20 min-w-0 flex flex-col min-h-[17rem] md:min-h-[22rem] p-5 md:p-6 text-white ${
+        <div className={`vs-slot-${n} relative focus-within:z-40 min-w-0 flex flex-col min-h-[15rem] md:min-h-[19rem] p-5 md:p-6 text-white ${
             a ? 'pb-12 -mb-[14px] md:mb-0 md:pb-6 md:pr-14 md:-mr-5' : 'pt-12 -mt-[14px] md:mt-0 md:pt-6 md:pl-14 md:-ml-5 md:items-end md:text-right'
         }`}>
             <span aria-hidden="true" className={`vs-half vs-half-${n}`} />
