@@ -189,8 +189,11 @@ export default async function FabricatorDetailPage(props: Props) {
         console.warn('[FabricatorPage] similar brands', e);
     }
 
-    const tagline = brandTagline(profile.description);
+    // A dedicated tagline column wins; until it exists, the description's first sentence.
+    const tagline = ((profile as any).tagline as string | null)?.trim() || brandTagline(profile.description);
     const desc = profile.description?.trim() || null;
+    // Don't repeat the tagline as the first line of About.
+    const aboutText = desc && tagline && desc.startsWith(tagline) ? desc.slice(tagline.length).trim() || null : desc;
     const origin = profile.country ? profile.country.split(',').pop()!.trim() || null : null;
 
     const jsonLd = {
@@ -207,7 +210,7 @@ export default async function FabricatorDetailPage(props: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            <BrandPage profile={profile} about={desc ?? tagline} origin={origin} devices={devices} stats={stats} similar={similar} gradient={brandGradient(profile.name, (profile as any).brand_color)} />
+            <BrandPage profile={profile} about={aboutText} tagline={tagline} origin={origin} devices={devices} stats={stats} similar={similar} gradient={brandGradient(profile.name, (profile as any).brand_color)} />
         </>
     );
 }

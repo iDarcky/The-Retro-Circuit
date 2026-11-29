@@ -8,7 +8,7 @@ import type { Manufacturer } from '../../lib/types';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import BrandCard, { type BrandCardProps } from './BrandCard';
 import AdminEditTrigger from '../admin/AdminEditTrigger';
-import { ClampText, Dropdown, Tag } from '../ds';
+import { ClampText, Dropdown } from '../ds';
 
 /* A brand page, rebuilt to match the console page (2026-11-29). Same order and parts:
  *   breadcrumb + share · eyebrow, name, one line · logo beside the info box
@@ -30,6 +30,7 @@ export interface BrandStats {
 interface Props {
     profile: Manufacturer;
     about: string | null;
+    tagline: string | null;
     origin: string | null;
     devices: CardDevice[];
     stats: BrandStats;
@@ -48,7 +49,7 @@ const H2 = ({ id, children, aside }: { id?: string; children: React.ReactNode; a
 const range = (a: number | null, b: number | null, fmt = (n: number) => String(n)) =>
     a === null || b === null ? null : a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`;
 
-export default function BrandPage({ profile, about, origin, devices, stats, similar, gradient }: Props) {
+export default function BrandPage({ profile, about, tagline, origin, devices, stats, similar, gradient }: Props) {
     const [copied, setCopied] = useState(false);
     const [sort, setSort] = useState('newest');
     const share = () => {
@@ -68,12 +69,8 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
         else if (sort === 'price-desc') list.sort((a, b) => p(b, true) - p(a, true));
         return list; // 'newest' is the server order
     }, [devices, sort]);
-    const tags = [
-        origin,
-        profile.founded_year ? `Since ${profile.founded_year}` : null,
-        `${stats.count} handheld${stats.count === 1 ? '' : 's'}`,
-        stats.systems[0]?.[0] ? `Mostly ${stats.systems[0][0]}` : null,
-    ].filter((t): t is string => !!t);
+    // Eyebrow: "Fabricator · China · Since 2019"; the tagline sits under the name.
+    const eyebrow = ['Fabricator', origin, profile.founded_year ? `Since ${profile.founded_year}` : null].filter(Boolean).join(' · ');
 
     const top = (t: [string, number][]) => t[0]?.[0] ?? null;
     const rest = (t: [string, number][]) => t.length > 1 ? t.map(([k, n]) => `${k} ${n}`).join(' · ') : null;
@@ -107,15 +104,13 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
 
                 {/* 2. Name */}
                 <div className="mb-6 md:mb-8 text-center">
-                    <div className="font-mono text-ds-label text-fg-secondary">Fabricator</div>
+                    <div className="font-mono text-ds-label text-fg-secondary">{eyebrow}</div>
                     <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display leading-tight break-words">
                         <span className="bg-clip-text text-transparent" style={{ backgroundImage: `linear-gradient(90deg, ${gradient[0]}, ${gradient[1]})` }}>{profile.name}</span>
                         <span aria-hidden="true" className="ds-cursor" style={{ color: gradient[1] }}>_</span>
                     </h1>
-                    {tags.length > 0 && (
-                        <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="At a glance">
-                            {tags.map((t) => <li key={t}><Tag>{t}</Tag></li>)}
-                        </ul>
+                    {tagline && (
+                        <p className="mt-4 mx-auto max-w-[44ch] text-ds-body-lg md:text-xl font-medium text-fg-secondary text-balance">{tagline}</p>
                     )}
                 </div>
 
@@ -165,8 +160,8 @@ export default function BrandPage({ profile, about, origin, devices, stats, simi
 
                         <div className="px-4 py-4 flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
                             {newest && (
-                                <Link href={`/arena/${newest.slug}-vs-select`} className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
-                                    Compare the {newest.name}
+                                <Link href="/finder" className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
+                                    Help me pick one
                                 </Link>
                             )}
                             {profile.website ? (
