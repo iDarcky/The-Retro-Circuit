@@ -3,7 +3,7 @@ import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { supabaseAnon } from '../../../lib/supabase/anon';
 import { ConsoleDetails } from '../../../lib/types';
-import FabricatorDetailClient from '../../../components/fabricator/FabricatorDetailClient';
+import BrandView from '../../../components/fabricator/BrandView';
 import { fetchPublicManufacturers } from '../../../app/actions/manufacturers';
 import { defaultVariantOf } from '../../../lib/normalize';
 
@@ -72,11 +72,12 @@ export default async function FabricatorDetailPage(props: Props) {
         // property FabricatorDetailClient touches, checked by enumerating them: the
         // component has no dynamic `variant[key]` access, so the surface is closed.
         .select(`
-            id, name, slug, image_url, is_featured, form_factor, generation, release_date,
+            id, name, slug, image_url, is_featured, form_factor,
             manufacturer:manufacturer(*),
             variants:console_variants(
                 id, variant_name, is_default, image_url, display_type,
-                price_launch_usd, price_avg_usd, release_date, release_date_precision
+                price_launch_usd, price_avg_usd, release_date, release_date_precision,
+                os_family, soc_name, screen_size_inch
             )
         `)
         .eq('manufacturer_id', profile.id)
@@ -123,7 +124,7 @@ export default async function FabricatorDetailPage(props: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            <FabricatorDetailClient profile={profile} consoles={consoles} />
+            <BrandView profile={profile} consoles={consoles} />
         </>
     );
 }
