@@ -13,7 +13,7 @@ import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
 import { Dropdown } from '../ds';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
-import { SIDE } from './side';
+import { DOT_GRID, SIDE } from './side';
 
 /* The comparison page, rebuilt on the design system (2026-11-29) in the console page's
  * language: breadcrumb + share, centred title, two player boxes (photo, configuration,
@@ -209,9 +209,9 @@ export default function ArenaPage({ a, b, consoles, related }: {
                         const buy = s.discontinued ? null : pickBuyTarget({ asin: v.amazon_asin, name: s.name, manufacturer: s.brand, links: s.links });
                         const img = v.image_url || s.image;
                         return (
-                            <div key={key} className={`border border-line border-t-2 ${SIDE[key].top} bg-surface-card flex flex-col min-w-0`}>
-                                <div className="relative h-32 sm:h-44 md:h-56 bg-surface-raised border-b border-line flex items-center justify-center">
-                                    <span className={`absolute top-2 ${key === 'a' ? 'left-2' : 'right-2'} font-pixel text-ds-caption ${SIDE[key].text}`}>{SIDE[key].tag}</span>
+                            <div key={key} className={`border ${SIDE[key].box} flex flex-col min-w-0`}>
+                                <div className={`relative h-32 sm:h-44 md:h-56 ${SIDE[key].block} flex items-center justify-center`} style={DOT_GRID}>
+                                    <span className={`absolute top-2 ${key === 'a' ? 'left-2' : 'right-2'} font-pixel text-ds-caption text-white`}>{SIDE[key].tag}</span>
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     {img ? <img src={img} alt={s.label} className="max-h-[78%] max-w-[78%] object-contain" /> : <span className="font-mono text-ds-caption text-fg-muted">No photo yet</span>}
                                 </div>
@@ -283,7 +283,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                     })}
                 </div>
                 {picking && (
-                    <div className={`mt-2 border border-line border-t-2 ${SIDE[picking].top} bg-surface-card p-4`}>
+                    <div className={`mt-2 border ${SIDE[picking].box} p-4`}>
                         <DevicePicker
                             consoles={consoles.filter((c) => c.slug !== a.slug && c.slug !== b.slug)}
                             hrefFor={(slug) => `/arena/${picking === 'a' ? pairKey(slug, b.slug) : pairKey(a.slug, slug)}`}
@@ -309,7 +309,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                         </div>
                         <div className="grid md:grid-cols-2">
                             {sides.map(({ key, s }) => (
-                                <div key={key} className={`px-4 md:px-6 py-5 border-l-2 ${SIDE[key].left} ${key === 'a' ? 'border-b md:border-b-0 md:border-r border-line' : ''}`}>
+                                <div key={key} className={`px-4 md:px-6 py-5 border-l-2 ${SIDE[key].left} ${key === 'a' ? 'bg-blue-950/30 border-b md:border-b-0 md:border-r border-line' : 'bg-red-950/30'}`}>
                                     <p className="text-ds-label font-semibold text-fg">Pick the {s.name} for</p>
                                     {why[key].length ? (
                                         <ul className="mt-3 space-y-2">

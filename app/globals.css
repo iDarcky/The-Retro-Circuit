@@ -195,6 +195,12 @@ html { --zoom: 1; }
 
 /* Bit, the neon mascot: a gentle bob, a wave in bursts, a blink, and the odd neon flicker */
 /* Homepage motion (from the designed homepage). Every use is behind motion-safe:. */
+/* VS Mode: the two player boxes rush together and hit when Fight is pressed. */
+@keyframes vsHitLeft  { 0% { transform: none; } 55% { transform: translateX(calc(50% + 0.75rem)); } 70% { transform: translateX(calc(50% - 0.5rem)) rotate(-1deg); } 100% { transform: translateX(calc(50% - 0.25rem)); } }
+@keyframes vsHitRight { 0% { transform: none; } 55% { transform: translateX(calc(-50% - 0.75rem)); } 70% { transform: translateX(calc(-50% + 0.5rem)) rotate(1deg); } 100% { transform: translateX(calc(-50% + 0.25rem)); } }
+@keyframes vsHitDown  { 0% { transform: none; } 55% { transform: translateY(40%); } 70% { transform: translateY(34%); } 100% { transform: translateY(36%); } }
+@keyframes vsHitUp    { 0% { transform: none; } 55% { transform: translateY(-40%); } 70% { transform: translateY(-34%); } 100% { transform: translateY(-36%); } }
+@keyframes vsFlash    { 0%, 50% { opacity: 0; transform: scale(.4); } 62% { opacity: 1; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1.2); } }
 @keyframes stripLoop {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
