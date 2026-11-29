@@ -194,6 +194,23 @@ html { --zoom: 1; }
 .min-h-screen { min-height: calc(100vh / var(--zoom)); }
 
 /* Bit, the neon mascot: a gentle bob, a wave in bursts, a blink, and the odd neon flicker */
+/* Homepage motion (from the designed homepage). Every use is behind motion-safe:. */
+@keyframes stripLoop {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes spriteBob {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-4px); }
+}
+@keyframes faceTurn {
+  0%, 18% { transform: rotate(0deg); }
+  25%, 43% { transform: rotate(90deg); }
+  50%, 68% { transform: rotate(180deg); }
+  75%, 93% { transform: rotate(270deg); }
+  100% { transform: rotate(360deg); }
+}
+
 @keyframes bitBob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
