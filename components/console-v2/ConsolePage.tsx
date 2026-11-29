@@ -37,7 +37,7 @@ type Merged = Record<string, any>;
 const OS_LABEL: Record<string, string> = {
     android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
 };
-const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation handheld', pc_gaming: 'PC handheld', fpga: 'FPGA handheld', legacy: 'Classic handheld' };
+const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC gaming', fpga: 'FPGA', legacy: 'Classic' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
     const p = v?.price_avg_usd ?? v?.price_launch_usd ?? null;
@@ -398,23 +398,13 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                     <section id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden={tab !== 'specs'} className="pt-8">
                         {variants.length > 1 && (
-                            <div className="mb-8 flex flex-wrap items-center gap-2" role="group" aria-label="Configuration">
-                                <span className="mr-1 font-mono text-ds-caption text-fg-muted">Configuration</span>
-                                {variants.map((v) => (
-                                    <button
-                                        key={v.id}
-                                        type="button"
-                                        aria-pressed={v.id === variantId}
-                                        onClick={() => chooseVariant(v.id)}
-                                        className={`px-3 py-1.5 border font-mono text-ds-caption transition-colors ${
-                                            v.id === variantId
-                                                ? 'border-fg text-fg bg-surface-raised'
-                                                : 'border-line text-fg-muted hover:text-fg hover:border-fg-muted'
-                                        }`}
-                                    >
-                                        {variantLabel(v.variant_name)}
-                                    </button>
-                                ))}
+                            <div className="mb-8 sm:max-w-[360px]">
+                                <Dropdown
+                                    label="Configuration"
+                                    value={variantId}
+                                    onChange={chooseVariant}
+                                    options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
+                                />
                             </div>
                         )}
                         <TechnicalReference mergedSpecs={specs as any} />
