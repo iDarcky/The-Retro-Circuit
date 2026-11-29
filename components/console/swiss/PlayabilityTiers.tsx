@@ -2,6 +2,9 @@
 
 import { useState, type FC } from 'react';
 import { SYSTEM_TIERS, SCORE_MAP } from '../../../lib/config/emulation';
+
+/** 'CLASSIC 2D' -> 'Classic 2D', 'MODERN & HD' -> 'Modern & HD'. */
+const sentence = (t: string) => t.toLowerCase().replace(/\b(\d)d\b/g, '$1D').replace(/\bhd\b/g, 'HD').replace(/^./, (c) => c.toUpperCase());
 import type { EmulationProfile } from '../../../lib/types';
 
 /* Playability, one row per tier.
@@ -42,7 +45,7 @@ const PlayabilityTiers: FC<{ profile?: EmulationProfile | null }> = ({ profile }
         const systems = tier.systems
             .map(sys => ({ ...sys, grade: String((profile as any)[sys.key] ?? '') }))
             .filter(s => s.grade && SCORE_MAP[s.grade] > 0);
-        return { n: i + 1, title: tier.title.replace(/^TIER \d+:\s*/, ''), systems };
+        return { n: i + 1, title: sentence(tier.title.replace(/^TIER \d+:\s*/, '')), systems };
     }).filter(r => r.systems.length > 0);
 
     if (rows.length === 0) return null;

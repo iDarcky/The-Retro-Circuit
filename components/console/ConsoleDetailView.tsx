@@ -130,8 +130,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
         ...(variants.length > 1 ? [{ id: 'configurations', label: 'Configurations' }] : []),
         { id: 'playability', label: 'Playability' },
         { id: 'tech', label: 'Specifications' },
-        ...(consoleData.description ? [{ id: 'about', label: 'About' }] : []),
-        { id: 'similar', label: 'Similar' },
     ];
     const [activeTab, setActiveTab] = useState<string>(TABS[0].id);
     // Open the tab named in the URL (#tech, #about), so shared links land on it.
@@ -165,6 +163,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 consoleData={consoleData}
                 specs={mergedSpecs}
                 variant={currentVariant}
+                variants={variants}
+                onVariant={handleVariantChange}
                 profile={emulationProfile}
                 shots={heroShots}
                 heroIndex={heroIndex}
@@ -177,6 +177,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 successor={successor}
              />
 
+             <div>
              <ConsoleTabs
                 tabs={TABS}
                 active={activeTab}
@@ -202,7 +203,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                         first
                         hidden={activeTab !== 'configurations'}
                         eyebrow={`${variants.length} configurations of this device`}
-                        title="WHICH ONE TO BUY"
+                        title="Which one to buy"
                         actions={
                             <button
                                 type="button"
@@ -229,7 +230,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                         first
                         hidden={activeTab !== 'playability'}
                     eyebrow="Measured per system, not estimated"
-                    title="PLAYABILITY"
+                    title="Playability"
                 >
                     <PlayabilityTiers profile={emulationProfile} />
                 </Section>
@@ -240,16 +241,19 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                         first
                         hidden={activeTab !== 'tech'}
                     eyebrow="Every recorded field for this configuration"
-                    title="FULL SPECIFICATIONS"
+                    title="Full specifications"
                 >
                      <TechnicalReference mergedSpecs={mergedSpecs}  />
                 </Section>
 
+             </main>
+             </div>
+
+             {/* Below the tabs: always shown. The tab bar's sticky area ends above this. */}
+             <div className="max-w-[1600px] mx-auto px-4 md:px-8">
                 {/* ABOUT — the description, below the specs so it does not split the fold. */}
                 {consoleData.description && (
-                    <Section id="about"
-                        first
-                        hidden={activeTab !== 'about'} eyebrow="What it is and who it suits" title="ABOUT">
+                    <Section id="about" eyebrow="What it is and who it suits" title="About">
                         <div className="max-w-[72ch]">
                             <SystemAnalysis description={consoleData.description} />
                         </div>
@@ -261,10 +265,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     they are one section rather than two the reader has to join up. */}
                 <Section
                     id="similar"
-                        first
-                        hidden={activeTab !== 'similar'}
                     eyebrow={heroScore ? `Ranked against tier ${heroScore.reach}` : 'Comparable devices'}
-                    title="HOW IT STANDS"
+                    title="How it stands"
                 >
                      {heroScore && (
                          <div className="mb-10">
@@ -297,8 +299,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 {/* Guard on approval, not on the raw rows. Nothing from the import is
                     approved, so this section is absent until someone greenlights a link
                     in /admin/revenue, and appears by itself once they do. */}
-                {activeTab === 'similar' && (consoleData.links ?? []).some(l => l.approved) && (
-                    <Section id="links" eyebrow="Reviews and retail" title="ELSEWHERE">
+                {(consoleData.links ?? []).some(l => l.approved) && (
+                    <Section id="links" eyebrow="Reviews and retail" title="Elsewhere">
                         <ConsoleLinks
                             links={consoleData.links}
                             productName={consoleData.name}
@@ -307,13 +309,13 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     </Section>
                 )}
 
-             </main>
+             </div>
 
             {/* VARIANT COMPARISON MODAL */}
             <SwissModal
                 isOpen={isVariantModalOpen}
                 onClose={() => setIsVariantModalOpen(false)}
-                title={`VARIANT COMPARISON // ${consoleData.name}`}
+                title={`Compare configurations: ${consoleData.name}`}
             >
                 <VariantComparisonTable variants={variants} baseSpecs={consoleData.specs || {}} />
             </SwissModal>

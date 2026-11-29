@@ -35,7 +35,7 @@ const SpecRow = ({ label, value, unit }: { label: string, value: string | number
 const SpecSection = ({ title, children }: { title: string, children: React.ReactNode, colorClass?: string }) => (
     <details open className="group mb-4 break-inside-avoid border border-line bg-surface-card">
         <summary className="flex h-12 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden hover:bg-surface-raised transition-colors duration-150">
-            <h3 className="font-pixel text-ds-caption uppercase text-fg">{title}</h3>
+            <h3 className="font-pixel text-ds-caption text-fg">{title}</h3>
             <span aria-hidden="true" className="font-mono text-fg-muted transition-transform duration-200 group-open:rotate-90">▸</span>
         </summary>
         <dl className="border-t border-line">{children}</dl>
@@ -256,7 +256,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* MEMORY & STORAGE */}
             {hasData(SECTIONS.MEMORY, mergedSpecs) && (
-                <SpecSection title="Memory & Storage">
+                <SpecSection title="Memory & storage">
                     <SpecRow label="RAM" value={ramData?.val} unit={ramData?.unit} />
                     <SpecRow label="RAM Type" value={mergedSpecs.ram_type} />
                     <SpecRow label="RAM Speed" value={mergedSpecs.ram_speed_mhz} unit="MHz" />
@@ -350,7 +350,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* POWER & CHASSIS */}
             {hasData(SECTIONS.POWER, mergedSpecs) && (
-                <SpecSection title="Power & Thermals">
+                <SpecSection title="Power & thermals">
                     <SpecRow label="Battery Cap" value={mergedSpecs.battery_capacity_mah} unit="mAh" />
                     <SpecRow label="Battery Energy" value={mergedSpecs.battery_capacity_wh} unit="Wh" />
                     <SpecRow label="Type" value={mergedSpecs.battery_type} />
@@ -376,7 +376,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
 
             {/* AUDIO & EXTRAS */}
             {hasData(SECTIONS.AUDIO, mergedSpecs) && (
-                <SpecSection title="Audio & Sensors">
+                <SpecSection title="Audio & sensors">
                     <SpecRow label="Speakers" value={formatSpeakers(mergedSpecs)} />
                     <SpecRow label="Audio Output" value={mergedSpecs.audio_tech} />
                     <SpecRow label="Sensors" value={mergedSpecs.sensors} />

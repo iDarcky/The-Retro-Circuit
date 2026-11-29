@@ -54,7 +54,7 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
         <div className="space-y-8">
             {vendors.length > 0 && (
                 <section>
-                    <h3 className="font-pixel text-ds-caption text-fg uppercase mb-4 border-b border-line pb-2">
+                    <h3 className="font-pixel text-ds-caption text-fg mb-4 border-b border-line pb-2">
                         Where to buy
                     </h3>
                     <ul className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -103,7 +103,7 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
 
             {reviews.length > 0 && (
                 <section>
-                    <h3 className="font-pixel text-ds-caption text-fg uppercase mb-4 border-b border-line pb-2">
+                    <h3 className="font-pixel text-ds-caption text-fg mb-4 border-b border-line pb-2">
                         Reviews elsewhere
                     </h3>
                     <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">

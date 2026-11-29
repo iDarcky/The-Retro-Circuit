@@ -45,7 +45,7 @@ const Section: FC<SectionProps> = ({ id, title, eyebrow, actions, first = false,
                         {eyebrow}
                     </div>
                 )}
-                <h2 className="font-pixel text-ds-title uppercase text-fg">
+                <h2 className="font-pixel text-ds-title text-fg">
                     {title}
                 </h2>
             </div>
