@@ -29,10 +29,10 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
     const shown = facts.filter(([, v]) => v);
 
     return (
-        <div className="my-6 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] border border-white/10 bg-[#111114] not-prose">
+        <div className="my-6 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] border border-line bg-surface-card not-prose">
             <Link
                 href={`/consoles/${c.slug}`}
-                className="relative block min-h-[200px] bg-[#17171b]"
+                className="relative block min-h-[200px] bg-surface-raised"
                 aria-label={`${brand ?? ''} ${c.name} specs`.trim()}
             >
                 {c.image_url ? (
@@ -44,7 +44,7 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                         className="object-contain p-4"
                     />
                 ) : (
-                    <span className="absolute inset-0 flex items-center justify-center font-pixel text-gray-700">?</span>
+                    <span className="absolute inset-0 flex items-center justify-center font-pixel text-fg-muted">?</span>
                 )}
             </Link>
 
@@ -55,8 +55,8 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                     </span>
                 )}
                 <div>
-                    {brand && <div className="font-mono text-xs text-gray-500">{brand}</div>}
-                    <h3 className="m-0 font-sans font-bold text-2xl leading-tight text-white">
+                    {brand && <div className="font-mono text-xs text-fg-muted">{brand}</div>}
+                    <h3 className="m-0 font-sans font-bold text-2xl leading-tight text-fg">
                         <Link href={`/consoles/${c.slug}`} className="hover:underline underline-offset-4">
                             {c.name}
                         </Link>
@@ -64,10 +64,10 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                 </div>
 
                 {shown.length > 0 && (
-                    <dl className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/10 border border-white/10 m-0">
+                    <dl className="grid grid-cols-2 md:grid-cols-4 gap-px bg-line border border-line m-0">
                         {shown.map(([k, v]) => (
-                            <div key={k} className="bg-[#17171b] px-3 py-2">
-                                <dt className="font-mono text-xs text-gray-500">{k}</dt>
+                            <div key={k} className="bg-surface-raised px-3 py-2">
+                                <dt className="font-mono text-xs text-fg-muted">{k}</dt>
                                 <dd className="m-0 font-mono text-sm font-semibold text-cyan-400">{v}</dd>
                             </div>
                         ))}
@@ -75,10 +75,10 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                 )}
 
                 {(block.good.length > 0 || block.bad.length > 0) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px] text-gray-400">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px] text-fg-secondary">
                         {block.good.length > 0 && (
                             <div>
-                                <b className="text-white font-semibold">Good</b>
+                                <b className="text-fg font-semibold">Good</b>
                                 <ul className="mt-1 pl-5 list-disc">
                                     {block.good.map((g) => <li key={g}>{g}</li>)}
                                 </ul>
@@ -86,7 +86,7 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                         )}
                         {block.bad.length > 0 && (
                             <div>
-                                <b className="text-white font-semibold">Not so good</b>
+                                <b className="text-fg font-semibold">Not so good</b>
                                 <ul className="mt-1 pl-5 list-disc">
                                     {block.bad.map((g) => <li key={g}>{g}</li>)}
                                 </ul>
@@ -102,7 +102,7 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                             productName={c.name}
                             linkType={buy.confidence === 'direct' ? 'product' : 'search'}
                             placement="article"
-                            className="inline-flex items-center min-h-[44px] px-4 font-mono text-sm font-semibold text-black bg-[#ff7a1a] hover:bg-white transition-colors"
+                            className="inline-flex items-center min-h-[44px] px-4 font-mono text-sm font-semibold text-white bg-violet-600 hover:bg-violet-500 transition-colors"
                         >
                             <span>
                                 {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
@@ -111,20 +111,20 @@ export default function ConsolePick({ block, console: c, rival }: { block: Conso
                         </AffiliateLink>
                     )}
                     {discontinued && (
-                        <span className="inline-flex items-center min-h-[44px] px-4 border border-white/10 font-mono text-sm text-gray-500">
+                        <span className="inline-flex items-center min-h-[44px] px-4 border border-line font-mono text-sm text-fg-muted">
                             No longer sold new
                         </span>
                     )}
                     <Link
                         href={`/consoles/${c.slug}`}
-                        className="inline-flex items-center min-h-[44px] px-4 border border-white/15 font-mono text-sm text-white hover:bg-white hover:text-black transition-colors"
+                        className="inline-flex items-center min-h-[44px] px-4 border border-line-strong font-mono text-sm text-fg hover:bg-fg hover:text-surface-page transition-colors"
                     >
                         Full specs
                     </Link>
                     {rival && (
                         <Link
                             href={`/arena/${c.slug}-vs-${rival.slug}`}
-                            className="inline-flex items-center min-h-[44px] px-4 border border-white/15 font-mono text-sm text-white hover:bg-white hover:text-black transition-colors"
+                            className="inline-flex items-center min-h-[44px] px-4 border border-line-strong font-mono text-sm text-fg hover:bg-fg hover:text-surface-page transition-colors"
                         >
                             Compare with {rival.name}
                         </Link>

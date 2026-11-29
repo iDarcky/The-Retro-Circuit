@@ -12,38 +12,38 @@ const textOf = (children: any): string =>
 
 const md: Components = {
     h2: ({ children }) => (
-        <h2 id={slugifyHeading(textOf(children))} className="font-sans font-bold text-[26px] leading-tight text-white mt-12 mb-4 scroll-mt-24">
+        <h2 id={slugifyHeading(textOf(children))} className="font-sans font-bold text-[26px] leading-tight text-fg mt-12 mb-4 scroll-mt-24">
             {children}
         </h2>
     ),
-    h3: ({ children }) => <h3 className="font-sans font-semibold text-xl text-white mt-8 mb-3">{children}</h3>,
-    p: ({ children }) => <p className="text-[17px] leading-[1.7] text-gray-300 mb-5">{children}</p>,
-    ul: ({ children }) => <ul className="list-disc pl-6 mb-5 text-[17px] text-gray-300 space-y-1.5">{children}</ul>,
-    ol: ({ children }) => <ol className="list-decimal pl-6 mb-5 text-[17px] text-gray-300 space-y-1.5">{children}</ol>,
-    strong: ({ children }) => <strong className="text-white font-semibold">{children}</strong>,
-    blockquote: ({ children }) => <blockquote className="border-l-2 border-[#ff7a1a] pl-4 my-6 text-gray-300">{children}</blockquote>,
+    h3: ({ children }) => <h3 className="font-sans font-semibold text-xl text-fg mt-8 mb-3">{children}</h3>,
+    p: ({ children }) => <p className="text-[17px] leading-[1.7] text-fg-secondary mb-5">{children}</p>,
+    ul: ({ children }) => <ul className="list-disc pl-6 mb-5 text-[17px] text-fg-secondary space-y-1.5">{children}</ul>,
+    ol: ({ children }) => <ol className="list-decimal pl-6 mb-5 text-[17px] text-fg-secondary space-y-1.5">{children}</ol>,
+    strong: ({ children }) => <strong className="text-fg font-semibold">{children}</strong>,
+    blockquote: ({ children }) => <blockquote className="border-l-2 border-page pl-4 my-6 text-fg-secondary">{children}</blockquote>,
     a: ({ href = '', children }) =>
         href.startsWith('/') ? (
-            <Link href={href} className="text-[#ff7a1a] underline underline-offset-4 decoration-[#ff7a1a]/40 hover:decoration-[#ff7a1a]">
+            <Link href={href} className="text-page underline underline-offset-4 decoration-page/40 hover:decoration-page">
                 {children}
             </Link>
         ) : (
-            <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#ff7a1a] underline underline-offset-4 decoration-[#ff7a1a]/40 hover:decoration-[#ff7a1a]">
+            <a href={href} target="_blank" rel="noopener noreferrer" className="text-page underline underline-offset-4 decoration-page/40 hover:decoration-page">
                 {children}
             </a>
         ),
     table: ({ children }) => (
-        <div className="overflow-x-auto border border-white/10 my-6">
+        <div className="overflow-x-auto border border-line my-6">
             <table className="w-full border-collapse text-[15px]">{children}</table>
         </div>
     ),
-    th: ({ children }) => <th className="text-left font-mono text-xs font-medium text-gray-500 px-3.5 py-3 border-b border-white/10">{children}</th>,
-    td: ({ children }) => <td className="px-3.5 py-3 border-b border-white/10 text-gray-300">{children}</td>,
+    th: ({ children }) => <th className="text-left font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">{children}</th>,
+    td: ({ children }) => <td className="px-3.5 py-3 border-b border-line text-fg-secondary">{children}</td>,
     img: ({ src, alt }) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={typeof src === 'string' ? src : ''} alt={alt || ''} className="w-full border border-white/10 my-6" loading="lazy" />
+        <img src={typeof src === 'string' ? src : ''} alt={alt || ''} className="w-full border border-line my-6" loading="lazy" />
     ),
-    hr: () => <hr className="border-0 border-t border-white/10 my-10" />,
+    hr: () => <hr className="border-0 border-t border-line my-10" />,
 };
 
 /** The quick-picks table, built from the labelled console boxes in the article. */
@@ -51,27 +51,27 @@ export function QuickPicks({ article, consoles }: { article: Article; consoles: 
     const rows = article.blocks.flatMap((b) => (b.type === 'console' && b.label && consoles.get(b.slug) ? [{ b, c: consoles.get(b.slug)! }] : []));
     if (rows.length < 2) return null;
     return (
-        <div className="border border-white/10 my-6">
+        <div className="border border-line my-6">
             <table className="w-full border-collapse text-[15px]">
                 <thead>
                     <tr>
-                        <th className="text-left font-mono text-xs font-medium text-gray-500 px-3.5 py-3 border-b border-white/10">Pick</th>
-                        <th className="text-left font-mono text-xs font-medium text-gray-500 px-3.5 py-3 border-b border-white/10">Console</th>
-                        <th className="text-right font-mono text-xs font-medium text-gray-500 px-3.5 py-3 border-b border-white/10">Price</th>
+                        <th className="text-left font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">Pick</th>
+                        <th className="text-left font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">Console</th>
+                        <th className="text-right font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">Price</th>
                     </tr>
                 </thead>
                 <tbody>
                     {rows.map(({ b, c }) => {
                         const price = Number((c.specs as any)?.price_launch_usd);
                         return (
-                            <tr key={b.slug} className="border-b border-white/10 last:border-0">
-                                <td className="px-3.5 py-3 text-gray-300">{b.label}</td>
+                            <tr key={b.slug} className="border-b border-line last:border-0">
+                                <td className="px-3.5 py-3 text-fg-secondary">{b.label}</td>
                                 <td className="px-3.5 py-3">
-                                    <a href={`#pick-${b.slug}`} className="text-[#ff7a1a] underline underline-offset-4 decoration-[#ff7a1a]/40">
+                                    <a href={`#pick-${b.slug}`} className="text-page underline underline-offset-4 decoration-page/40">
                                         {c.name}
                                     </a>
                                 </td>
-                                <td className="px-3.5 py-3 text-right whitespace-nowrap font-mono text-gray-300">{price > 0 ? `$${Math.round(price)}` : '—'}</td>
+                                <td className="px-3.5 py-3 text-right whitespace-nowrap font-mono text-fg-secondary">{price > 0 ? `$${Math.round(price)}` : '—'}</td>
                             </tr>
                         );
                     })}
@@ -123,7 +123,7 @@ export default function ArticleBody({ article, consoles }: { article: Article; c
                     if (!showQuick) return null;
                     return (
                         <div key={i}>
-                            <h2 id="quick-picks" className="font-sans font-bold text-[26px] leading-tight text-white mt-12 mb-4 scroll-mt-24">
+                            <h2 id="quick-picks" className="font-sans font-bold text-[26px] leading-tight text-fg mt-12 mb-4 scroll-mt-24">
                                 Quick picks
                             </h2>
                             <QuickPicks article={article} consoles={consoles} />
@@ -151,9 +151,9 @@ export default function ArticleBody({ article, consoles }: { article: Article; c
                 return (
                     <div key={i} className="my-6">
                         {block.items.map((it) => (
-                            <details key={it.q} className="border-t border-white/10 last:border-b py-3.5 group">
-                                <summary className="cursor-pointer font-semibold text-[17px] text-white min-h-[28px] marker:text-[#ff7a1a]">{it.q}</summary>
-                                <p className="mt-2.5 mb-0 text-gray-400">{it.a}</p>
+                            <details key={it.q} className="border-t border-line last:border-b py-3.5 group">
+                                <summary className="cursor-pointer font-semibold text-[17px] text-fg min-h-[28px] marker:text-page">{it.q}</summary>
+                                <p className="mt-2.5 mb-0 text-fg-secondary">{it.a}</p>
                             </details>
                         ))}
                     </div>

@@ -128,28 +128,29 @@ export default async function ArticlePage(props: Props) {
     }
 
     return (
-        <div className="w-full bg-[#0a0a0c] min-h-screen text-white font-sans">
+        <div data-page="news" className="w-full bg-surface-page min-h-screen text-fg font-sans">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
             {article.draft && (
-                <div className="bg-[#ff7a1a] text-black font-mono text-sm text-center py-2 px-4">
+                <div className="bg-page text-black font-mono text-sm text-center py-2 px-4">
                     Draft: only visible on preview links, not on the live site.
                 </div>
             )}
 
             <PageHeader
+                small
                 lead={headLead}
                 accent={headAccent}
                 sub={article.description}
                 above={
-                    <nav aria-label="Breadcrumb" className="mb-5 font-mono text-[13px] text-gray-500">
-                        <Link href="/news" className="hover:text-[#ff7a1a] transition-colors">News &amp; Guides</Link>
+                    <nav aria-label="Breadcrumb" className="mb-5 font-mono text-[13px] text-fg-muted">
+                        <Link href="/news" className="hover:text-page transition-colors">News &amp; Guides</Link>
                         <span className="mx-2">/</span>
                         <span>{seriesLabel || CATEGORY_LABELS[article.category]}</span>
                     </nav>
                 }
             >
-                <div className="flex flex-wrap gap-x-5 gap-y-1 mt-5 font-mono text-[13px] text-gray-500">
+                <div className="flex flex-wrap gap-x-5 gap-y-1 mt-5 font-mono text-[13px] text-fg-muted">
                     <span>By {article.author}</span>
                     <span>
                         {article.updated ? `Last edited ${formatArticleDate(article.updated)}` : formatArticleDate(article.date)}
@@ -158,15 +159,15 @@ export default async function ArticlePage(props: Props) {
                 </div>
             </PageHeader>
 
-            <div className="max-w-[1240px] mx-auto px-4 md:px-[4vw] grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 lg:gap-12 pt-8 lg:pt-10 pb-20">
+            <div className="max-w-[1064px] mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 lg:gap-12 pt-8 lg:pt-10 pb-20">
                 {toc.length > 1 ? (
-                    <nav aria-label="Contents" className="lg:sticky lg:top-24 self-start flex flex-row flex-wrap lg:flex-col gap-1.5 lg:gap-0.5 lg:border-l border-white/10">
-                        <span className="w-full font-mono text-[13px] text-gray-500 lg:pl-3.5 pb-1.5">Contents</span>
+                    <nav aria-label="Contents" className="lg:sticky lg:top-24 self-start flex flex-row flex-wrap lg:flex-col gap-1.5 lg:gap-0.5 lg:border-l border-line">
+                        <span className="w-full font-mono text-[13px] text-fg-muted lg:pl-3.5 pb-1.5">Contents</span>
                         {toc.map((h) => (
                             <a
                                 key={h.id}
                                 href={`#${h.id}`}
-                                className="text-[15px] text-gray-400 hover:text-white border border-white/10 lg:border-0 lg:border-l lg:border-transparent lg:-ml-px px-2.5 py-1.5 lg:pl-3.5 lg:hover:border-[#ff7a1a] transition-colors"
+                                className="text-[15px] text-fg-secondary hover:text-fg border border-line lg:border-0 lg:border-l lg:border-transparent lg:-ml-px px-2.5 py-1.5 lg:pl-3.5 lg:hover:border-page transition-colors"
                             >
                                 {h.text}
                             </a>
@@ -183,7 +184,7 @@ export default async function ArticlePage(props: Props) {
 
                     {more.length > 0 && (
                         <section className="mt-14">
-                            <h2 className="font-sans font-bold text-[26px] text-white mb-4">
+                            <h2 className="font-sans font-bold text-[26px] text-fg mb-4">
                                 {article.series && more.some((a) => a.series === article.series) ? 'More holiday guides' : 'Keep reading'}
                             </h2>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -191,9 +192,9 @@ export default async function ArticlePage(props: Props) {
                                     <Link
                                         key={a.slug}
                                         href={`/news/${a.slug}`}
-                                        className="border border-white/10 bg-[#111114] p-4 font-semibold text-[15px] hover:border-[#ff7a1a] transition-colors"
+                                        className="border border-line bg-surface-card p-4 font-semibold text-[15px] hover:border-fg-muted transition-colors"
                                     >
-                                        <span className="block font-mono text-xs font-normal text-gray-500 mb-1.5">{CATEGORY_LABELS[a.category]}</span>
+                                        <span className="block font-mono text-xs font-normal text-fg-muted mb-1.5">{CATEGORY_LABELS[a.category]}</span>
                                         {a.title}
                                     </Link>
                                 ))}

@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { NEWS_COLOR, NEWS_COLOR_LIGHT } from './theme';
 
 /**
- * The News & Guides page header: pixel-font title, the last part in the page colour
- * gradient with a blinking cursor, then a plain subtitle. Matches the header pattern
- * agreed for every main page.
+ * The News & Guides header, the same as every main page on the design system: pixel
+ * title left-aligned, the last part in the page colour gradient (orange, from
+ * data-page="news") with the slow cursor, then a plain subtitle.
  */
 export default function PageHeader({
     lead,
@@ -12,28 +11,26 @@ export default function PageHeader({
     sub,
     above,
     children,
+    small = false,
 }: {
     lead: string;
     accent: string;
     sub?: string;
     above?: ReactNode;
     children?: ReactNode;
+    /** Article titles run long, so they sit a size down. */
+    small?: boolean;
 }) {
     return (
-        <header className="border-b border-white/10">
-            <div className="max-w-[1240px] mx-auto px-4 md:px-[4vw] pt-10 md:pt-20 pb-8 md:pb-10">
+        <header className="border-b border-line">
+            <div className="max-w-[1064px] mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-6 md:pb-8">
                 {above}
-                <h1 className="font-pixel text-[22px] md:text-[38px] leading-[1.35] text-white m-0 text-balance">
+                <h1 className={`m-0 font-pixel text-fg text-balance ${small ? 'text-ds-title md:text-ds-display-sm leading-snug' : 'text-ds-display-sm md:text-ds-display'}`}>
                     {lead ? `${lead} ` : null}
-                    <span
-                        className="text-transparent bg-clip-text"
-                        style={{ backgroundImage: `linear-gradient(90deg, ${NEWS_COLOR}, ${NEWS_COLOR_LIGHT})` }}
-                    >
-                        {accent}
-                    </span>
-                    <span className="animate-pulse motion-reduce:animate-none" style={{ color: NEWS_COLOR }}>_</span>
+                    <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">{accent}</span>
+                    <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
                 </h1>
-                {sub && <p className="mt-4 mb-0 text-lg text-gray-400 max-w-[60ch]">{sub}</p>}
+                {sub && <p className="mt-3 mb-0 max-w-[60ch] text-ds-body text-fg-secondary">{sub}</p>}
                 {children}
             </div>
         </header>

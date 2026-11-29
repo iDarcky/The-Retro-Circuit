@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Signal } from '../../lib/types/news';
 import { formatArticleDate } from './date';
 
-const SIGNAL_GREEN = '#7fb800';
+const SIGNAL_GREEN = '#34d399';
 
 /**
  * Pull the first Markdown link out of a signal, so the admin can write
@@ -23,15 +23,15 @@ function splitLink(content: string): { text: string; link?: { label: string; hre
 export default function SignalsFeed({ signals }: { signals: Signal[] }) {
     if (signals.length === 0) return null;
     return (
-        <section aria-labelledby="signals-title" className="border border-white/10 bg-[#111114] w-full">
+        <section aria-labelledby="signals-title" className="border border-line bg-surface-card w-full">
             <h2
                 id="signals-title"
-                className="m-0 px-4 py-3 border-b border-white/10 font-pixel text-[12px] leading-relaxed flex items-center gap-2.5"
+                className="m-0 px-4 py-3 border-b border-line font-pixel text-[12px] leading-relaxed flex items-center gap-2.5"
                 style={{ color: SIGNAL_GREEN }}
             >
                 <span aria-hidden="true" className="w-2 h-2 inline-block animate-pulse motion-reduce:animate-none" style={{ background: SIGNAL_GREEN }} />
                 Signals
-                <span className="ml-auto font-mono text-xs text-gray-500 lg:hidden">Swipe →</span>
+                <span className="ml-auto font-mono text-xs text-fg-muted lg:hidden">Swipe →</span>
             </h2>
             <ul className="m-0 p-0 list-none flex lg:block overflow-x-auto snap-x snap-mandatory lg:overflow-visible">
                 {signals.map((s) => {
@@ -40,12 +40,12 @@ export default function SignalsFeed({ signals }: { signals: Signal[] }) {
                     return (
                         <li
                             key={s.id}
-                            className="snap-start shrink-0 basis-[80%] sm:basis-[45%] lg:basis-auto grid grid-cols-[64px_minmax(0,1fr)] gap-3 px-4 py-3 border-r lg:border-r-0 lg:border-b last:border-0 border-white/10 text-[15px]"
+                            className="snap-start shrink-0 basis-[80%] sm:basis-[45%] lg:basis-auto grid grid-cols-[64px_minmax(0,1fr)] gap-3 px-4 py-3 border-r lg:border-r-0 lg:border-b last:border-0 border-line text-[15px]"
                         >
-                            <time dateTime={s.created_at} className="font-mono text-xs text-gray-500 pt-0.5">
+                            <time dateTime={s.created_at} className="font-mono text-xs text-fg-muted pt-0.5">
                                 {formatArticleDate(s.created_at).replace(/ \d{4}$/, '')}
                             </time>
-                            <div className="text-gray-200">
+                            <div className="text-fg">
                                 {text}
                                 {link &&
                                     (external ? (
