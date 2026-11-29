@@ -195,12 +195,44 @@ html { --zoom: 1; }
 
 /* Bit, the neon mascot: a gentle bob, a wave in bursts, a blink, and the odd neon flicker */
 /* Homepage motion (from the designed homepage). Every use is behind motion-safe:. */
-/* VS Mode: the two player boxes rush together and hit when Fight is pressed. */
-@keyframes vsHitLeft  { 0% { transform: none; } 55% { transform: translateX(calc(50% + 0.75rem)); } 70% { transform: translateX(calc(50% - 0.5rem)) rotate(-1deg); } 100% { transform: translateX(calc(50% - 0.25rem)); } }
-@keyframes vsHitRight { 0% { transform: none; } 55% { transform: translateX(calc(-50% - 0.75rem)); } 70% { transform: translateX(calc(-50% + 0.5rem)) rotate(1deg); } 100% { transform: translateX(calc(-50% + 0.25rem)); } }
-@keyframes vsHitDown  { 0% { transform: none; } 55% { transform: translateY(40%); } 70% { transform: translateY(34%); } 100% { transform: translateY(36%); } }
-@keyframes vsHitUp    { 0% { transform: none; } 55% { transform: translateY(-40%); } 70% { transform: translateY(-34%); } 100% { transform: translateY(-36%); } }
-@keyframes vsFlash    { 0%, 50% { opacity: 0; transform: scale(.4); } 62% { opacity: 1; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1.2); } }
+/* VS Mode, arcade split: two full-colour halves cut by a diagonal seam (stacked on phones,
+ * side by side from md). The colour sits on its own layer so the clip never cuts off a
+ * dropdown that opens inside a half. */
+.vs-half { position: absolute; inset: 0; pointer-events: none; }
+.vs-half::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.3px); background-size: 12px 12px; }
+.vs-half-a { background: #1d4ed8; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), 0 100%); }
+.vs-half-b { background: #b91c1c; clip-path: polygon(0 28px, 100% 0, 100% 100%, 0 100%); }
+/* The comparison page's photo blocks: always side by side, inner edges slanted. */
+.vs-photo-a { background: #1d4ed8; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
+.vs-photo-b { background: #b91c1c; clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); }
+@media (min-width: 768px) {
+  .vs-half-a { clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); }
+  .vs-half-b { clip-path: polygon(40px 0, 100% 0, 100% 100%, 0 100%); }
+}
+/* Fight: both halves pull back and slam into the seam, the row shakes for a few frames,
+ * square pixel sparks fly out, the VS badge stamps, then blue and red flood the screen. */
+@keyframes vsSlamA { 0% { transform: none; } 35% { transform: translateY(-10px); } 100% { transform: translateY(8px); } }
+@keyframes vsSlamB { 0% { transform: none; } 35% { transform: translateY(10px); } 100% { transform: translateY(-8px); } }
+@keyframes vsSlamAx { 0% { transform: none; } 35% { transform: translateX(-10px); } 100% { transform: translateX(8px); } }
+@keyframes vsSlamBx { 0% { transform: none; } 35% { transform: translateX(10px); } 100% { transform: translateX(-8px); } }
+@keyframes vsShake { 0%, 100% { transform: none; } 25% { transform: translate(-5px, 3px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes vsStamp { 0% { transform: scale(1); } 40% { transform: scale(2.2) rotate(-6deg); } 100% { transform: scale(1.5) rotate(-6deg); } }
+@keyframes vsSpark { 0% { opacity: 1; transform: translate(-50%, -50%); } 70% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.15), calc(-50% + var(--dy) * 1.15)); } }
+@keyframes vsWipeX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vsWipeY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .vs-fight .vs-slot-a { animation: vsSlamA 480ms cubic-bezier(.6,0,1,.4) forwards; }
+  .vs-fight .vs-slot-b { animation: vsSlamB 480ms cubic-bezier(.6,0,1,.4) forwards; }
+  .vs-fight .vs-row { animation: vsShake 220ms steps(4) 440ms; }
+  .vs-fight .vs-badge { animation: vsStamp 200ms ease-out 430ms forwards; }
+  .vs-spark { animation: vsSpark 420ms steps(6) forwards; }
+  .vs-wipe-a, .vs-wipe-b { animation: vsWipeY 300ms cubic-bezier(.7,0,.3,1) forwards; }
+  @media (min-width: 768px) {
+    .vs-fight .vs-slot-a { animation-name: vsSlamAx; }
+    .vs-fight .vs-slot-b { animation-name: vsSlamBx; }
+    .vs-wipe-a, .vs-wipe-b { animation-name: vsWipeX; }
+  }
+}
 @keyframes stripLoop {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
