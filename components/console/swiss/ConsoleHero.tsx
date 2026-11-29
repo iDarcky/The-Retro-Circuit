@@ -10,6 +10,7 @@ import {
 } from '../../../lib/scoring/circuit-score';
 import AffiliateDisclosure from './AffiliateDisclosure';
 import type { CatalogueStats } from '../../../app/actions/scoring';
+import { variantLabel } from '../../../lib/variants/label';
 
 /* The console page fold, centred.
  *
@@ -243,7 +244,7 @@ const ConsoleHero: FC<Props> = ({
                                                 on ? 'border-fg text-fg bg-surface-raised' : 'border-line text-fg-secondary hover:border-fg-muted hover:text-fg'
                                             }`}
                                         >
-                                            {v.variant_name}
+                                            {variantLabel(v.variant_name)}
                                             {p ? <span className="ml-2 text-fg-muted">${p}</span> : null}
                                         </button>
                                     );
@@ -349,9 +350,9 @@ const ConsoleHero: FC<Props> = ({
 
                 {/* Key specs */}
                 {keyShown.length > 0 && (
-                    <dl className="mt-4 grid grid-cols-2 sm:grid-cols-3 border-l border-t border-line bg-surface-card text-left">
+                    <dl className={`mt-4 grid grid-cols-2 sm:grid-cols-3 ${keyShown.length >= 6 ? '' : keyShown.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} pl-px pt-px text-left`}>
                         {keyShown.map(([k, v, sub]) => (
-                            <div key={k} className="px-4 py-3 border-r border-b border-line min-w-0">
+                            <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line bg-surface-card min-w-0 ${keyShown.length % 2 === 1 && k === keyShown[keyShown.length - 1][0] ? 'col-span-2 sm:col-span-1' : ''}`}>
                                 <dt className="font-mono text-ds-caption text-fg-muted">{k}</dt>
                                 <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>{v}</dd>
                                 {sub && <dd className="font-mono text-ds-caption text-fg-muted truncate" title={sub}>{sub}</dd>}

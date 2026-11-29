@@ -4,6 +4,7 @@ import { type FC } from 'react';
 import Link from '../../ui/HoverPrefetchLink';
 import { buildArenaToken, buildArenaPath } from '../../../lib/arena/resolve';
 import type { ConsoleVariant } from '../../../lib/types';
+import { variantLabel } from '../../../lib/variants/label';
 
 /* Which configuration to actually buy.
  *
@@ -76,7 +77,7 @@ const VariantGuide: FC<{
      * "is the next one up worth it", not every combination against every other. */
     const steps: [{ slug: string; name: string; price: number | null }, { slug: string; name: string; price: number | null }][] = [];
     const addressable = ordered
-        .map(v => ({ slug: (v as any).slug as string | undefined, name: v.variant_name || 'Base', price: priceOf(v) }))
+        .map(v => ({ slug: (v as any).slug as string | undefined, name: variantLabel(v.variant_name), price: priceOf(v) }))
         .filter((v): v is { slug: string; name: string; price: number | null } => Boolean(v.slug));
     for (let i = 0; i + 1 < addressable.length; i++) {
         steps.push([addressable[i], addressable[i + 1]]);
@@ -104,21 +105,21 @@ const VariantGuide: FC<{
                                 const price = priceOf(v);
                                 const isSel = v.id === selectedId;
                                 return (
-                                    <th key={v.id} className={`p-0 text-left align-bottom border-b border-r border-line last:border-r-0 ${isSel ? 'bg-white' : ''}`}>
+                                    <th key={v.id} className={`p-0 text-left align-bottom border-b border-r border-line last:border-r-0 ${isSel ? 'bg-surface-raised border-t-2 border-t-fg' : ''}`}>
                                         <button
                                             type="button"
                                             onClick={() => onSelect?.(v.id)}
                                             className="w-full text-left group p-3 transition-colors hover:bg-surface-raised"
                                             aria-pressed={isSel}
                                         >
-                                            <span className={`block font-mono text-ds-caption mb-1 transition-colors ${isSel ? 'text-surface-page/60' : 'text-fg-muted group-hover:text-fg'}`}>
-                                                {v.variant_name || 'Base'}
+                                            <span className={`block font-mono text-ds-caption mb-1 transition-colors ${isSel ? 'text-fg' : 'text-fg-muted group-hover:text-fg'}`}>
+                                                {variantLabel(v.variant_name)}
                                             </span>
-                                            <span className={`block font-mono text-[17px] font-bold tabular-nums ${isSel ? 'text-surface-page' : 'text-fg'}`}>
+                                            <span className={`block font-mono text-[17px] font-bold tabular-nums text-fg`}>
                                                 {price ? `$${price}` : '--'}
                                             </span>
                                             {price && base && price > base && (
-                                                <span className={`block font-mono text-ds-caption mt-0.5 tabular-nums ${isSel ? 'text-surface-page/60' : 'text-fg'}`}>
+                                                <span className={`block font-mono text-ds-caption mt-0.5 tabular-nums text-fg-secondary`}>
                                                     +${price - base}
                                                 </span>
                                             )}
@@ -182,8 +183,8 @@ const VariantGuide: FC<{
                                            text-fg-secondary hover:border-fg-muted hover:text-fg transition-colors"
                             >
                                 <span>{a.name} vs {b.name}</span>
-                                {a.price && b.price && (
-                                    <span className="text-[9px] text-fg tabular-nums">+${b.price - a.price}</span>
+                                {a.price && b.price && b.price !== a.price && (
+                                    <span className="text-fg tabular-nums">+${b.price - a.price}</span>
                                 )}
                             </Link>
                         ))}

@@ -3,6 +3,7 @@
 import { useState, useEffect, type FC, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ConsoleDetails, ConsoleSpecs, ConsoleVariant } from '../../lib/types';
+import { variantLabel } from '../../lib/variants/label';
 import ConsoleHero from './swiss/ConsoleHero';
 import type { CatalogueStats } from '../../app/actions/scoring';
 import ConsoleTabs from './swiss/ConsoleTabs';
@@ -129,7 +130,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     const TABS = [
         ...(variants.length > 1 ? [{ id: 'configurations', label: 'Configurations' }] : []),
         { id: 'playability', label: 'Playability' },
-        { id: 'tech', label: 'Specifications' },
+        { id: 'tech', label: 'Specs' },
     ];
     const [activeTab, setActiveTab] = useState<string>(TABS[0].id);
     // Open the tab named in the URL (#tech, #about), so shared links land on it.
@@ -186,7 +187,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     name: consoleData.name,
                     imageUrl: heroShots[0]?.url ?? consoleData.image_url ?? null,
                     brand: consoleData.manufacturer?.name,
-                    variantName: variants.length > 1 ? currentVariant?.variant_name : null,
+                    variantName: variants.length > 1 ? variantLabel(currentVariant?.variant_name) : null,
                     price: heroPrice ? Number(heroPrice) : null,
                     buyUrl: stickyBuy?.url,
                     buyLabel: stickyBuy?.confidence === 'direct' ? `Buy on ${stickyBuy.vendor}` : 'Check price',
