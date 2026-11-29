@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FC, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRight, ArrowRight, Check, Share2 } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Check, RotateCcw, Share2 } from 'lucide-react';
 import { emulationRows, keySpecs, priceOf, reasons, RATING_LABEL, specGroups, type SpecRow } from '../../lib/arena/compare-view';
 import { pairKey } from '../../lib/arena/indexable';
 import { buildArenaToken } from '../../lib/arena/resolve';
@@ -158,7 +158,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                     past ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'
                 }`}
             >
-                <div className="max-w-[1064px] mx-auto px-4 md:px-8 h-14 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                <div className="max-w-[1400px] mx-auto px-5 md:px-12 h-14 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                     {sides.map(({ key, s, v }) => (
                         <div key={key} className={`flex items-center gap-2 min-w-0 ${key === 'b' ? 'order-3 justify-end text-right' : ''}`}>
                             <span className={`w-1 self-stretch ${SIDE[key].bar}`} aria-hidden="true" />
@@ -172,7 +172,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 </div>
             </div>
 
-            <div className="max-w-[1064px] mx-auto px-4 md:px-8 -mt-14">
+            <div className="max-w-[1400px] mx-auto px-5 md:px-12 -mt-14">
                 {/* 1. Breadcrumb + share */}
                 <div className="pt-6 mb-6 md:mb-8 flex items-center justify-between gap-4">
                     <nav aria-label="Breadcrumb" className="min-w-0">
@@ -184,9 +184,15 @@ export default function ArenaPage({ a, b, consoles, related }: {
                             </li>
                         </ol>
                     </nav>
-                    <button type="button" onClick={share} className="shrink-0 inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors">
-                        <Share2 className="w-3.5 h-3.5" aria-hidden="true" />{copied ? 'Link copied' : 'Share'}
-                    </button>
+                    <div className="shrink-0 flex items-center gap-4">
+                        <button type="button" onClick={share} className="inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors">
+                            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />{copied ? 'Link copied' : 'Share'}
+                        </button>
+                        {/* After the fight: back to an empty VS hub to start another comparison. */}
+                        <Link href="/arena" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-caption transition-colors">
+                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />New fight
+                        </Link>
+                    </div>
                 </div>
 
                 {/* 2. Title */}
@@ -203,23 +209,31 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 </div>
 
                 {/* 3. The two players */}
-                <div className="relative grid grid-cols-2 gap-2 md:gap-6">
-                    {/* The arcade split: the two photo blocks lean into each other around the VS badge. */}
-                    <span aria-hidden="true" className="pointer-events-none absolute z-10 left-1/2 top-16 sm:top-[5.5rem] md:top-28 -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
+                {/* The arcade split: one photo box cut by a diagonal into a blue and a red half,
+                    like the hub, with the VS badge on the seam. The two cards sit right under it. */}
+                <div className="relative grid grid-cols-2 h-32 sm:h-44 md:h-56 border border-line overflow-hidden">
+                    <span aria-hidden="true" className="vs-half vs-split-a" />
+                    <span aria-hidden="true" className="vs-half vs-split-b" />
+                    {sides.map(({ key, s, v }) => {
+                        const img = v.image_url || s.image;
+                        return (
+                            <div key={key} className="relative flex items-center justify-center min-w-0">
+                                <span className={`absolute top-2.5 ${key === 'a' ? 'left-3' : 'right-3'} font-pixel text-ds-caption text-white`}>{SIDE[key].tag}</span>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                {img ? <img src={img} alt={s.label} className="relative max-h-[78%] max-w-[70%] object-contain" /> : <span className="relative font-mono text-ds-caption text-white/75">No photo yet</span>}
+                            </div>
+                        );
+                    })}
+                    <span aria-hidden="true" className="pointer-events-none absolute z-10 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
+                </div>
+                <div className="grid grid-cols-2">
                     {sides.map(({ key, s, v, i }) => {
                         const price = priceOf(v);
                         const prof = v.emulation_profile ?? v.emulation_profiles;
                         const score = circuitScore(Array.isArray(prof) ? prof[0] : prof, s.setupEase, s.community);
                         const buy = s.discontinued ? null : pickBuyTarget({ asin: v.amazon_asin, name: s.name, manufacturer: s.brand, links: s.links });
-                        const img = v.image_url || s.image;
                         return (
-                            <div key={key} className={`border ${SIDE[key].box} flex flex-col min-w-0`}>
-                                <div className={`relative h-32 sm:h-44 md:h-56 flex items-center justify-center`}>
-                                    <span aria-hidden="true" className={`vs-half vs-photo-${key}`} />
-                                    <span className={`absolute top-2.5 ${key === 'a' ? 'left-3' : 'right-3'} font-pixel text-ds-caption text-white`}>{SIDE[key].tag}</span>
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    {img ? <img src={img} alt={s.label} className="relative max-h-[78%] max-w-[70%] object-contain" /> : <span className="relative font-mono text-ds-caption text-white/75">No photo yet</span>}
-                                </div>
+                            <div key={key} className={`border ${SIDE[key].box} -mt-px ${key === 'b' ? 'border-l-0' : ''} flex flex-col min-w-0`}>
                                 <div className="p-3 md:p-5 flex-1 flex flex-col gap-4">
                                     <div className="min-w-0">
                                         {s.brandSlug

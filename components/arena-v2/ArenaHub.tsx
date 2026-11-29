@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { CURTAIN_KEY } from './VsCurtain';
 import { pairKey } from '../../lib/arena/indexable';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
@@ -77,7 +77,6 @@ export default function ArenaHub({ consoles, popular, first = null }: {
         setAnim(on);
         try { localStorage.setItem('vs-anim', on ? 'on' : 'off'); } catch {}
     };
-    const reset = () => { setOne(null); setTwo(null); };
     const router = useRouter();
     const href = one && two ? `/arena/${pairKey(one.slug, two.slug)}` : null;
     /* The halves slam together and the colours fill the screen; the comparison page then
@@ -130,7 +129,7 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                     </div>
                 )}
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex">
                     {href ? (
                         <Link href={href} onClick={go} className="flex-1 min-w-0 flex items-center justify-center gap-3 px-5 py-4 bg-violet-600 hover:bg-violet-500 text-white transition-colors">
                             <span className="font-pixel text-ds-label">Fight</span>
@@ -139,18 +138,6 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                         </Link>
                     ) : (
                         <p className="flex-1 px-5 py-4 border border-dashed border-line-strong text-center font-mono text-ds-label text-fg-muted">Pick two to compare</p>
-                    )}
-                    {(one || two) && (
-                        <button
-                            type="button"
-                            onClick={reset}
-                            disabled={fight}
-                            className="shrink-0 inline-flex items-center gap-2 px-4 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors"
-                        >
-                            <RotateCcw size={16} strokeWidth={1.5} aria-hidden="true" />
-                            <span className="hidden sm:inline">Reset</span>
-                            <span className="sr-only sm:hidden">Reset both picks</span>
-                        </button>
                     )}
                 </div>
                 <label className="mt-3 flex items-center justify-end gap-2 font-mono text-ds-caption text-fg-secondary cursor-pointer select-none">
