@@ -129,7 +129,8 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     const TABS = [
         ...(variants.length > 1 ? [{ id: 'configurations', label: 'Configurations' }] : []),
         { id: 'playability', label: 'Playability' },
-        { id: 'tech', label: 'Specification' },
+        { id: 'tech', label: 'Specifications' },
+        ...(consoleData.description ? [{ id: 'about', label: 'About' }] : []),
         { id: 'similar', label: 'Similar' },
     ];
 
@@ -167,14 +168,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 shareCopied={shareCopied}
                 catalogueStats={catalogueStats}
                 successor={successor}
-                belowImage={consoleData.description ? (
-                    <div id="analysis" className="scroll-mt-32 border-t border-line pt-8 mt-10">
-                        <h2 className="font-pixel text-ds-title uppercase text-fg mb-5">
-                            System Analysis
-                        </h2>
-                        <SystemAnalysis description={consoleData.description} />
-                    </div>
-                ) : null}
              />
 
              <ConsoleTabs
@@ -238,6 +231,15 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 >
                      <TechnicalReference mergedSpecs={mergedSpecs}  />
                 </Section>
+
+                {/* ABOUT — the description, below the specs so it does not split the fold. */}
+                {consoleData.description && (
+                    <Section id="about" eyebrow="What it is and who it suits" title="ABOUT">
+                        <div className="max-w-[72ch]">
+                            <SystemAnalysis description={consoleData.description} />
+                        </div>
+                    </Section>
+                )}
 
                 {/* ROW 4: LINKS — reviews and retail */}
                 {/* Guard on approval, not on the raw rows. Nothing from the import is

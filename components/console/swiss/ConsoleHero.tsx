@@ -66,7 +66,7 @@ const Chip: FC<{ children: React.ReactNode; tone?: 'violet' | 'cyan' | 'orange' 
 
 const ConsoleHero: FC<Props> = ({
     consoleData, specs, variant, profile, shots, heroIndex, onHeroIndex,
-    isPixelFallback, compareUrl, onShare, shareCopied, catalogueStats, belowImage, successor,
+    isPixelFallback, compareUrl, onShare, shareCopied, catalogueStats, successor,
 }) => {
     const brand = consoleData.manufacturer?.name;
     const brandSlug = consoleData.manufacturer?.slug;
@@ -124,9 +124,6 @@ const ConsoleHero: FC<Props> = ({
     const dims = [specs.width_mm, specs.height_mm, specs.depth_mm].every(Boolean)
         ? `${specs.width_mm} x ${specs.height_mm} x ${specs.depth_mm} mm`
         : null;
-    const cornerFact = dims
-        ?? (specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null)
-        ?? (specs.body_material ? String(specs.body_material) : null);
 
     /* A discontinued device has nowhere to buy it, and an affiliate link that leads to a
      * dead listing or an unrelated search is worse than none. Say so, and point at the
@@ -141,11 +138,24 @@ const ConsoleHero: FC<Props> = ({
     });
 
 
+    /* Six facts that answer "what is it" at a glance. The full list lives under Specifications. */
+    const socName = [specs.soc_vendor, specs.soc_name].filter(Boolean).join(' ') || specs.soc || specs.cpu_model || null;
+    const ram = specs.ram_mb ? (specs.ram_mb >= 1024 ? `${parseFloat((specs.ram_mb / 1024).toFixed(1))} GB` : `${specs.ram_mb} MB`) : null;
+    const keySpecs: [string, string | null, string | null][] = [
+        ['Chip', socName, null],
+        ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type ? String(specs.display_type) : null],
+        ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
+        ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],
+        ['Battery', specs.battery_capacity_mah ? `${specs.battery_capacity_mah} mAh` : specs.battery_capacity_wh ? `${specs.battery_capacity_wh} Wh` : null, null],
+        ['Weight', specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null, dims],
+    ];
+    const keyShown = keySpecs.filter(([, v]) => v);
+
     return (
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 pt-6">
 
             {/* Breadcrumb — the brand carries the product, so it is a real link. */}
-            <nav aria-label="Breadcrumb" className="mb-4 md:mb-6">
+            <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
                 <ol className="flex items-center gap-1.5 font-mono text-ds-caption overflow-hidden">
                     <li className="shrink-0">
                         <Link href="/consoles" className="text-fg-muted hover:text-fg transition-colors">Vault</Link>
@@ -153,16 +163,9 @@ const ConsoleHero: FC<Props> = ({
                     {brand && brandSlug && (
                         <li className="flex items-center gap-1.5 shrink-0">
                             <span className="text-fg-muted" aria-hidden="true">&rsaquo;</span>
-                            <Link
-                                href={`/fabricators/${brandSlug}`}
-                                className="text-fg-muted hover:text-fg transition-colors"
-                            >
-                                {brand}
-                            </Link>
+                            <Link href={`/fabricators/${brandSlug}`} className="text-fg-muted hover:text-fg transition-colors">{brand}</Link>
                         </li>
                     )}
-                    {/* The name is right below in the h1, so on a phone the trail ends at the
-                        brand rather than wrapping to a second line to repeat it. */}
                     <li className="hidden sm:flex items-center gap-1.5 min-w-0" aria-current="page">
                         <span className="text-fg-muted" aria-hidden="true">&rsaquo;</span>
                         <span className="text-fg truncate">{consoleData.name}</span>
@@ -170,52 +173,11 @@ const ConsoleHero: FC<Props> = ({
                 </ol>
             </nav>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+            {/* Centred fold: photo, name, key specs, the decision row, the actions. */}
+            <div className="max-w-[1200px] mx-auto text-center">
 
-                {/* ---- IDENTITY ---- first in the markup, and first on a phone ---- */}
-                <div className="lg:col-start-8 lg:col-span-5 lg:row-start-1">
-                    {brand && (
-                        brandSlug ? (
-                            <Link
-                                href={`/fabricators/${brandSlug}`}
-                                className="group inline-flex items-baseline gap-2 mb-2.5 font-mono text-[15px] text-fg-secondary hover:text-fg transition-colors"
-                            >
-                                {brand}
-                                <span className="font-mono text-ds-caption text-fg-muted group-hover:text-fg transition-colors">
-                                    All models &rarr;
-                                </span>
-                            </Link>
-                        ) : (
-                            <div className="font-mono text-[15px] text-fg-secondary mb-2.5">{brand}</div>
-                        )
-                    )}
-                    {/* The cursor is the brand's own mark — the logo is RETRO CIRCUIT_. A rule
-                        underneath it would be a second, generic device saying the same thing. */}
-                    <h1 className="font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words mb-4 md:mb-5">
-                        {consoleData.name}
-                        <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
-                    </h1>
-
-                    <div className="flex flex-wrap gap-1.5 md:gap-2 mb-5 md:mb-6">
-                        {tags.map(t => (
-                            <Chip key={t.label} tone={t.tone}>
-                                {t.dot && <span className="w-1.5 h-1.5 bg-current inline-block" aria-hidden="true" />}
-                                {t.label}
-                            </Chip>
-                        ))}
-                    </div>
-
-                </div>
-
-                {/* ---- IMAGE ---- left column on desktop, via grid placement ------ */}
-                <div className="lg:col-start-1 lg:col-span-7 lg:row-start-1 lg:row-span-2">
+                <div className="mx-auto w-full max-w-[400px]">
                     <div className="bg-surface-raised relative w-full aspect-[4/3] border border-line flex items-center justify-center overflow-hidden">
-                        <span className="absolute top-3 left-3 font-mono text-ds-caption text-fg-muted">FIG. 01</span>
-                        <span className="absolute top-3 right-3 font-mono text-ds-caption text-fg-muted flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 bg-fg-muted inline-block" aria-hidden="true" />
-                            In Vault
-                        </span>
-
                         {shot ? (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
@@ -224,24 +186,14 @@ const ConsoleHero: FC<Props> = ({
                                 alt={shot.alt_text || consoleData.name}
                                 fetchPriority={heroIndex === 0 ? 'high' : 'auto'}
                                 decoding="async"
-                                className={`max-w-[82%] max-h-[82%] object-contain ${isPixelFallback ? '[image-rendering:pixelated]' : ''}`}
+                                className={`max-w-[84%] max-h-[84%] object-contain ${isPixelFallback ? '[image-rendering:pixelated]' : ''}`}
                             />
                         ) : (
                             <span className="font-mono text-ds-label text-fg-muted">No photo yet</span>
                         )}
-
-                        <span className="absolute bottom-3 left-3 font-mono text-ds-caption text-fg-muted">
-                            {[consoleData.form_factor, specs.screen_size_inch ? `${specs.screen_size_inch}"` : null].filter(Boolean).join(' · ')}
-                        </span>
-                        {cornerFact && (
-                            <span className="absolute bottom-3 right-3 font-mono text-ds-caption text-fg-muted">
-                                {cornerFact}
-                            </span>
-                        )}
                     </div>
-
                     {shots.length > 1 && (
-                        <ul className="mt-2.5 grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2">
+                        <ul className="mt-2 grid grid-cols-6 gap-1.5">
                             {shots.slice(0, 6).map((s, i) => (
                                 <li key={s.id}>
                                     <button
@@ -249,7 +201,7 @@ const ConsoleHero: FC<Props> = ({
                                         onClick={() => onHeroIndex(i)}
                                         aria-current={i === heroIndex}
                                         aria-label={s.alt_text || `View ${s.kind || 'image'} of ${consoleData.name}`}
-                                        className={`flex aspect-video w-full items-center justify-center overflow-hidden border bg-surface-raised transition-colors ${
+                                        className={`flex aspect-square w-full items-center justify-center overflow-hidden border bg-surface-raised transition-colors ${
                                             i === heroIndex ? 'border-fg' : 'border-line hover:border-fg-muted'
                                         }`}
                                     >
@@ -260,127 +212,134 @@ const ConsoleHero: FC<Props> = ({
                             ))}
                         </ul>
                     )}
-
                 </div>
 
-                {/* ---- DECISION ---- price, score, verdict, actions -------------- */}
-                <div className="lg:col-start-8 lg:col-span-5 lg:row-start-2">
-                    {/* The two numbers the decision turns on, each with where it stands. */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-                        <PriceCard
-                            price={price ?? null}
-                            percentile={pricePercentile}
-                            tierSize={tierSize}
-                            medianPrice={tierStats?.medianPrice ?? null}
-                            valuePercentile={valuePercentile}
-                        />
-                        {score ? (
-                            <CircuitScoreCard
-                                score={score}
-                                percentile={scorePercentile}
-                                tierSize={tierSize}
-                                medianScore={tierStats?.medianScore ?? null}
-                            />
-                        ) : (
-                            <div className="border border-line bg-surface-card p-4">
-                                <div className="font-mono text-ds-caption text-fg-muted mb-3">Circuit Score</div>
-                                <div className="text-ds-heading text-fg-muted leading-none">Untested</div>
-                                <div className="font-mono text-ds-caption text-fg-muted mt-3">No graded emulation profile yet</div>
-                            </div>
-                        )}
-                    </div>
+                {brand && (
+                    brandSlug ? (
+                        <Link href={`/fabricators/${brandSlug}`} className="group mt-6 inline-flex items-baseline gap-2 font-mono text-ds-label text-fg-secondary hover:text-fg transition-colors">
+                            {brand}
+                            <span className="text-ds-caption text-fg-muted group-hover:text-fg transition-colors">All models &rarr;</span>
+                        </Link>
+                    ) : (
+                        <div className="mt-6 font-mono text-ds-label text-fg-secondary">{brand}</div>
+                    )
+                )}
+                <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display text-fg leading-tight break-words">
+                    {consoleData.name}
+                    <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
+                </h1>
 
-                    {verdict && (
-                        <div className="border border-line bg-surface-card px-4 py-3 mb-5">
-                            <div className="font-mono text-ds-caption text-fg mb-2">
-                                The short version
+                <div className="mt-5 flex flex-wrap justify-center gap-1.5 md:gap-2">
+                    {tags.map(t => (
+                        <Chip key={t.label} tone={t.tone}>
+                            {t.dot && <span className="w-1.5 h-1.5 bg-current inline-block" aria-hidden="true" />}
+                            {t.label}
+                        </Chip>
+                    ))}
+                </div>
+
+                {/* Key specs, one strip */}
+                {keyShown.length > 0 && (
+                    <dl className={`mt-8 grid grid-cols-2 sm:grid-cols-3 ${keyShown.length >= 6 ? 'lg:grid-cols-6' : keyShown.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} border-l border-t border-line bg-surface-card text-left`}>
+                        {keyShown.map(([k, v, sub]) => (
+                            <div key={k} className="px-4 py-3 border-r border-b border-line min-w-0">
+                                <dt className="font-mono text-ds-caption text-fg-muted">{k}</dt>
+                                <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>{v}</dd>
+                                {sub && <dd className="font-mono text-ds-caption text-fg-muted truncate">{sub}</dd>}
                             </div>
+                        ))}
+                    </dl>
+                )}
+
+                {/* Price, score (with its parts) and the short version, side by side */}
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] gap-3 text-left">
+                    <PriceCard
+                        price={price ?? null}
+                        percentile={pricePercentile}
+                        tierSize={tierSize}
+                        medianPrice={tierStats?.medianPrice ?? null}
+                        valuePercentile={valuePercentile}
+                    />
+                    {score ? (
+                        <CircuitScoreCard
+                            score={score}
+                            percentile={scorePercentile}
+                            tierSize={tierSize}
+                            medianScore={tierStats?.medianScore ?? null}
+                        />
+                    ) : (
+                        <div className="border border-line bg-surface-card p-4">
+                            <div className="font-mono text-ds-caption text-fg-muted mb-3">Circuit Score</div>
+                            <div className="text-ds-heading text-fg-muted leading-none">Untested</div>
+                            <div className="font-mono text-ds-caption text-fg-muted mt-3">No graded emulation profile yet</div>
+                        </div>
+                    )}
+                    {verdict && (
+                        <div className="border border-line bg-surface-card p-4 md:col-span-2 lg:col-span-1">
+                            <div className="font-mono text-ds-caption text-fg-muted mb-3">The short version</div>
                             <p className="text-ds-body text-fg leading-relaxed m-0">{verdict}</p>
                         </div>
                     )}
-
-                    {/* Comparing devices is what the site is for, so it is the primary action. */}
-                    <div className="flex flex-wrap items-stretch gap-2">
-                        <Link
-                            href={compareUrl}
-                            className="flex-1 min-w-[150px] flex items-center justify-center gap-2 px-4 py-3 bg-fg hover:bg-fg-secondary text-surface-page font-mono text-ds-label transition-colors"
-                        >
-                            Add to Arena
-                        </Link>
-                        {discontinued && (
-                            <div className="flex-1 min-w-[150px] flex flex-col items-center justify-center px-4 py-2.5
-                                            border border-dashed border-line-strong text-fg-muted font-mono text-ds-label text-center">
-                                <span>Discontinued</span>
-                                <span className="text-ds-caption opacity-70 mt-0.5">
-                                    no longer sold new
-                                </span>
-                            </div>
-                        )}
-                        {buy && (
-                            <a
-                                href={buy.url}
-                                target="_blank"
-                                rel="noopener noreferrer sponsored"
-                                className={`flex-1 min-w-[150px] flex flex-col items-center justify-center px-4 py-2.5 font-mono
-                                            text-ds-label transition-colors ${
-                                    buy.confidence === 'direct'
-                                        ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
-                                        : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
-                                }`}
-                            >
-                                <span>
-                                    {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
-                                </span>
-                                <span className="text-ds-caption opacity-70 mt-0.5">
-                                    {price ? `from $${price}` : buy.confidence === 'direct' ? 'live listing' : 'no direct listing yet'}
-                                </span>
-                            </a>
-                        )}
-                        <button
-                            type="button"
-                            onClick={onShare}
-                            aria-label="Copy link to this console"
-                            className="relative px-4 py-3 border border-line-strong text-fg-secondary hover:border-fg hover:text-fg transition-colors"
-                        >
-                            <Share2 className="w-4 h-4" />
-                            {shareCopied && (
-                                <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-fg text-surface-page px-2 py-1 font-mono text-ds-caption whitespace-nowrap">
-                                    COPIED
-                                </span>
-                            )}
-                        </button>
-                    </div>
-
-                    {buy && <AffiliateDisclosure className="mt-3" />}
-                    {discontinued && successor && (
-                        <Link
-                            href={`/consoles/${successor.slug}`}
-                            className="group mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3
-                                       hover:border-fg-muted hover:bg-surface-raised transition-colors"
-                        >
-                            <span className="min-w-0">
-                                <span className="block font-mono text-ds-caption text-fg-muted mb-1">
-                                    Current model
-                                </span>
-                                <span className="block font-mono text-ds-label text-fg truncate group-hover:text-fg transition-colors">
-                                    {successor.name}
-                                </span>
-                            </span>
-                            <span className="font-mono text-ds-caption text-fg shrink-0">
-                                View &rarr;
-                            </span>
-                        </Link>
-                    )}
                 </div>
-            </div>
 
-            {/* Below the grid, not inside the image cell.
-             *
-             * In the cell it was 7 columns wide with the identity column beside it already
-             * finished, so the right five columns sat blank next to the prose. Full width
-             * still reads as "under the photo", because the photo is the top-left of the
-             * grid it follows. */}
-            {belowImage}
+                {/* Actions. Comparing is what the site is for, so it leads. */}
+                <div className="mt-6 mx-auto max-w-[640px] flex flex-wrap items-stretch justify-center gap-2">
+                    <Link
+                        href={compareUrl}
+                        className="flex-1 min-w-[180px] flex items-center justify-center gap-2 px-4 py-3 bg-fg hover:bg-fg-secondary text-surface-page font-mono text-ds-label transition-colors"
+                    >
+                        Compare in VS Mode
+                    </Link>
+                    {discontinued && (
+                        <div className="flex-1 min-w-[180px] flex flex-col items-center justify-center px-4 py-2.5 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">
+                            <span>Discontinued</span>
+                            <span className="text-ds-caption opacity-70 mt-0.5">no longer sold new</span>
+                        </div>
+                    )}
+                    {buy && (
+                        <a
+                            href={buy.url}
+                            target="_blank"
+                            rel="noopener noreferrer sponsored"
+                            className={`flex-1 min-w-[180px] flex items-center justify-center gap-2 px-4 py-3 font-mono text-ds-label transition-colors ${
+                                buy.confidence === 'direct'
+                                    ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
+                                    : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
+                            }`}
+                        >
+                            {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
+                            {price ? <span className="opacity-70">· ${price}</span> : null}
+                        </a>
+                    )}
+                    <button
+                        type="button"
+                        onClick={onShare}
+                        aria-label="Copy link to this console"
+                        className="relative px-4 py-3 border border-line-strong text-fg-secondary hover:border-fg hover:text-fg transition-colors"
+                    >
+                        <Share2 className="w-4 h-4" />
+                        {shareCopied && (
+                            <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-fg text-surface-page px-2 py-1 font-mono text-ds-caption whitespace-nowrap">
+                                Copied
+                            </span>
+                        )}
+                    </button>
+                </div>
+
+                {buy && <AffiliateDisclosure className="mt-3" />}
+                {discontinued && successor && (
+                    <Link
+                        href={`/consoles/${successor.slug}`}
+                        className="group mt-3 mx-auto max-w-[640px] flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors"
+                    >
+                        <span className="min-w-0">
+                            <span className="block font-mono text-ds-caption text-fg-muted mb-1">Current model</span>
+                            <span className="block font-mono text-ds-label text-fg truncate">{successor.name}</span>
+                        </span>
+                        <span className="font-mono text-ds-caption text-fg shrink-0">View &rarr;</span>
+                    </Link>
+                )}
+            </div>
         </div>
     );
 };
