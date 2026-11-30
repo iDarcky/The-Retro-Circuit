@@ -76,22 +76,20 @@ export function ArticleListItem({ article, image }: { article: Article; image?: 
     );
 }
 
-/** Slim pinned row for the top of /news: a pin label, the title and one line. */
+/** Pinned box for the /news sidebar, above Rankings: a pin label, the title and one line. */
 export function PinnedArticle({ article }: { article: Article }) {
     return (
         <Link
             href={`/news/${article.slug}`}
-            className="group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 px-5 py-4 border border-line bg-surface-card hover:bg-surface-raised transition-colors"
+            className="group flex flex-col gap-2 px-4 py-4 border border-line bg-surface-card hover:bg-surface-raised transition-colors"
         >
-            <span className="flex items-center gap-1.5 font-mono text-xs text-page shrink-0">
+            <span className="flex items-center gap-1.5 font-mono text-xs text-page">
                 <Pin size={14} aria-hidden="true" />
                 Pinned
             </span>
-            <span className="min-w-0 flex-1">
-                <span className="block font-sans font-semibold text-[17px] leading-snug text-fg group-hover:text-page transition-colors">{article.title}</span>
-                <span className="block text-fg-secondary text-[15px] leading-relaxed">{article.description}</span>
-            </span>
-            <span className="hidden sm:block font-mono text-xs text-fg-muted shrink-0">{article.readMinutes} min read</span>
+            <span className="font-sans font-semibold text-[17px] leading-snug text-fg group-hover:text-page transition-colors">{article.title}</span>
+            <span className="text-fg-secondary text-[15px] leading-relaxed">{article.description}</span>
+            <span className="font-mono text-xs text-fg-muted">{article.readMinutes} min read</span>
         </Link>
     );
 }

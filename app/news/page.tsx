@@ -34,7 +34,7 @@ const sectionTitle = 'font-pixel text-ds-title text-fg m-0 mb-6';
 export default async function NewsPage() {
     const articles = getArticles();
     // Newest first. The article marked `featured` gets the big card; everything else follows.
-    // Pinned articles (like how the Circuit Score works) sit above Latest and stay there.
+    // Pinned articles (like how the Circuit Score works) sit in the sidebar, above Rankings.
     const pinned = articles.filter((a) => a.pinned);
     const feed = articles.filter((a) => !a.pinned);
     const featured = feed.find((a) => a.featured) ?? feed[0];
@@ -69,15 +69,10 @@ export default async function NewsPage() {
 
             <PageHeader lead="News &" accent="Guides" sub="Quick signals, buying guides and rankings for retro handhelds." />
 
-            {/* Desktop: guides left, Signals + Rankings in a sticky sidebar on the right.
-                Phone: Signals first as a swipe row, then guides, then Rankings. */}
+            {/* Desktop: guides left, Signals + Pinned + Rankings in a sticky sidebar on the right.
+                Phone: Signals first as a swipe row, then guides, then Pinned and Rankings. */}
             <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
                 <div className="min-w-0 flex flex-col gap-12 order-2 lg:order-none">
-                    {pinned.length > 0 && (
-                        <div className="flex flex-col gap-3 -mb-6">
-                            {pinned.map((a) => <PinnedArticle key={a.slug} article={a} />)}
-                        </div>
-                    )}
                     {featured ? (
                         <section id="latest" className="scroll-mt-20">
                             <h2 className={sectionTitle}>Latest</h2>
@@ -99,6 +94,11 @@ export default async function NewsPage() {
                     <div className="order-1 lg:order-none min-w-0">
                         <SignalsFeed signals={signals} />
                     </div>
+                    {pinned.length > 0 && (
+                        <div className="order-3 lg:order-none flex flex-col gap-4">
+                            {pinned.map((a) => <PinnedArticle key={a.slug} article={a} />)}
+                        </div>
+                    )}
                     <section id="rankings" aria-labelledby="rankings-title" className="order-3 lg:order-none border border-line bg-surface-card scroll-mt-20">
                         <h2 id="rankings-title" className="m-0 px-4 py-3 border-b border-line font-pixel text-[12px] leading-relaxed text-page">
                             Rankings
