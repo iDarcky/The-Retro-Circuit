@@ -2,138 +2,77 @@ import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
-interface LegalMarkdownRendererProps {
-  content: string;
-  themeColor: 'sky' | 'rose';
+/** Anchor id for a numbered legal heading, e.g. "4. Acceptable use" → "acceptable-use". */
+export function legalSlug(text: string) {
+    return text.replace(/^\d+\.\s*/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-export default function LegalMarkdownRenderer({ content, themeColor }: LegalMarkdownRendererProps) {
-  const colorStyles = {
-    sky: {
-      bracketText: 'text-sky-500',
-      bracketBorder: 'border-sky-500/30',
-      bracketBg: 'bg-sky-500/5',
-      headingText: 'text-sky-400',
-    },
-    rose: {
-      bracketText: 'text-rose-500',
-      bracketBorder: 'border-rose-500/30',
-      bracketBg: 'bg-rose-500/5',
-      headingText: 'text-rose-400',
-    }
-  };
+function textOf(children: React.ReactNode): string {
+    let text = '';
+    React.Children.forEach(children, (child) => {
+        if (typeof child === 'string' || typeof child === 'number') text += child;
+        else if (React.isValidElement<{ children?: React.ReactNode }>(child)) text += textOf(child.props.children);
+    });
+    return text;
+}
 
-  const theme = colorStyles[themeColor];
-
-  return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        // Global paragraph styling
-        p: ({ node, ...props }) => {
-          // Check if paragraph contains an img element
-          // If it does, render normally to avoid p > block errors
-          const childrenArray = React.Children.toArray(props.children);
-          const hasImage = childrenArray.some(
-            (child: any) => child?.type === 'img'
-          );
-
-          if (hasImage) {
-             return <p className="mb-6" {...props} />;
-          }
-
-          return (
-            <p className="text-lg text-zinc-300 font-light leading-relaxed mb-6" {...props} />
-          );
-        },
-        // Heading 1 (Page Title)
-        h1: ({ node, ...props }) => (
-          <h1 className="text-4xl md:text-5xl font-pixel text-white leading-none tracking-tighter mb-8" {...props} />
-        ),
-        // Heading 2 (Intercepted for Swiss Industrial bracket style)
-        h2: ({ node, children, ...props }) => {
-          // Extract the text content
-          let text = '';
-          React.Children.forEach(children, (child) => {
-            if (typeof child === 'string') text += child;
-          });
-
-          // Match patterns like "1. Title" or "1.Title"
-          const match = text.match(/^(\d+)\.\s*(.*)/);
-
-          if (match) {
-            const num = match[1].padStart(2, '0'); // Pad with zero: '1' -> '01'
-            const title = match[2];
-
-            return (
-              <div className="flex items-center gap-4 mb-4 mt-8" {...props}>
-                <span className={`font-mono text-xs ${theme.bracketText} border ${theme.bracketBorder} px-2 py-0.5 ${theme.bracketBg}`}>
-                  [ {num} ]
-                </span>
-                <h2 className={`font-mono text-sm tracking-widest ${theme.headingText} uppercase`}>
-                  {title}
-                </h2>
-              </div>
-            );
-          }
-
-          // Fallback if it doesn't match the numbered pattern
-          return <h2 className={`font-mono text-sm tracking-widest ${theme.headingText} uppercase mb-4 mt-8`} {...props}>{children}</h2>;
-        },
-        // Heading 3
-        h3: ({ node, ...props }) => (
-          <h3 className="text-xl font-medium text-white mt-6 mb-3" {...props} />
-        ),
-        // Lists
-        ul: ({ node, ...props }) => (
-          <ul className="list-disc pl-6 space-y-2 text-lg text-zinc-300 font-light leading-relaxed mb-6" {...props} />
-        ),
-        ol: ({ node, ...props }) => (
-          <ol className="list-decimal pl-6 space-y-2 text-lg text-zinc-300 font-light leading-relaxed mb-6" {...props} />
-        ),
-        li: ({ node, ...props }) => (
-          <li className="pl-2" {...props} />
-        ),
-        // Links
-        a: ({ node, ...props }) => (
-          <a className="text-white hover:text-zinc-300 underline decoration-white/30 underline-offset-4 transition-colors break-words" target={props.href?.startsWith('http') ? "_blank" : undefined} rel={props.href?.startsWith('http') ? "noopener noreferrer" : undefined} {...props} />
-        ),
-        // Bold text
-        strong: ({ node, ...props }) => (
-          <strong className="font-medium text-white" {...props} />
-        ),
-        // Emphasized text
-        em: ({ node, ...props }) => (
-          <em className="text-zinc-400 italic" {...props} />
-        ),
-        // Tables
-        table: ({ node, ...props }) => (
-          <div className="overflow-x-auto mb-6">
-            <table className="w-full border-collapse text-left text-lg text-zinc-300 font-light border border-zinc-800" {...props} />
-          </div>
-        ),
-        thead: ({ node, ...props }) => (
-          <thead className="bg-zinc-900/30 border-b border-zinc-700 text-white font-medium" {...props} />
-        ),
-        tbody: ({ node, ...props }) => (
-          <tbody className="divide-y divide-zinc-800" {...props} />
-        ),
-        tr: ({ node, ...props }) => (
-          <tr className="hover:bg-zinc-900/50 transition-colors" {...props} />
-        ),
-        th: ({ node, ...props }) => (
-          <th className="py-3 px-4 font-mono text-xs tracking-wide text-zinc-400 uppercase" {...props} />
-        ),
-        td: ({ node, ...props }) => (
-          <td className="py-3 px-4" {...props} />
-        ),
-        // Horizontal Rule
-        hr: ({ node, ...props }) => (
-          <hr className="border-white/10 my-8" {...props} />
-        )
-      }}
-    >
-      {content}
-    </ReactMarkdown>
-  );
+/** Long-form legal text on the design system: Geist reading text, numbered headings with
+ *  the number in the page colour, 1px token borders, no shadows. The markdown's own h1 and
+ *  "Last updated" line are lifted into the page header by the page, not rendered here. */
+export default function LegalMarkdownRenderer({ content }: { content: string }) {
+    return (
+        <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+                h1: () => null,
+                h2: ({ children }) => {
+                    const text = textOf(children);
+                    const m = text.match(/^(\d+)\.\s*(.*)$/);
+                    return (
+                        <h2 id={legalSlug(text)} className="scroll-mt-24 mt-12 first:mt-0 mb-4 flex items-baseline gap-3 text-ds-heading text-fg">
+                            {m ? (
+                                <>
+                                    <span className="font-mono text-ds-label text-page tabular-nums">{m[1]}.</span>
+                                    <span>{m[2]}</span>
+                                </>
+                            ) : children}
+                        </h2>
+                    );
+                },
+                h3: ({ children }) => <h3 className="mt-6 mb-3 text-ds-body font-semibold text-fg">{children}</h3>,
+                p: ({ children }) => <p className="mb-5 text-ds-body text-fg-secondary">{children}</p>,
+                ul: ({ children }) => <ul className="mb-5 list-disc pl-6 space-y-2 text-ds-body text-fg-secondary marker:text-fg-muted">{children}</ul>,
+                ol: ({ children }) => <ol className="mb-5 list-decimal pl-6 space-y-2 text-ds-body text-fg-secondary marker:text-fg-muted">{children}</ol>,
+                li: ({ children }) => <li className="pl-1">{children}</li>,
+                a: ({ href, children }) => {
+                    const external = href?.startsWith('http');
+                    return (
+                        <a
+                            href={href}
+                            target={external ? '_blank' : undefined}
+                            rel={external ? 'noopener noreferrer' : undefined}
+                            className="text-fg underline decoration-fg-muted underline-offset-4 hover:decoration-fg break-words"
+                        >
+                            {children}
+                        </a>
+                    );
+                },
+                strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
+                em: ({ children }) => <em className="italic text-fg-secondary">{children}</em>,
+                table: ({ children }) => (
+                    <div className="mb-6 overflow-x-auto border border-line">
+                        <table className="w-full border-collapse text-left text-ds-body text-fg-secondary">{children}</table>
+                    </div>
+                ),
+                thead: ({ children }) => <thead className="bg-surface-raised border-b border-line">{children}</thead>,
+                tbody: ({ children }) => <tbody className="divide-y divide-line">{children}</tbody>,
+                th: ({ children }) => <th className="py-3 px-4 font-mono text-ds-label font-medium text-fg">{children}</th>,
+                td: ({ children }) => <td className="py-3 px-4 align-top">{children}</td>,
+                // Sections are already separated by their headings; the markdown's --- rules would double up.
+                hr: () => null,
+            }}
+        >
+            {content}
+        </ReactMarkdown>
+    );
 }
