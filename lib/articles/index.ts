@@ -72,6 +72,8 @@ export interface Article {
     cover?: string;
     draft: boolean;
     featured: boolean;
+    /** Pinned articles sit in their own strip at the top of /news, above Latest. */
+    pinned: boolean;
     blocks: ArticleBlock[];
     /** Console slugs in the order they appear. */
     consoles: string[];
@@ -215,6 +217,7 @@ function toArticle(slug: string, raw: string): Article {
         cover: meta.cover || consoles[0],
         draft: meta.draft === 'true',
         featured: meta.featured === 'true',
+        pinned: meta.pinned === 'true',
         blocks,
         consoles,
         faq,

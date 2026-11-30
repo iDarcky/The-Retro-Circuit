@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import Link from 'next/link';
-import { Share2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Share2, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
 import { pickBuyTarget, getBuyUrl, vendorName } from '../../lib/affiliate';
@@ -316,6 +317,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             <div className="px-4 py-4 border-b border-line">
                                 <div className="flex items-baseline justify-between gap-2">
                                     <span className="font-mono text-ds-caption text-fg-muted">Circuit Score</span>
+                                    <Link
+                                        href={`/news/${CIRCUIT_SCORE_ARTICLE}`}
+                                        aria-label="How the Circuit Score works"
+                                        title="How the Circuit Score works"
+                                        className="-m-1.5 p-1.5 text-fg-muted hover:text-fg transition-colors"
+                                    >
+                                        <Info size={16} aria-hidden="true" />
+                                    </Link>
                                 </div>
                                 {score ? (
                                     <>
