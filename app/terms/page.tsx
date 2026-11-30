@@ -8,5 +8,5 @@ export const metadata = {
 };
 
 export default function TermsPage() {
-  return <LegalPage file="terms.md" lead="Terms of" accent="service" />;
+  return <LegalPage file="terms.md" lead="Terms of" accent="service" page="terms" />;
 }

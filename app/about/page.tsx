@@ -31,7 +31,7 @@ export default async function AboutPage() {
     ];
 
     return (
-        <main data-page="home" className="bg-surface-page min-h-screen text-fg font-sans pb-24">
+        <main data-page="about" className="bg-surface-page min-h-screen text-fg font-sans pb-24">
             <div className="max-w-[1064px] mx-auto px-4 md:px-8">
                 <PageHeader
                     lead="About the"

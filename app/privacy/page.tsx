@@ -8,5 +8,5 @@ export const metadata = {
 };
 
 export default function PrivacyPage() {
-  return <LegalPage file="privacy.md" lead="Privacy" accent="policy" />;
+  return <LegalPage file="privacy.md" lead="Privacy" accent="policy" page="privacy" />;
 }

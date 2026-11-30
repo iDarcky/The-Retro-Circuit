@@ -175,6 +175,11 @@ body {
 [data-page="fabricators"] { --page: #34d399; --page-2: #a7f3d0; }
 [data-page="vs"]          { --page: #3b82f6; --page-2: #ef4444; }
 [data-page="news"]        { --page: #fb923c; --page-2: #fed7aa; }
+/* Small pages keep the colours they had on the live site. */
+[data-page="about"]       { --page: #fb923c; --page-2: #fbbf24; }
+[data-page="terms"]       { --page: #f43f5e; --page-2: #fda4af; }
+[data-page="privacy"]     { --page: #38bdf8; --page-2: #bae6fd; }
+[data-page="credits"]     { --page: #8b5cf6; --page-2: #c084fc; }
 
 /* visibility (not opacity) so the cursor can sit inside the gradient-clipped title text. */
 /* The title cursor breathes, as on the live site: a slow fade to half and back.

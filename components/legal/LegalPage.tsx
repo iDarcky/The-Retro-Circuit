@@ -5,7 +5,7 @@ import LegalMarkdownRenderer, { legalSlug } from './LegalMarkdownRenderer';
 
 /** Terms and Privacy share this frame: page header, a contents list (sticky on desktop,
  *  folded on phones), then the markdown from content/legal. */
-export default function LegalPage({ file, lead, accent }: { file: string; lead: string; accent: string }) {
+export default function LegalPage({ file, lead, accent, page }: { file: string; lead: string; accent: string; page: "terms" | "privacy" }) {
     let md = '';
     try {
         md = fs.readFileSync(path.join(process.cwd(), 'content', 'legal', file), 'utf8');
@@ -39,7 +39,7 @@ export default function LegalPage({ file, lead, accent }: { file: string; lead: 
     );
 
     return (
-        <main data-page="home" className="bg-surface-page min-h-screen text-fg font-sans pb-24">
+        <main data-page={page} className="bg-surface-page min-h-screen text-fg font-sans pb-24">
             <div className="max-w-[1064px] mx-auto px-4 md:px-8">
                 <PageHeader
                     lead={lead}
