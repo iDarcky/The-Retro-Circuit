@@ -111,10 +111,10 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                 </header>
 
                 <div className={fight ? 'vs-fight' : ''}>
-                    <div className="vs-row relative grid grid-cols-1 auto-rows-fr md:grid-cols-2 items-stretch">
+                    <div className="vs-row group relative grid grid-cols-1 auto-rows-fr md:grid-cols-2 items-stretch">
                         <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} />
                         <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} />
-                        <span aria-hidden="true" className="pointer-events-none absolute z-30 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                        <span aria-hidden="true" className="pointer-events-none absolute z-30 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity group-focus-within:opacity-0">
                             <span className="vs-badge block bg-white text-black font-pixel text-ds-label md:text-ds-title px-2.5 py-2 md:px-3 md:py-2.5">VS</span>
                             {sparks && SPARKS.map((p, i) => (
                                 <span key={i} className="vs-spark absolute left-1/2 top-1/2 h-2 w-2" style={{ background: p.c, ['--dx' as string]: p.dx, ['--dy' as string]: p.dy } as React.CSSProperties} />

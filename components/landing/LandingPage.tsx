@@ -3,8 +3,7 @@ import { loadHomeData } from './home-data';
 import JustAdded from './JustAdded';
 import Bit from '../brand/Bit';
 import HeroBackground from './HeroBackground';
-import SectionTiles from './SectionTiles';
-import FinderBlock from './FinderBlock';
+import HomeBento from './HomeBento';
 import Newsletter from './Newsletter';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500';
@@ -78,9 +77,7 @@ export default async function LandingPage() {
                 {data.newest.length > 0 && <div className="relative bg-surface-page"><JustAdded devices={data.newest} /></div>}
             </header>
 
-            <SectionTiles />
-
-            <FinderBlock />
+            <HomeBento data={data} />
 
             <Newsletter />
 
