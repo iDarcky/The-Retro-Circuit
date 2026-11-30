@@ -1,5 +1,6 @@
 'use client';
 
+import SuggestFix from '../ds/SuggestFix';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -233,6 +234,14 @@ export default function BrandPage({ profile, about, tagline, devices, stats, sim
                         </div>
                     )}
                 </section>
+
+                <SuggestFix
+                    className="mt-12"
+                    targetType="brand"
+                    targetId={profile.id}
+                    targetSlug={profile.slug}
+                    targetName={profile.name}
+                />
 
                 {/* 7. Similar brands */}
                 {similar.length > 0 && (

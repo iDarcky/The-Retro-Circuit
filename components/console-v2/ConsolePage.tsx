@@ -1,5 +1,6 @@
 'use client';
 
+import SuggestFix from '../ds/SuggestFix';
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import Link from 'next/link';
 import { Share2, ChevronLeft, ChevronRight, Info } from 'lucide-react';
@@ -453,6 +454,16 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                 </div>
 
+
+                {/* 7. Suggest a fix */}
+                <SuggestFix
+                    className="mt-12"
+                    targetType="console"
+                    targetId={c.id}
+                    targetSlug={c.slug}
+                    targetName={brand ? `${brand} ${c.name}` : c.name}
+                    variantName={variants.length > 1 ? variantLabel(variant?.variant_name) : null}
+                />
 
                 {/* 8. Similar handhelds */}
                 {similar.length > 0 && (
