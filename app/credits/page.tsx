@@ -20,8 +20,8 @@ const SOURCES = [
         what: 'The community spreadsheet that much of our early catalogue started from.',
         href: 'https://docs.google.com/spreadsheets/d/1irg60f9qsZOkhp0cwOU7Cy4rJQeyusEUzTNQzhoTYTU/edit',
     },
-    { name: 'Retro Catalog', by: 'retrocatalog.com', what: 'A retro handheld site worth bookmarking.', href: 'https://retrocatalog.com/' },
-    { name: 'Retro Handhelds', by: 'retrohandhelds.gg', what: 'A retro handheld site worth bookmarking.', href: 'https://retrohandhelds.gg/' },
+    { name: 'Retro Catalog', by: 'retrocatalog.com', what: 'A big catalogue of retro handhelds and their specs.', href: 'https://retrocatalog.com/' },
+    { name: 'Retro Handhelds', by: 'retrohandhelds.gg', what: 'A community hub for retro handheld players.', href: 'https://retrohandhelds.gg/' },
 ];
 
 const CHANNELS = [
