@@ -5,7 +5,7 @@ import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
 import { getArticles } from '../../lib/articles';
 import { fetchArticleConsoles } from '../../lib/articles/consoles';
 import PageHeader from '../../components/articles/PageHeader';
-import { ArticleListItem, FeaturedArticle } from '../../components/articles/ArticleCard';
+import { ArticleListItem, FeaturedArticle, PinnedArticle } from '../../components/articles/ArticleCard';
 import SignalsFeed from '../../components/articles/SignalsFeed';
 import { fetchActiveSignals } from '../actions/signals';
 
@@ -34,8 +34,11 @@ const sectionTitle = 'font-pixel text-ds-title text-fg m-0 mb-6';
 export default async function NewsPage() {
     const articles = getArticles();
     // Newest first. The article marked `featured` gets the big card; everything else follows.
-    const featured = articles.find((a) => a.featured) ?? articles[0];
-    const rest = articles.filter((a) => a !== featured);
+    // Pinned articles (like how the Circuit Score works) sit above Latest and stay there.
+    const pinned = articles.filter((a) => a.pinned);
+    const feed = articles.filter((a) => !a.pinned);
+    const featured = feed.find((a) => a.featured) ?? feed[0];
+    const rest = feed.filter((a) => a !== featured);
 
     const [covers, allSignals] = await Promise.all([
         fetchArticleConsoles(articles.map((a) => a.cover || '')),
@@ -70,6 +73,11 @@ export default async function NewsPage() {
                 Phone: Signals first as a swipe row, then guides, then Rankings. */}
             <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
                 <div className="min-w-0 flex flex-col gap-12 order-2 lg:order-none">
+                    {pinned.length > 0 && (
+                        <div className="flex flex-col gap-3 -mb-6">
+                            {pinned.map((a) => <PinnedArticle key={a.slug} article={a} />)}
+                        </div>
+                    )}
                     {featured ? (
                         <section id="latest" className="scroll-mt-20">
                             <h2 className={sectionTitle}>Latest</h2>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Article } from '../../lib/articles';
 import { CATEGORY_LABELS } from '../../lib/articles';
+import { Pin } from 'lucide-react';
 import ArticleArt from './ArticleArt';
 import { formatArticleDate } from './date';
 
@@ -71,6 +72,26 @@ export function ArticleListItem({ article, image }: { article: Article; image?: 
                     {article.readMinutes} min read · {formatArticleDate(article.updated || article.date)}
                 </span>
             </div>
+        </Link>
+    );
+}
+
+/** Slim pinned row for the top of /news: a pin label, the title and one line. */
+export function PinnedArticle({ article }: { article: Article }) {
+    return (
+        <Link
+            href={`/news/${article.slug}`}
+            className="group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 px-5 py-4 border border-line bg-surface-card hover:bg-surface-raised transition-colors"
+        >
+            <span className="flex items-center gap-1.5 font-mono text-xs text-page shrink-0">
+                <Pin size={14} aria-hidden="true" />
+                Pinned
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block font-sans font-semibold text-[17px] leading-snug text-fg group-hover:text-page transition-colors">{article.title}</span>
+                <span className="block text-fg-secondary text-[15px] leading-relaxed">{article.description}</span>
+            </span>
+            <span className="hidden sm:block font-mono text-xs text-fg-muted shrink-0">{article.readMinutes} min read</span>
         </Link>
     );
 }
