@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import Link from 'next/link';
-import { Share2, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
@@ -11,6 +11,8 @@ import { circuitScore, percentileOf, bandOf, BAND_LABELS, MIN_POPULATION_FOR_RAN
 import { variantLabel } from '../../lib/variants/label';
 import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
 import { Dropdown, ClampText } from '../ds';
+import ShareImageButton from '../share/ShareImageButton';
+import { renderConsoleCard } from '../../lib/share/console-card';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import PlayabilityTiers from '../console/swiss/PlayabilityTiers';
 import TechnicalReference from '../console/swiss/TechnicalReference';
@@ -113,7 +115,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const defaultId = (variants.find((v) => v.is_default) ?? variants[0])?.id ?? '';
     const [variantId, setVariantId] = useState(defaultId);
     const [tab, setTab] = useState<'playability' | 'specs'>('playability');
-    const [copied, setCopied] = useState(false);
 
     // ?variant=<slug> picks a configuration; #specs opens that tab. Read after load so the
     // page stays static.
@@ -138,12 +139,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const chooseTab = (t: 'playability' | 'specs') => {
         setTab(t);
         history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${t}`);
-    };
-    const share = () => {
-        navigator.clipboard?.writeText(window.location.href).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1600);
-        }).catch(() => {});
     };
 
     /* Facts */
@@ -274,9 +269,26 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </li>
                         </ol>
                     </nav>
-                    <button type="button" onClick={share} className="shrink-0 inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors">
-                        <Share2 className="w-3.5 h-3.5" aria-hidden="true" />{copied ? 'Link copied' : 'Share'}
-                    </button>
+                    {/* Share: a picture of this console (current configuration) plus the link. */}
+                    <ShareImageButton
+                        className="shrink-0 inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
+                        drawKey={variantId}
+                        draw={() => renderConsoleCard({
+                            name: c.name,
+                            brand,
+                            meta,
+                            config: variants.length > 1 && variantId !== defaultId ? variantLabel(variant?.variant_name) : null,
+                            price,
+                            score,
+                            image: shots[0]?.url || variant?.image_url || c.image_url,
+                            specs: keySpecs,
+                            path: `/consoles/${c.slug}`,
+                        })}
+                        filename={`${c.slug}.png`}
+                        title="Share this handheld"
+                        shareText={`${[brand, c.name].filter(Boolean).join(' ')} on The Retro Circuit:`}
+                        alt={`${c.name}: photo, price, Circuit Score and key specs`}
+                    />
                 </div>
 
                 {/* 2-5. The top. Phones: name, photo, buy box, one column. Desktop: photo on the

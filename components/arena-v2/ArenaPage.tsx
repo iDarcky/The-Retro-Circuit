@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FC, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRight, ArrowRight, Check, RotateCcw, Share2 } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { emulationRows, keySpecs, priceOf, reasons, RATING_LABEL, specGroups, type SpecRow } from '../../lib/arena/compare-view';
 import { pairKey } from '../../lib/arena/indexable';
 import { buildArenaToken } from '../../lib/arena/resolve';
@@ -14,6 +14,8 @@ import { Dropdown } from '../ds';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
 import { SIDE } from './side';
+import ShareImageButton from '../share/ShareImageButton';
+import { renderVsCard, type VsCardSide } from '../../lib/share/vs-card';
 import VsCurtain from './VsCurtain';
 
 /* The comparison page, rebuilt on the design system (2026-11-29) in the console page's
@@ -110,7 +112,6 @@ export default function ArenaPage({ a, b, consoles, related }: {
     const [tab, setTab] = useState<Tab>('key');
     const [diffOnly, setDiffOnly] = useState(false);
     const [picking, setPicking] = useState<Key | null>(null);
-    const [copied, setCopied] = useState(false);
     const va = useMemo(() => a.variants[ia] ?? {}, [a.variants, ia]);
     const vb = useMemo(() => b.variants[ib] ?? {}, [b.variants, ib]);
 
@@ -135,11 +136,17 @@ export default function ArenaPage({ a, b, consoles, related }: {
         const ta = tok(a, key === 'a' ? j : ia), tb = tok(b, key === 'b' ? j : ib);
         history.replaceState(null, '', `/arena/${pairKey(ta, tb)}${window.location.hash}`);
     };
-    const share = () => {
-        navigator.clipboard?.writeText(window.location.href).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1600);
-        }).catch(() => {});
+    /* The share image: both players as they stand (chosen configurations) and the key specs. */
+    const cardSide = (s: ArenaSide, v: Record<string, any>, i: number): VsCardSide => {
+        const prof = v.emulation_profile ?? v.emulation_profiles;
+        return {
+            brand: s.brand,
+            name: s.name,
+            config: s.variants.length > 1 && i !== 0 ? variantLabel(v.variant_name) : null,
+            price: priceOf(v),
+            score: circuitScore(Array.isArray(prof) ? prof[0] : prof, s.setupEase, s.community)?.score ?? null,
+            image: v.image_url || s.image,
+        };
     };
 
     const { ref: barRef, past } = useScrollRoot(520);
@@ -185,9 +192,20 @@ export default function ArenaPage({ a, b, consoles, related }: {
                         </ol>
                     </nav>
                     <div className="shrink-0 flex items-center gap-4">
-                        <button type="button" onClick={share} className="inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors">
-                            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />{copied ? 'Link copied' : 'Share'}
-                        </button>
+                        <ShareImageButton
+                            className="inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
+                            drawKey={`${ia}-${ib}`}
+                            draw={() => renderVsCard({
+                                a: cardSide(a, va, ia),
+                                b: cardSide(b, vb, ib),
+                                rows: keys,
+                                path: window.location.pathname,
+                            })}
+                            filename={`${a.slug}-vs-${b.slug}.png`}
+                            title="Share this fight"
+                            shareText={`${a.name} vs ${b.name} on The Retro Circuit:`}
+                            alt={`${a.name} vs ${b.name}: photos, prices, Circuit Scores and key specs`}
+                        />
                         {/* After the fight: back to an empty VS hub to start another comparison. */}
                         <Link href="/arena" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-caption transition-colors">
                             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />New fight

@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The link preview cards read their fonts from disk; VS pairs outside the prebuilt set
+  // draw theirs on demand, so the files must travel with those functions.
+  outputFileTracingIncludes: {
+    '/arena/**': ['./assets/og-fonts/**'],
+    '/consoles/**': ['./assets/og-fonts/**'],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [
