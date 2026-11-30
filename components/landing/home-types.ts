@@ -46,6 +46,8 @@ export interface HomeGuide {
 
 export interface HomeData {
     count: number;
+    /** Brands with at least one published handheld. */
+    brands: number;
     minPrice: number | null;
     newest: HomeDevice[];
     all: HomeDevice[];
