@@ -65,8 +65,6 @@ export async function generateMetadata(props: Props) {
 
     finalImage = finalImage || '/og-v2.png';
 
-    const ogImageUrl = '/og-v2.png';
-
     const specsParts: string[] = [];
     if (defaultVar) {
       if (defaultVar.screen_size_inch) specsParts.push(`${defaultVar.screen_size_inch}"`);
@@ -125,13 +123,12 @@ export async function generateMetadata(props: Props) {
       openGraph: {
         title,
         description,
-        images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }]
+        // The image is the file-based card in ./opengraph-image.tsx.
       },
       twitter: {
         card: 'summary_large_image',
         title,
         description,
-        images: [ogImageUrl],
       },
       alternates: {
         canonical: `/consoles/${slug}`,

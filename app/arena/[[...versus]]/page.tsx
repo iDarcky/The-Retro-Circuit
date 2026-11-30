@@ -32,10 +32,17 @@ async function isIndexablePair(key: string): Promise<boolean> {
 export async function generateMetadata({ params }: { params: Promise<{ versus?: string[] }> }) {
     const { versus } = await params;
 
+    // Link preview cards are drawn by app/og/vs/[pair] (an opengraph-image file cannot
+    // live under this optional catch-all).
+    const ogImage = (key: string) => [{ url: `/og/vs/${key}`, width: 1200, height: 630, alt: 'Two handhelds compared head to head' }];
+    const hubTitle = 'Arena VS | Compare Any Two Handhelds | The Retro Circuit';
+    const hubDescription = 'Pick any two retro handhelds and compare them head-to-head. Specs, performance, price, and emulation targets.';
     const hub = {
-        title: 'Arena VS | Compare Any Two Handhelds | The Retro Circuit',
-        description: 'Pick any two retro handhelds and compare them head-to-head. Specs, performance, price, and emulation targets.',
+        title: hubTitle,
+        description: hubDescription,
         alternates: { canonical: '/arena' },
+        openGraph: { title: hubTitle, description: hubDescription, images: ogImage('hub') },
+        twitter: { card: 'summary_large_image' as const, title: hubTitle, description: hubDescription, images: [`/og/vs/hub`] },
     };
     if (!versus || versus.length === 0) return hub;
 
@@ -85,7 +92,8 @@ export async function generateMetadata({ params }: { params: Promise<{ versus?: 
         // outside the generated list (pairs.ts). The curated set is always indexable; the
         // rest of the generated pairs stay indexable but are left out of the sitemap.
         ...(await isIndexablePair(canonicalKey) ? {} : { robots: { index: false, follow: true } }),
-        openGraph: { title, description },
+        openGraph: { title, description, images: ogImage(canonicalKey) },
+        twitter: { card: 'summary_large_image' as const, title, description, images: [`/og/vs/${canonicalKey}`] },
     };
 }
 

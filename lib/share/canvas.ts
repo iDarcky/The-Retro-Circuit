@@ -165,7 +165,7 @@ export function rainbowBar(ctx: Ctx, x: number, y: number, w: number, h: number)
 }
 
 /** The site's mark, as in the header: four face buttons, the name, then "_" in the page colour. */
-export function brandMark(ctx: Ctx, x: number, y: number, pixelFamily: string, size = 22, accent = SHARE.violet) {
+export function brandMark(ctx: Ctx, x: number, y: number, pixelFamily: string, size = 22, accent: string = SHARE.violet) {
     const s = Math.round(size * 0.4), g = Math.max(2, Math.round(size / 11));
     const top = y - size + Math.round((size - (3 * s + 2 * g)) / 2);
     rect(ctx, x + s + g, top, s, s, '#8b5cf6');

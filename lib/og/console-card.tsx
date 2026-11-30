@@ -1,26 +1,17 @@
 import { ImageResponse } from 'next/og';
+import { C, Dots, OG_SIZE, RainbowBar, BrandMark, Tag, nameSize } from './frame';
+import type { OgFont } from './assets';
 
-/* The share card, as a pure function of already-fetched data.
+/* The link preview of a console page (1200 x 630), as a pure function of fetched data,
+ * so it can be rendered in a test without a database.
  *
- * Split out from the route so it can be rendered in a test without a database. The first
- * version of this shipped untested, rendered fine for a console with no score, and took
- * the production build down on the first one that had a score.
+ * Same family as the Finder share image: dark page, six-colour bar, the site mark, and
+ * the photo on a solid panel with the dot grid, here in the Vault's cyan.
  *
- * Two Satori rules it broke, both worth stating because they fail the whole build rather
- * than one card:
- *
- *   1. A <div> with more than one child needs an explicit display. In JSX,
- *      `Circuit Score{suffix}` and `${price}` are each TWO children, a text node and an
- *      expression. Everything here is precomputed into single strings so the next person
- *      editing a label does not have to know that.
- *   2. Satori cannot decode WebP, and the image uploader writes WebP. The caller filters
- *      the URL; this renders whatever it is given or nothing.
- */
+ * Satori rule: a <div> with more than one child needs an explicit display. Labels are
+ * precomputed into single strings so nobody editing one has to know that. */
 
-export const OG_SIZE = { width: 1200, height: 630 };
-
-/** Image formats Satori can decode. WebP and AVIF are not among them. */
-export const OG_RENDERABLE = /\.(png|jpe?g|gif|svg)(\?|$)/i;
+export { OG_SIZE };
 
 export interface ConsoleCardData {
     name: string;
@@ -29,102 +20,85 @@ export interface ConsoleCardData {
     priceLabel?: string | null;
     /** Pre-formatted, e.g. "87". */
     scoreValue?: string | null;
-    /** Pre-formatted, e.g. "Circuit Score · Tier 5". */
-    scoreLabel?: string;
-    /** Already checked against OG_RENDERABLE by the caller. */
+    /** reach / polish / feel, each 0-100, for the three-colour bar. */
+    scoreParts?: { reach: number; polish: number; feel: number } | null;
+    /** A PNG data URL from ogPhoto(), or null. */
     image?: string | null;
     facts?: string[];
 }
 
-const VIOLET = '#8b5cf6';
-const EMERALD = '#34d399';
-const GROUND = '#09090b';
-const PANEL = '#101014';
-const HAIR = 'rgba(255,255,255,0.10)';
-const DIM = '#8b8b96';
-
-export function renderConsoleCard(d: ConsoleCardData) {
+export function ConsoleCard({ d }: { d: ConsoleCardData }) {
     const name = d.name || 'Unknown device';
-    const facts = d.facts ?? [];
-    const label = {
-        display: 'flex', fontSize: 18, letterSpacing: 3, color: DIM,
-        textTransform: 'uppercase' as const, marginBottom: 6,
-    };
+    const facts = (d.facts ?? []).slice(0, 4);
+    const size = nameSize(name, 68, 56, 46);
+    const parts = d.scoreParts;
 
-    return new ImageResponse(
-        (
-            <div style={{
-                width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-                background: GROUND, color: '#fafafa', padding: 56,
-            }}>
-                <div style={{ display: 'flex', flex: 1, gap: 44 }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center' }}>
-                        {d.brand ? (
-                            <div style={{ display: 'flex', fontSize: 24, letterSpacing: 4, color: DIM, textTransform: 'uppercase', marginBottom: 14 }}>
-                                {d.brand}
-                            </div>
-                        ) : null}
-                        <div style={{
-                            display: 'flex',
-                            fontSize: name.length > 22 ? 62 : 82, fontWeight: 700, lineHeight: 1.02,
-                            textTransform: 'uppercase', letterSpacing: -2, marginBottom: 26,
-                        }}>
-                            {name}
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                            {facts.slice(0, 4).map(f => (
-                                <div key={f} style={{
-                                    display: 'flex', border: `1px solid ${HAIR}`, padding: '7px 13px',
-                                    fontSize: 20, color: DIM, textTransform: 'uppercase', letterSpacing: 1,
-                                }}>
-                                    {f}
-                                </div>
-                            ))}
-                        </div>
+    return (
+        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: C.page, color: C.fg, fontFamily: 'Geist' }}>
+            <RainbowBar height={10} />
+            <div style={{ display: 'flex', flex: 1, padding: '40px 56px 44px' }}>
+                {/* Words */}
+                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, paddingRight: 44 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <BrandMark accent={C.cyan} size={18} />
+                        <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 18, color: C.fgMuted }}>theretrocircuit.com</div>
                     </div>
 
-                    {d.image ? (
-                        <div style={{
-                            display: 'flex', width: 400, alignItems: 'center', justifyContent: 'center',
-                            background: PANEL, border: `1px solid ${HAIR}`,
-                            backgroundImage: 'radial-gradient(120% 90% at 50% 40%, rgba(139,92,246,0.16), transparent 62%)',
-                        }}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={d.image} alt="" width={330} height={330} style={{ objectFit: 'contain' }} />
-                        </div>
-                    ) : null}
+                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center' }}>
+                        {d.brand ? <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 26, color: C.cyan, marginBottom: 8 }}>{d.brand}</div> : null}
+                        <div style={{ display: 'flex', fontSize: size, fontWeight: 700, lineHeight: 1.04, letterSpacing: -1.5 }}>{name}</div>
+                        {facts.length ? (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 24 }}>
+                                {facts.map((f) => (
+                                    <div key={f} style={{ display: 'flex', border: `1px solid ${C.line}`, background: C.card, padding: '7px 12px', fontFamily: 'GeistMono', fontSize: 20, color: C.fgSecondary }}>{f}</div>
+                                ))}
+                            </div>
+                        ) : null}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 48, borderTop: `1px solid ${C.line}`, paddingTop: 22 }}>
+                        {d.priceLabel ? (
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 18, color: C.fgMuted, marginBottom: 8 }}>Price</div>
+                                <div style={{ display: 'flex', fontSize: 44, fontWeight: 600, lineHeight: 1 }}>{d.priceLabel}</div>
+                            </div>
+                        ) : null}
+                        {d.scoreValue ? (
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 18, color: C.fgMuted, marginBottom: 8 }}>Circuit Score</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                                    <div style={{ display: 'flex', fontSize: 44, fontWeight: 600, lineHeight: 1 }}>{d.scoreValue}</div>
+                                    {parts ? (
+                                        <div style={{ display: 'flex', width: 150, height: 10, border: '1px solid rgba(255,255,255,0.35)' }}>
+                                            <div style={{ display: 'flex', width: `${parts.reach}%`, background: '#8b5cf6' }} />
+                                            <div style={{ display: 'flex', width: `${parts.polish}%`, background: '#22d3ee' }} />
+                                            <div style={{ display: 'flex', width: `${parts.feel}%`, background: '#34d399' }} />
+                                        </div>
+                                    ) : null}
+                                </div>
+                            </div>
+                        ) : null}
+                    </div>
                 </div>
 
-                <div style={{
-                    display: 'flex', alignItems: 'flex-end', gap: 52,
-                    borderTop: '2px solid rgba(255,255,255,0.18)', paddingTop: 26, marginTop: 30,
-                }}>
-                    {d.priceLabel ? (
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={label}>From</div>
-                            <div style={{ display: 'flex', fontSize: 52, fontWeight: 700, color: EMERALD, lineHeight: 1 }}>
-                                {d.priceLabel}
-                            </div>
-                        </div>
-                    ) : null}
-                    {d.scoreValue ? (
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={label}>{d.scoreLabel ?? 'Circuit Score'}</div>
-                            <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                                <span style={{ fontSize: 52, fontWeight: 700, color: VIOLET, lineHeight: 1 }}>{d.scoreValue}</span>
-                                <span style={{ fontSize: 24, color: DIM, marginLeft: 6 }}>/100</span>
-                            </div>
-                        </div>
-                    ) : null}
-                    <div style={{
-                        display: 'flex', marginLeft: 'auto', fontSize: 20, letterSpacing: 4,
-                        color: DIM, textTransform: 'uppercase',
-                    }}>
-                        theretrocircuit.com
+                {/* Photo on the Vault panel */}
+                <div style={{ display: 'flex', flexDirection: 'column', position: 'relative', width: 470, background: C.cyanDeep, padding: 24 }}>
+                    <Dots width={470} height={536} />
+                    <div style={{ display: 'flex' }}><Tag text="Handheld specs" /></div>
+                    <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        {d.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={d.image} alt="" width={400} height={380} style={{ objectFit: 'contain' }} />
+                        ) : (
+                            <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 22, color: 'rgba(255,255,255,0.8)' }}>No photo yet</div>
+                        )}
                     </div>
                 </div>
             </div>
-        ),
-        OG_SIZE,
+        </div>
     );
+}
+
+export function renderConsoleCard(d: ConsoleCardData, fonts: OgFont[]) {
+    return new ImageResponse(<ConsoleCard d={d} />, { ...OG_SIZE, fonts });
 }
