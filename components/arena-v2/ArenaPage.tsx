@@ -256,7 +256,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                             </div>
                         );
                     })}
-                    <span aria-hidden="true" className="pointer-events-none absolute z-10 left-1/2 top-[5.5rem] sm:top-[7rem] md:top-[8.5rem] -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
+                    <span aria-hidden="true" className="pointer-events-none absolute z-20 left-1/2 top-[5.5rem] sm:top-[7rem] md:top-[8.5rem] -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 md:gap-6">
                     {sides.map(({ key, s, v, i }) => {
