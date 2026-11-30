@@ -12,13 +12,6 @@ export const metadata = {
     alternates: { canonical: '/about' },
 };
 
-const STACK: Array<[string, string]> = [
-    ['Framework', 'Next.js 16, App Router'],
-    ['Interface', 'React 19, Tailwind CSS'],
-    ['Data', 'Supabase (PostgreSQL)'],
-    ['Language', 'TypeScript, strict'],
-    ['Hosting', 'Vercel'],
-];
 
 export default async function AboutPage() {
     const [counts, brands] = await Promise.all([fetchConsoleAndVariantCounts(), fetchPublicManufacturers()]);
@@ -111,24 +104,13 @@ export default async function AboutPage() {
                             </div>
                         </section>
 
-                        <section aria-labelledby="credits">
-                            <SectionTitle id="credits">Credits</SectionTitle>
-                            <p className="text-ds-body text-fg-secondary">
-                                The Circuit was not built in a vacuum. The tools, open-source projects and people that made it possible are listed on the credits page.
-                            </p>
-                            <a href="/credits" className={`${buttonClass('outline')} mt-5`}>See the credits</a>
-                        </section>
-
-                        <section aria-labelledby="stack">
-                            <SectionTitle id="stack">Built with</SectionTitle>
-                            <dl className="border-t border-line">
-                                {STACK.map(([k, v]) => (
-                                    <div key={k} className="flex items-baseline justify-between gap-4 py-3 border-b border-line">
-                                        <dt className="font-mono text-ds-label text-fg-muted">{k}</dt>
-                                        <dd className="font-mono text-ds-label text-fg text-right">{v}</dd>
-                                    </div>
-                                ))}
-                            </dl>
+                        <section aria-labelledby="thanks">
+                            <SectionTitle id="thanks">Thanks</SectionTitle>
+                            <div className="flex flex-col gap-4 text-ds-body text-fg-secondary">
+                                <p>This space has people who have put real work into it. The goal was never to compete with that or copy it, but to add to it. To contribute something that did not exist in quite this way before.</p>
+                                <p>If something here helped you or sparked something in you, that is the point and we are happy.</p>
+                            </div>
+                            <a href="/credits" className={`${buttonClass('outline')} mt-5`}>See who we thank</a>
                         </section>
                     </aside>
                 </div>
