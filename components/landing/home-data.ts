@@ -55,6 +55,7 @@ export async function loadHomeData(): Promise<HomeData> {
 
     return {
         count: all.length,
+        brands: new Set(all.map((c) => c.manufacturer?.slug ?? c.manufacturer?.name).filter(Boolean)).size,
         minPrice: prices.length ? Math.min(...prices) : null,
         newest: latest.map((c) => bySlug.get(c.slug) ?? toHomeDevice(c)),
         all: devices,
