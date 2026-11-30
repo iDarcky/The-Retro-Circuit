@@ -1,13 +1,17 @@
-import { supabaseAnon } from '../../../lib/supabase/anon';
-import { circuitScore } from '../../../lib/scoring/circuit-score';
-import { INDEXABLE_ARENA_PAIRS } from '../../../lib/arena/indexable';
-import { parseToken, splitVersus } from '../../../lib/arena/resolve';
-import { priceOf } from '../../../lib/arena/compare-view';
-import { unwrapRelation } from '../../../lib/normalize';
-import { renderVsCard, OG_SIZE, type VsSideCard } from '../../../lib/og/vs-card';
-import { ogFonts, ogPhoto } from '../../../lib/og/assets';
+import { supabaseAnon } from '../../../../lib/supabase/anon';
+import { circuitScore } from '../../../../lib/scoring/circuit-score';
+import { INDEXABLE_ARENA_PAIRS } from '../../../../lib/arena/indexable';
+import { parseToken, splitVersus } from '../../../../lib/arena/resolve';
+import { priceOf } from '../../../../lib/arena/compare-view';
+import { unwrapRelation } from '../../../../lib/normalize';
+import { renderVsCard, type VsSideCard } from '../../../../lib/og/vs-card';
+import { ogFonts, ogPhoto } from '../../../../lib/og/assets';
 
 /* The card a VS link unfurls into: the arcade split with both handhelds.
+ *
+ * Served at /og/vs/<pair> (and /og/vs/hub for the bare VS page) because Next does not
+ * allow an opengraph-image file under the optional catch-all /arena/[[...versus]]. The
+ * arena page's generateMetadata points og:image here.
  *
  * Same caching as the page: the hub and the curated pairs are drawn at build time, any
  * other pair is drawn on its first request and then served from the cache, so a card
@@ -19,12 +23,8 @@ export const revalidate = false;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-    return [{ versus: [] as string[] }, ...Array.from(INDEXABLE_ARENA_PAIRS, (pair) => ({ versus: [pair] }))];
+    return [{ pair: 'hub' }, ...Array.from(INDEXABLE_ARENA_PAIRS, (pair) => ({ pair }))];
 }
-
-export const alt = 'Two handhelds compared head to head';
-export const size = OG_SIZE;
-export const contentType = 'image/png';
 
 async function side(id: string, variantSlug: string | null): Promise<VsSideCard | null> {
     const { data: c } = await supabaseAnon
@@ -48,13 +48,13 @@ async function side(id: string, variantSlug: string | null): Promise<VsSideCard 
     };
 }
 
-export default async function Image({ params }: { params: Promise<{ versus?: string[] }> }) {
-    const { versus } = await params;
+export async function GET(_req: Request, { params }: { params: Promise<{ pair: string }> }) {
+    const { pair } = await params;
     const fonts = await ogFonts();
     let a: VsSideCard | null = null, b: VsSideCard | null = null;
 
     try {
-        const parts = versus?.[0] ? splitVersus(decodeURIComponent(versus[0])) : null;
+        const parts = pair && pair !== 'hub' ? splitVersus(decodeURIComponent(pair)) : null;
         if (parts) {
             const { data } = await supabaseAnon.from('consoles').select('id, slug').eq('status', 'published');
             const bySlug = new Map(((data ?? []) as any[]).map((r) => [r.slug as string, r.id as string]));
