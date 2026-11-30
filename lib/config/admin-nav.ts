@@ -16,6 +16,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         items: [
             { href: '/admin/consoles', label: 'Consoles', hint: 'Index & editor' },
             { href: '/admin/fabricators', label: 'Brands', hint: 'Brands & profiles' },
+            { href: '/admin/reports', label: 'Reports', hint: 'Suggested fixes from visitors' },
         ],
     },
     {
