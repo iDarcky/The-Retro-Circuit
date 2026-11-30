@@ -12,6 +12,7 @@ import { CookieBanner } from "../components/privacy/CookieBanner";
 import { AnalyticsWrapper } from "../components/privacy/AnalyticsWrapper";
 import { PageViewTracker } from "../components/analytics/PageViewTracker";
 import { siteConfig } from "../config/site";
+import FinderReturnBanner from "../components/finder-v2/FinderReturnBanner";
 import { getSystemVersion } from "./actions/roadmap";
 
 // Load fonts via Next.js to prevent Layout Shift. `display: 'swap'` on every family keeps text
@@ -143,6 +144,7 @@ export default async function RootLayout({
           <ClientShell>
             {/* Flex wrapper to ensure footer sticks to bottom */}
             <div className="flex-1 w-full flex flex-col">
+              <FinderReturnBanner />
               {children}
             </div>
             <Footer version={version} />

@@ -17,14 +17,36 @@ import { getBuyUrl } from '../../lib/affiliate';
 import AffiliateLink from '../console/AffiliateLink';
 import { pairKey } from '../../lib/arena/indexable';
 import * as LINES from './bit-lines';
+import { rememberFinderResults, forgetFinderResults } from './FinderReturnBanner';
+import FinderShare from './FinderShare';
+import type { FinderCardData } from '../../lib/share/finder-card';
 
 type Q = { id: string; question: string; subtitle?: string; multiSelect?: boolean; isOptional?: boolean; isBonus?: boolean; options: { id: string; label: string; description?: string }[] };
 const QS = QUESTIONS as Q[];
 
 /** Which URL parameter each step writes. */
 const PARAM = ['profile', 'form_factor_pref', 'target_tier', 'budget_band', 'portability_pref', 'setup_answer', 'features', 'aesthetic_pref'];
+/** Short name of each question, for the share image. */
+const SHORT = ['Me', 'Shape', 'Games', 'Budget', 'Carry', 'Setup', 'Must-haves', 'Look'];
 
-const KEY_BG = ['bg-violet-500', 'bg-cyan-500', 'bg-rose-500', 'bg-orange-500'];
+/* Six answer colours, one per letter (A to F; no question has more than six options).
+ * The key you press, the progress block it fills, your answer chips and the share image
+ * all use the colour of the answer you picked. Exported for the share image. */
+export const ANSWER_COLORS = [
+    { bg: 'bg-violet-500', hex: '#8b5cf6' },
+    { bg: 'bg-cyan-400', hex: '#22d3ee' },
+    { bg: 'bg-yellow-400', hex: '#facc15' },
+    { bg: 'bg-emerald-400', hex: '#34d399' },
+    { bg: 'bg-orange-400', hex: '#fb923c' },
+    { bg: 'bg-pink-400', hex: '#f472b6' },
+] as const;
+const KEY_BG = ANSWER_COLORS.map((c) => c.bg);
+
+/** Index of each picked option for a question, from its URL value ("hdmi,wifi" -> [0, 2]). */
+function pickedIndexes(step: number, value: string | null | undefined): number[] {
+    if (!value) return [];
+    return value.split(',').map((id) => QS[step].options.findIndex((o) => o.id === id)).filter((i) => i >= 0);
+}
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500';
 
 /* ---------- Bit with a speech bubble ---------- */
@@ -52,14 +74,24 @@ function Host({ says, sub, mood = 'idle' }: { says: string; sub?: string | null;
 
 /* ---------- Progress: eight blocks in the signal colours ---------- */
 
-function Progress({ step }: { step: number }) {
+function Progress({ step, params }: { step: number; params: URLSearchParams }) {
     return (
         <div className="flex items-center gap-3">
             <span className="font-mono text-ds-caption text-fg-secondary shrink-0 tabular-nums">{String(Math.min(step + 1, QS.length)).padStart(2, '0')} / {String(QS.length).padStart(2, '0')}</span>
             <span className="flex flex-1 gap-1" aria-hidden>
-                {QS.map((_, i) => (
-                    <span key={i} className={`h-2 flex-1 motion-safe:transition-colors motion-safe:duration-300 ${i < step ? KEY_BG[i % 4] : i === step ? 'bg-fg' : 'bg-line-strong'}`} />
-                ))}
+                {QS.map((_, i) => {
+                    // An answered question fills in the colour of the answer; several
+                    // must-haves split the block into their colours.
+                    const picked = i === step ? [] : pickedIndexes(i, params.get(PARAM[i]));
+                    if (picked.length) {
+                        return (
+                            <span key={i} className="h-2 flex-1 flex">
+                                {picked.map((k) => <span key={k} className={`h-full flex-1 ${KEY_BG[k]} motion-safe:animate-[floatIn_300ms_ease-out_both]`} />)}
+                            </span>
+                        );
+                    }
+                    return <span key={i} className={`h-2 flex-1 motion-safe:transition-colors motion-safe:duration-300 ${i === step ? 'bg-fg' : 'bg-line-strong'}`} />;
+                })}
             </span>
         </div>
     );
@@ -113,7 +145,7 @@ function Question({ step, onAnswer, initial }: { step: number; onAnswer: (ids: s
                             aria-pressed={on}
                             className={`group text-left flex items-start gap-4 border px-4 py-3 sm:py-4 transition-colors ${on ? 'bg-fg text-surface-page border-fg' : 'bg-surface-card border-line hover:bg-surface-raised hover:border-fg-muted'} ${focus}`}
                         >
-                            <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-ds-caption text-white ${on ? 'bg-black' : KEY_BG[i % 4]} motion-safe:transition-transform group-active:translate-y-0.5`}>
+                            <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-ds-caption text-black ${KEY_BG[i]} ${on ? 'outline outline-2 outline-offset-0 outline-black' : ''} motion-safe:transition-transform group-active:translate-y-0.5`}>
                                 {on && q.multiSelect ? <Check size={14} /> : String.fromCharCode(65 + i)}
                             </span>
                             <span className="min-w-0">
@@ -159,7 +191,7 @@ function answerLabel(step: number, value: string | null): string | null {
     return labels.join(', ') || null;
 }
 
-function Results({ params, onRestart, editHref }: { params: URLSearchParams; onRestart: () => void; editHref: (step: number) => string }) {
+function Results({ params, base, onRestart, editHref }: { params: URLSearchParams; base: string; onRestart: () => void; editHref: (step: number) => string }) {
     const [results, setResults] = useState<FinderResultConsole[] | null>(null);
     const key = params.toString();
     useEffect(() => {
@@ -172,6 +204,8 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
     }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const gift = params.get('tone_mode') === 'gift';
+    // Leaving for full specs or a comparison: remember the way back (FinderReturnBanner).
+    const remember = () => rememberFinderResults(`${base}?${key}`);
 
     if (results === null) {
         return (
@@ -201,7 +235,20 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
 
     const winner = results.find((r) => r.is_winner) ?? results[0];
     const others = results.filter((r) => r.id !== winner.id);
-    const note = LINES.relaxedNote(winner._relaxed_features);
+    const shareData: FinderCardData = {
+        gift,
+        picks: [winner, ...others].map((r) => ({
+            name: r.name, brand: r.manufacturer?.name, price: r.price, image: r.image_url,
+            label: r.match_label ?? 'Also great', reason: r.match_reason,
+        })),
+        answers: PARAM.flatMap((p, i) => {
+            const label = answerLabel(i, params.get(p));
+            if (!label) return [];
+            return [{ question: SHORT[i], answer: label.split(', ').map((l) => l.replace(/\s*\(like [^)]*\)/, '').replace(/^Must (have|support) /, '')).join(', '), colors: pickedIndexes(i, params.get(p)).map((k) => ANSWER_COLORS[k].hex) }];
+        }),
+    };
+    const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}${base}?${key}` : `${base}?${key}`;
+    const note = LINES.relaxedNote(winner._relaxed_features) ?? LINES.overBudgetNote(winner.price, params.get('budget_band'));
 
     return (
         <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start">
@@ -210,7 +257,10 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
             </div>
 
             <div className="min-w-0">
-                <h2 className="font-pixel text-ds-title text-violet-400">{gift ? 'Gift picks' : 'Your matches'}</h2>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <h2 className="font-pixel text-ds-title text-violet-400">{gift ? 'Gift picks' : 'Your matches'}</h2>
+                    <FinderShare data={shareData} url={shareUrl} />
+                </div>
 
                 {/* Winner */}
                 <article className="mt-4 bg-violet-600 text-white grid sm:grid-cols-[minmax(0,200px)_1fr] gap-6 p-6 md:p-8 motion-safe:animate-[floatIn_600ms_ease-out_both]" style={DOT_GRID}>
@@ -229,7 +279,7 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
                         {winner.match_reason && <p className="mt-4 text-ds-body text-violet-50 leading-relaxed max-w-[56ch]">{winner.match_reason}</p>}
                         <div className="mt-6 flex flex-wrap gap-3">
                             <BuyButton r={winner} placement="finder_winner" className={`bg-white text-black font-mono text-ds-label px-5 py-3 hover:bg-black hover:text-white transition-colors ${focus}`} />
-                            <Link href={`/consoles/${winner.slug}`} className={`border border-white/60 font-mono text-ds-label px-5 py-3 hover:bg-white hover:text-black transition-colors ${focus}`}>Full specs</Link>
+                            <Link href={`/consoles/${winner.slug}`} onClick={remember} className={`border border-white/60 font-mono text-ds-label px-5 py-3 hover:bg-white hover:text-black transition-colors ${focus}`}>Full specs</Link>
                         </div>
                     </div>
                 </article>
@@ -249,8 +299,8 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
                                 </div>
                                 {r.match_reason && <p className="mt-4 text-ds-label font-normal text-fg-secondary leading-relaxed">{r.match_reason}</p>}
                                 <div className="mt-auto pt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-ds-caption">
-                                    <Link href={`/consoles/${r.slug}`} className={`text-fg hover:text-violet-400 ${focus}`}>Full specs</Link>
-                                    <Link href={`/arena/${pairKey(winner.slug, r.slug)}`} className={`text-violet-400 hover:text-fg ${focus}`}>Compare with {winner.name}</Link>
+                                    <Link href={`/consoles/${r.slug}`} onClick={remember} className={`text-fg hover:text-violet-400 ${focus}`}>Full specs</Link>
+                                    <Link href={`/arena/${pairKey(winner.slug, r.slug)}`} onClick={remember} className={`text-violet-400 hover:text-fg ${focus}`}>Compare with {winner.name}</Link>
                                     <BuyButton r={r} placement="finder_alternative" className={`text-fg-secondary hover:text-fg ${focus}`} />
                                 </div>
                             </article>
@@ -265,10 +315,11 @@ function Results({ params, onRestart, editHref }: { params: URLSearchParams; onR
                         {PARAM.map((p, i) => {
                             const label = answerLabel(i, params.get(p));
                             if (!label) return null;
+                            const colors = pickedIndexes(i, params.get(p));
                             return (
                                 <li key={p}>
                                     <Link href={editHref(i)} className={`group inline-flex items-center gap-2 bg-surface-card border border-line px-3 py-2 text-ds-label text-fg hover:bg-fg hover:text-surface-page transition-colors ${focus}`}>
-                                        <span className={`w-2 h-2 ${KEY_BG[i % 4]}`} />{label}
+                                        <span className="flex">{colors.map((k) => <span key={k} className={`w-2 h-2 ${KEY_BG[k]}`} />)}</span>{label}
                                         <span className="font-mono text-ds-caption text-fg-muted group-hover:text-surface-page">Change</span>
                                     </Link>
                                 </li>
@@ -347,7 +398,7 @@ function FinderV2Content({ base }: { base: string }) {
                             { a: 'keep' as const, t: 'Keep both as they are', d: 'Show the closest match, even if it is over budget.' },
                         ].map((o, i) => (
                             <button key={o.a} type="button" onClick={() => resolve(o.a)} className={`text-left flex items-start gap-4 bg-surface-card border border-line px-4 py-4 hover:bg-surface-raised hover:border-fg-muted transition-colors ${focus}`}>
-                                <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-ds-caption text-white ${KEY_BG[i]}`}>{String.fromCharCode(65 + i)}</span>
+                                <span className={`shrink-0 w-8 h-8 flex items-center justify-center font-pixel text-ds-caption text-black ${KEY_BG[i]}`}>{String.fromCharCode(65 + i)}</span>
                                 <span><span className="block text-ds-body font-semibold text-fg">{o.t}</span><span className="block mt-0.5 text-ds-label font-normal text-fg-secondary">{o.d}</span></span>
                             </button>
                         ))}
@@ -358,7 +409,7 @@ function FinderV2Content({ base }: { base: string }) {
     }
 
     if (step === QS.length) {
-        return <Results params={params} onRestart={() => go(new URLSearchParams())} editHref={editHref} />;
+        return <Results params={params} base={base} onRestart={() => { forgetFinderResults(); go(new URLSearchParams()); }} editHref={editHref} />;
     }
 
     const initial = params.get(PARAM[step])?.split(',') ?? [];
@@ -375,7 +426,7 @@ function FinderV2Content({ base }: { base: string }) {
                             <ArrowLeft size={14} /> Back
                         </button>
                     )}
-                    <div className="flex-1"><Progress step={step} /></div>
+                    <div className="flex-1"><Progress step={step} params={params} /></div>
                 </div>
                 <Question step={step} onAnswer={answer} initial={initial} />
             </div>

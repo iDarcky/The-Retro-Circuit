@@ -115,7 +115,15 @@ export async function getFinderResults(
             aestheticPref: searchParams.aesthetic_pref || searchParams.aesthetic || null
         };
 
-        let filteredConsoles = [...allConsoles];
+        // --- BUYABLE ONLY ---
+        // Discontinued and unreleased devices cannot be bought new, so they are not a match.
+        // This runs first: filtering it last meant a shape plus must-have that only an old
+        // device matched (vertical + dual screen = the 2DS) showed that discontinued device
+        // alone, instead of looking at other shapes.
+        const buyablePool = allConsoles.filter(c => isBuyable(c as any));
+        const pool = buyablePool.length > 0 ? buyablePool : allConsoles;
+
+        let filteredConsoles = [...pool];
         let relaxedFeatures: string[] = [];
 
         // --- Q2: FORM FACTOR HARD CUT ---
@@ -142,7 +150,7 @@ export async function getFinderResults(
             if (temp.length > 0) {
                 filteredConsoles = temp;
             } else {
-                const anyShape = withFeatures(allConsoles);
+                const anyShape = withFeatures(pool);
                 if (anyShape.length > 0) {
                     filteredConsoles = anyShape;
                     if (!relaxedFeatures.includes('form_factor')) relaxedFeatures.push('form_factor');
@@ -151,11 +159,6 @@ export async function getFinderResults(
                 }
             }
         }
-
-        // --- BUYABLE ONLY ---
-        // Discontinued and unreleased devices cannot be bought new, so they are not a match.
-        const buyable = filteredConsoles.filter(c => isBuyable(c as any));
-        if (buyable.length > 0) filteredConsoles = buyable;
 
         // --- SCORING ---
         // Score everything first. Explicitly type the array to FinderResultConsole[]
@@ -313,6 +316,13 @@ export async function getFinderResults(
                 finalSelection.push(runnerUp);
                 pickedIds.add(runnerUp.id);
             }
+        }
+
+        // Must-haves can leave nothing that plays the chosen games well (two screens and
+        // PS2, say). Say so on the results rather than presenting it as a clean match.
+        if (inputs.targetTier && finalSelection.length > 0 && (finalSelection[0]._breakdown?.tierFit ?? 1) < 0.6) {
+            relaxedFeatures.push('target_tier');
+            for (const r of finalSelection) r._relaxed_features = [...relaxedFeatures];
         }
 
         return finalSelection;

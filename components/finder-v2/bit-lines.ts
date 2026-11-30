@@ -51,7 +51,17 @@ export const CLASH = 'Heads up, those two pull against each other.';
 
 export function relaxedNote(relaxed: string[] | undefined): string | null {
     if (!relaxed?.length) return null;
+    if (relaxed.includes('target_tier')) return 'Nothing with your must-haves plays those games well, so this is the closest I could get.';
     if (relaxed.includes('features')) return 'Nothing has every must-have you picked, so I matched on the rest.';
     if (relaxed.includes('form_factor')) return 'Nothing in that shape had your must-haves, so I looked at other shapes too.';
     return null;
+}
+
+const BUDGET_MAX: Record<string, number> = { b_under_60: 60, b_60_120: 120, b_120_180: 180, b_180_300: 300 };
+
+/** A heads-up when the top pick costs more than the budget you chose. */
+export function overBudgetNote(price: number | null | undefined, band: string | null): string | null {
+    const max = band ? BUDGET_MAX[band] : undefined;
+    if (!price || !max || price <= max) return null;
+    return `It is $${price - max} over your budget, but nothing under $${max} fit you as well.`;
 }
