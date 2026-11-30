@@ -114,7 +114,7 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                     <div className="vs-row group relative grid grid-cols-1 auto-rows-fr md:grid-cols-2 items-stretch">
                         <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} />
                         <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} />
-                        <span aria-hidden="true" className="pointer-events-none absolute z-30 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity group-focus-within:opacity-0">
+                        <span aria-hidden="true" className="pointer-events-none absolute z-40 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity group-focus-within:opacity-0">
                             <span className="vs-badge block bg-white text-black font-pixel text-ds-label md:text-ds-title px-2.5 py-2 md:px-3 md:py-2.5">VS</span>
                             {sparks && SPARKS.map((p, i) => (
                                 <span key={i} className="vs-spark absolute left-1/2 top-1/2 h-2 w-2" style={{ background: p.c, ['--dx' as string]: p.dx, ['--dy' as string]: p.dy } as React.CSSProperties} />
@@ -126,6 +126,9 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                     <div aria-hidden="true" className="fixed inset-0 z-[100] grid grid-rows-2 md:grid-rows-1 md:grid-cols-2 pointer-events-none">
                         <span className="vs-wipe-a block bg-blue-700 origin-top md:origin-left" />
                         <span className="vs-wipe-b block bg-red-700 origin-bottom md:origin-right" />
+                        {/* The badge rides on top of the flood, so it never disappears under the colours;
+                            the comparison page's curtain opens around the same badge. */}
+                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-title px-3 py-2.5">VS</span>
                     </div>
                 )}
 
