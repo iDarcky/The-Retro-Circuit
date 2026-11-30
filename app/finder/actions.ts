@@ -205,7 +205,10 @@ export async function getFinderResults(
         const pickedIds = new Set<string>();
 
         const getBudgetMultiplier = (price: number | null | undefined, band: string | null) => {
-            if (!band || !price) return 1.0;
+            if (!band) return 1.0;
+            // Unknown price is not "in budget": without this, a device with no price
+            // (OneXPlayer 3) won "Best performance for budget" on a $120-180 budget.
+            if (!price) return 0.05;
             let max = 9999;
             switch (band) {
                 case 'b_under_60': max = 60; break;

@@ -39,7 +39,9 @@ export default function FinderReturnBanner() {
     if (!href) return null;
 
     return (
-        <div className="bg-surface-raised border-b border-line">
+        // Sticky: Next scrolls a new page's own top into view, which sits just below this
+        // layout-level bar, so a static bar would start scrolled out of sight.
+        <div className="sticky top-0 z-30 bg-surface-raised border-b border-line">
             <div className="max-w-[1400px] mx-auto px-5 md:px-12 h-11 flex items-center gap-3">
                 <span className="hidden sm:flex shrink-0" aria-hidden>
                     {COLORS.map((c) => <span key={c} className={`w-1.5 h-3 ${c}`} />)}
