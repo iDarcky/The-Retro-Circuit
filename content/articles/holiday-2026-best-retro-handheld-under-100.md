@@ -1,7 +1,7 @@
 ---
 title: "Holiday Gift Guide: Best Retro Handheld Under $100 (2026)"
 headline: Best retro handheld | under $100
-description: The best retro handhelds under $100 for Christmas 2026. We compare the TRIMUI Brick Hammer, Anbernic RG35XX H, Miyoo Flip, Mangmi Air X and the Sony PSP.
+description: The best retro handhelds under $100 for Christmas 2026. I compare the TRIMUI Brick Hammer, Anbernic RG35XX H, Miyoo Flip, AYANEO Pocket Air Mini and the Sony PSP.
 category: guide
 series: holiday-2026
 date: 2026-12-01
@@ -11,13 +11,15 @@ featured: true
 draft: true
 ---
 
-Under $100, retro handhelds get genuinely good: sharper screens, analog sticks, Wi-Fi and big communities making software for them. In a year of rising prices, they are also the safest buys.
+Under $100 is where retro handhelds get really good. Sharper screens, proper analog sticks, Wi-Fi and big communities making free software for them.
 
-## How we chose
+And in a year where everything else got more expensive, this is still the safest place to shop.
 
-At this budget the screen, controls and software matter more than raw speed. We picked handhelds with active communities, honest prices and a clear reason to exist.
+## How I picked
 
-As in our [under $50 guide](/news/holiday-2026-best-retro-handheld-under-50), skip cards that come "loaded" with games. Set up a fresh microSD card instead.
+At this price, the screen, the controls and the software matter more than raw power. I picked handhelds with active communities, honest prices and a clear reason to exist.
+
+Same rule as in my [under $50 guide](/news/holiday-2026-best-retro-handheld-under-50): skip cards that come "loaded" with games, and set up a fresh microSD card instead.
 
 ## Best overall: TRIMUI Brick Hammer
 
@@ -30,9 +32,9 @@ good: Sharpest screen at this price; Metal body; Pocketable
 bad: Modest battery; No PS2
 :::
 
-About $93 from TRIMUI. A metal body and the sharpest screen you can get under $100 make it feel like a premium device.
+This is my favourite here. A metal body and the sharpest screen you can get under $100 make it feel like a much more expensive device.
 
-The best everyday handheld for most people. The battery is modest and it won't run PS2 games. Avoid sellers asking more than $150.
+The battery is modest and it won't play PS2 games. Buy it from TRIMUI for about $93, and walk away from anyone asking $150 or more.
 
 ## Best first handheld: Anbernic RG35XX H
 
@@ -40,13 +42,13 @@ The best everyday handheld for most people. The battery is modest and it won't r
 label: Best first handheld
 price: ~$50
 plays: PS1, N64, light DS and Dreamcast
-good: Two sticks, Wi-Fi and HDMI out; Biggest software community
+good: Two sticks, Wi-Fi and TV output; Biggest community
 bad: Tops out at PS1 and light Dreamcast
 :::
 
-About $50, half the budget. Two sticks, Wi-Fi, a TV output and the biggest community of any handheld here make it the easy first pick.
+The handheld everyone recommends, for good reason. Two sticks, Wi-Fi, a TV output and the biggest community of any device here, for about $50.
 
-Great for beginners, or as a cheap second device. Don't expect much beyond PS1 and light Dreamcast games.
+That's half the budget, so it's also a great second device. Just don't expect much beyond PS1 and light Dreamcast.
 
 ## Best clamshell: Miyoo Flip
 
@@ -58,23 +60,23 @@ good: Lid protects the screen; Faster than the RG35XX H
 bad: Small analog sticks; Hinge is less proven
 :::
 
-$63 to $80. A faster chip than the RG35XX H handles N64 and Dreamcast better, and the lid keeps the screen safe in a bag.
+I love a clamshell. The lid keeps the screen safe in a bag, and the faster chip handles N64 and Dreamcast better than the RG35XX H.
 
-For commuters, and anyone who wants something other than a slab. The sticks are small, and Anbernic's RG35XXSP has a better hinge record and a bigger battery.
+The sticks are small, though. If you don't need them, Anbernic's RG35XXSP has a better hinge and a bigger battery.
 
-## Big-screen Android: Mangmi Air X
+## Most powerful: AYANEO Pocket Air Mini
 
-:::console mangmi-air-x
-label: Big-screen Android
-price: ~$100–105
-plays: PSP, N64, Dreamcast
-good: Big 5.5 inch 1080p screen; Strongest emulation here
-bad: Often just over $100; Needs more setting up
+:::console ayaneo-pocket-air-mini
+label: Most powerful
+price: ~$90
+plays: PSP, N64, Dreamcast, light GameCube
+good: Most powerful under $100; Hall-effect sticks; 4:3 screen
+bad: Android needs more setting up; Not for a total beginner
 :::
 
-The most powerful handheld in this guide, with PSP, N64 and Dreamcast games on a big screen. It also runs Android apps and video.
+The most power you can get under $100. It runs Android, so it handles PSP, N64 and Dreamcast easily, and even some GameCube.
 
-It sits right on the edge of the budget: buying direct from Mangmi costs $100 to $105, and other sellers charge $150 or more. Only buy direct.
+Android takes more setting up than the others, so this is a gift for someone who likes to tinker.
 
 ## The real thing: Sony PSP
 
@@ -86,29 +88,29 @@ good: Real hardware, great library; Bright widescreen
 bad: Old batteries; UMD games are getting expensive
 :::
 
-A used PSP-1000 costs about $70 and a PSP-2000 $80 to $100. You get a bright widescreen, a real D-pad and one of the best handheld libraries ever.
+My nostalgia pick. A used PSP-1000 costs about $70 and a PSP-2000 $80 to $100, and you get one of the best handheld libraries ever made.
 
-Search by model number: the PSP-3000 costs over $120. Test the battery and screen before gifting.
+Search by model number, because the PSP-3000 costs over $120. And test the battery and screen before you wrap it.
 
-## Verdict
+## My verdict
 
-- **TRIMUI Brick Hammer** is the best all-round gift.
+- **TRIMUI Brick Hammer** is my favourite all-round gift.
 - **Anbernic RG35XX H** for half the price, or a first handheld.
-- **Miyoo Flip** if a lid matters.
-- **Mangmi Air X** only if you need Android and a big screen.
+- **Miyoo Flip** if you want a lid.
+- **AYANEO Pocket Air Mini** for the most power.
 - **Sony PSP** for someone who grew up with one.
 
-Want PS2 and GameCube games? See our [best retro handhelds under $250](/news/holiday-2026-best-retro-handheld-under-250-ps2-gamecube).
+Want PS2 and GameCube games? Here's my [best retro handhelds under $250](/news/holiday-2026-best-retro-handheld-under-250-ps2-gamecube).
 
 :::faq
 Q: Which is best for PS1 games?
-A: The Brick Hammer, RG35XX H and Miyoo Flip all handle PS1 well. The Brick Hammer is the most polished.
+A: All five handle PS1 (the PSP with custom software). The Brick Hammer is the most polished.
 Q: Can these play PSP games?
-A: The Mangmi Air X is the strongest. The Brick Hammer and Miyoo Flip manage lighter PSP games.
+A: The AYANEO Pocket Air Mini plays them best. The Brick Hammer and Miyoo Flip manage lighter PSP games, and the PSP plays them natively.
 Q: Which is best for N64 and Dreamcast?
-A: The Mangmi Air X overall, and the Miyoo Flip among the smaller handhelds.
+A: The Pocket Air Mini overall, and the Miyoo Flip among the smaller handhelds.
 Q: Should I buy a used PSP?
-A: Yes, if the battery, screen and buttons have been tested. Search by model number to avoid overpaying.
+A: Yes, if the battery, screen and buttons have been tested. Search by model number so you don't overpay.
 Q: Do I need a microSD card?
 A: Yes. Buy a good one separately and avoid cards that come with games on them.
 :::
