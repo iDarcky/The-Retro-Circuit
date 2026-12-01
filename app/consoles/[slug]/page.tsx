@@ -1,10 +1,14 @@
 import { cache } from 'react';
+import { consoleTitle } from '../../../lib/seo/console-title';
+import { amazonComProductUrl } from '../../../lib/affiliate';
 import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { fetchConsoleBySlug } from '../../../app/actions';
-import { fetchConsoleList, fetchSuccessor } from '../../../app/actions/consoles';
+import { fetchConsoleList, fetchSuccessor, fetchVaultConsoles } from '../../../app/actions/consoles';
 import { fetchConsoleImages } from '../../../app/actions/images';
-import ConsoleDetailView from '../../../components/console/ConsoleDetailView';
+import ConsolePage from '../../../components/console-v2/ConsolePage';
+import { similarTo } from '../../../lib/consoles/similar';
+import { getConsoleImage } from '../../../lib/utils';
 import { fetchCatalogueStats } from '../../actions/scoring';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
 import { ConsoleDetails } from '../../../lib/types';
@@ -63,8 +67,6 @@ export async function generateMetadata(props: Props) {
 
     finalImage = finalImage || '/og-v2.png';
 
-    const ogImageUrl = '/og-v2.png';
-
     const specsParts: string[] = [];
     if (defaultVar) {
       if (defaultVar.screen_size_inch) specsParts.push(`${defaultVar.screen_size_inch}"`);
@@ -103,19 +105,23 @@ export async function generateMetadata(props: Props) {
      *
      * `specsParts` was already being assembled above and then silently discarded — the
      * concrete detail that makes a snippet clickable (5.5" AMOLED, 1080p, $459) was
-     * computed and thrown away on every page. It leads the description now.
-     *
-     * The year matters because these devices date fast and searchers filter on it. */
-    const releaseYear = defaultVar?.release_date ? String(defaultVar.release_date).slice(0, 4) : null;
+     * computed and thrown away on every page. It leads the description now. */
     const specLine = specsParts.slice(0, 4).join(' · ');
 
     const description = specLine
         ? `${mfgName}${data.name}: ${specLine}. Emulation tested per system, full spec sheet, and how it compares to the alternatives.`
         : `${mfgName}${data.name} — full spec sheet, emulation performance per system, and how it compares to the alternatives.`;
 
-    const title = releaseYear
-        ? `${mfgName}${data.name} (${releaseYear}) — Specs & Emulation Performance | The Retro Circuit`
-        : `${mfgName}${data.name} — Specs & Emulation Performance | The Retro Circuit`;
+    // One pattern for every console page, from the data: see lib/seo/console-title.ts.
+    const title = consoleTitle({
+      brand: data.manufacturer?.name,
+      name: data.name,
+      socVendor: defaultVar?.soc_vendor,
+      socName: defaultVar?.soc_name,
+      screenSizeInch: defaultVar?.screen_size_inch,
+      displayType: defaultVar?.display_type,
+      priceUsd: defaultVar?.price_launch_usd,
+    });
 
     return {
       title: { absolute: title },
@@ -123,13 +129,12 @@ export async function generateMetadata(props: Props) {
       openGraph: {
         title,
         description,
-        images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }]
+        // The image is the file-based card in ./opengraph-image.tsx.
       },
       twitter: {
         card: 'summary_large_image',
         title,
         description,
-        images: [ogImageUrl],
       },
       alternates: {
         canonical: `/consoles/${slug}`,
@@ -162,6 +167,16 @@ export default async function ConsoleSpecsPage(props: Props) {
   const successor = (consoleData as any).release_status === 'discontinued'
     ? await fetchSuccessor((consoleData as any).manufacturer_id, (consoleData as any).id)
     : null;
+
+  // Similar handhelds are picked here, so the browser never downloads the catalogue.
+  const allConsoles = await fetchVaultConsoles();
+
+  // Real photos when there are any; otherwise the pixel-art cover as a single image.
+  const coverVariant = consoleData.variants?.find((v) => v.is_default) ?? consoleData.variants?.[0];
+  const cover = getConsoleImage({ console: consoleData, variant: coverVariant });
+  const shots = galleryImages.length
+    ? galleryImages.map((g: any) => ({ id: String(g.id), url: g.url, alt_text: g.alt_text ?? null }))
+    : cover ? [{ id: 'cover', url: cover, alt_text: consoleData.name }] : [];
 
   // Generate JSON-LD Product Schema
   const mfgName = consoleData.manufacturer?.name || '';
@@ -227,7 +242,7 @@ export default async function ConsoleSpecsPage(props: Props) {
   if (hasPrice) {
     const firstAsin = consoleData.variants?.find((v) => v.amazon_asin)?.amazon_asin;
     const offerUrl = firstAsin
-      ? `https://www.amazon.com/dp/${firstAsin}?tag=theretrocircu-20`
+      ? amazonComProductUrl(firstAsin)
       : `${siteConfig.url}/consoles/${slug}`;
 
     jsonLd.offers = offerCount > 1 && maxPrice > minPrice
@@ -306,9 +321,14 @@ export default async function ConsoleSpecsPage(props: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
-      {/* Gallery feeds the hero frame directly — a separate section below the fold
-          duplicated the cover shot and buried the extra angles. */}
-      <ConsoleDetailView consoleData={consoleData} galleryImages={galleryImages} catalogueStats={catalogueStats} successor={successor} />
+      <ConsolePage
+        console={consoleData}
+        shots={shots}
+        pixelFallback={galleryImages.length === 0 && !!cover}
+        catalogueStats={catalogueStats}
+        similar={similarTo(consoleData, allConsoles)}
+        successor={successor}
+      />
     </>
   );
 }

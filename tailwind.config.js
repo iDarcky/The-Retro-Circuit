@@ -8,6 +8,12 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Design system tokens (see app/globals.css and /design).
+        surface: { page: 'var(--surface-page)', card: 'var(--surface-card)', raised: 'var(--surface-raised)' },
+        line: { DEFAULT: 'var(--line)', strong: 'var(--line-strong)' },
+        fg: { DEFAULT: 'var(--fg)', secondary: 'var(--fg-secondary)', muted: 'var(--fg-muted)' },
+        page: { DEFAULT: 'var(--page)', 2: 'var(--page-2)', ink: 'var(--page-ink)' },
+        status: { success: 'var(--status-success)', warning: 'var(--status-warning)', error: 'var(--status-error)' },
         primary: 'var(--color-primary)',
         secondary: 'var(--color-secondary)',
         accent: 'var(--color-accent)',
@@ -33,6 +39,18 @@ module.exports = {
           normal: 'var(--border-normal)',
           strong: 'var(--border-strong)',
         }
+      },
+      fontSize: {
+        // Design system type scale: 16px base, nothing under 12px.
+        'ds-display': ['40px', { lineHeight: '1.25' }],
+        'ds-display-sm': ['24px', { lineHeight: '1.3' }],
+        'ds-title': ['16px', { lineHeight: '1.5' }],
+        'ds-number': ['40px', { lineHeight: '1', fontWeight: '700', letterSpacing: '-0.02em' }],
+        'ds-heading': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'ds-body-lg': ['18px', { lineHeight: '1.55' }],
+        'ds-body': ['16px', { lineHeight: '1.55' }],
+        'ds-label': ['13px', { lineHeight: '1.4', fontWeight: '500' }],
+        'ds-caption': ['12px', { lineHeight: '1.4' }],
       },
       fontFamily: {
         'sans': ['var(--font-sans)', 'sans-serif'],

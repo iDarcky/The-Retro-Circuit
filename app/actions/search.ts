@@ -37,10 +37,14 @@ export const searchDatabase = async (query: string): Promise<SearchResult[]> => 
         const [consolesResponse, manufacturersResponse] = await Promise.all([
             supabase
                 .rpc('search_consoles_global', { term }),
+            // Only brands with at least one published console: the other ~80 brands have
+            // nothing public, so their result led to an empty page.
             supabase
                 .from('manufacturer')
-                .select('id, name, slug, image_url')
+                .select('id, name, slug, image_url, consoles!inner(id)')
                 .ilike('name', `%${term}%`)
+                .eq('consoles.status', 'published')
+                .limit(1, { foreignTable: 'consoles' })
                 .limit(5)
         ]);
 

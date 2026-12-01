@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
-import { FinderFlow } from '@/components/finder/FinderFlow';
+import { PageHeader } from '@/components/ds';
+import FinderV2 from '@/components/finder-v2/FinderV2';
 
 export const metadata: Metadata = {
     title: { absolute: 'Find the Best Retro Handheld for You | The Retro Circuit Quiz' },
@@ -7,18 +8,18 @@ export const metadata: Metadata = {
     alternates: { canonical: '/finder' },
 };
 
-export default function FinderTestPage() {
+/* The Finder on the design system: the usual page header, then Bit hosting the eight
+ * questions and the matches (components/finder-v2). Violet, like every "Help me pick". */
+export default function FinderPage() {
     return (
-        <main className="min-h-screen bg-bg-primary text-text-primary pt-24 pb-12">
-            <div className="container mx-auto px-4 max-w-4xl">
-                <h1 className="text-4xl font-pixel text-white mb-4 text-center flex items-center justify-center gap-3">
-                    FINDER_
-                    <span className="font-mono text-[10px] px-2 py-0.5 border border-orange-500/30 text-orange-400 uppercase tracking-widest align-middle">Beta</span>
-                </h1>
-                <p className="mb-8 text-center font-mono text-xs text-gray-500">
-                    Answer a few questions and we&apos;ll match you to a handheld. Fresh feature — tell us if a match feels off.
-                </p>
-                <FinderFlow />
+        <main data-page="home" className="bg-surface-page min-h-screen text-fg pb-24">
+            <div className="px-5 md:px-12">
+                <div className="max-w-[1400px] mx-auto">
+                    <PageHeader lead="Handheld" accent="Finder" subtitle="Eight quick questions, and Bit narrows the catalogue down to the handhelds that fit you." />
+                    <div className="border-t border-line pt-8 md:pt-10">
+                        <FinderV2 base="/finder" />
+                    </div>
+                </div>
             </div>
         </main>
     );

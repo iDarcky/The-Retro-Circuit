@@ -4,6 +4,7 @@ import { type FC } from 'react';
 import Link from '../../ui/HoverPrefetchLink';
 import { buildArenaToken, buildArenaPath } from '../../../lib/arena/resolve';
 import type { ConsoleVariant } from '../../../lib/types';
+import { variantLabel } from '../../../lib/variants/label';
 
 /* Which configuration to actually buy.
  *
@@ -76,7 +77,7 @@ const VariantGuide: FC<{
      * "is the next one up worth it", not every combination against every other. */
     const steps: [{ slug: string; name: string; price: number | null }, { slug: string; name: string; price: number | null }][] = [];
     const addressable = ordered
-        .map(v => ({ slug: (v as any).slug as string | undefined, name: v.variant_name || 'Base', price: priceOf(v) }))
+        .map(v => ({ slug: (v as any).slug as string | undefined, name: variantLabel(v.variant_name), price: priceOf(v) }))
         .filter((v): v is { slug: string; name: string; price: number | null } => Boolean(v.slug));
     for (let i = 0; i + 1 < addressable.length; i++) {
         steps.push([addressable[i], addressable[i + 1]]);
@@ -84,7 +85,7 @@ const VariantGuide: FC<{
 
     if (rows.length === 0) {
         return (
-            <div className="border border-white/10 bg-white/[0.02] p-4 font-mono text-[11px] text-gray-500">
+            <div className="border border-line bg-surface-card p-4 font-mono text-ds-label text-fg-muted">
                 {ordered.length} configurations are listed, but the specs recorded for them are
                 identical. If they differ in the real world, that is a gap in our data.
             </div>
@@ -93,32 +94,32 @@ const VariantGuide: FC<{
 
     return (
         <div>
-            <div className="overflow-x-auto border border-white/10">
+            <div className="overflow-x-auto border border-line">
                 <table className="w-full border-collapse min-w-[520px]">
                     <thead>
                         <tr>
-                            <th className="rc-panel sticky left-0 z-10 text-left align-bottom p-3 border-b border-r border-white/10 w-[110px]">
-                                <span className="font-mono text-[9px] uppercase tracking-widest text-gray-500">Configuration</span>
+                            <th className="rc-panel sticky left-0 z-10 text-left align-bottom p-3 border-b border-r border-line w-[110px]">
+                                <span className="font-mono text-ds-caption text-fg-muted">Configuration</span>
                             </th>
                             {ordered.map(v => {
                                 const price = priceOf(v);
                                 const isSel = v.id === selectedId;
                                 return (
-                                    <th key={v.id} className={`p-0 text-left align-bottom border-b border-r border-white/10 last:border-r-0 ${isSel ? 'bg-white' : ''}`}>
+                                    <th key={v.id} className={`p-0 text-left align-bottom border-b border-r border-line last:border-r-0 ${isSel ? 'bg-surface-raised border-t-2 border-t-fg' : ''}`}>
                                         <button
                                             type="button"
                                             onClick={() => onSelect?.(v.id)}
-                                            className="w-full text-left group p-3 transition-colors hover:bg-white/[0.04]"
+                                            className="w-full text-left group p-3 transition-colors hover:bg-surface-raised"
                                             aria-pressed={isSel}
                                         >
-                                            <span className={`block font-mono text-[10px] uppercase tracking-wider mb-1 transition-colors ${isSel ? 'text-black/60' : 'text-gray-500 group-hover:text-gray-300'}`}>
-                                                {v.variant_name || 'Base'}
+                                            <span className={`block font-mono text-ds-caption mb-1 transition-colors ${isSel ? 'text-fg' : 'text-fg-muted group-hover:text-fg'}`}>
+                                                {variantLabel(v.variant_name)}
                                             </span>
-                                            <span className={`block font-mono text-[17px] font-bold tabular-nums ${isSel ? 'text-black' : 'text-white'}`}>
+                                            <span className={`block font-mono text-[17px] font-bold tabular-nums text-fg`}>
                                                 {price ? `$${price}` : '--'}
                                             </span>
                                             {price && base && price > base && (
-                                                <span className={`block font-mono text-[9.5px] mt-0.5 tabular-nums ${isSel ? 'text-black/60' : 'text-emerald-400'}`}>
+                                                <span className={`block font-mono text-ds-caption mt-0.5 tabular-nums text-fg-secondary`}>
                                                     +${price - base}
                                                 </span>
                                             )}
@@ -135,17 +136,17 @@ const VariantGuide: FC<{
                             const baseVal = values[0];
                             return (
                                 <tr key={r.key}>
-                                    <th scope="row" className="rc-panel sticky left-0 z-10 text-left p-3 border-b border-r border-white/10 font-mono text-[10px] uppercase tracking-wider text-gray-500 font-normal">
+                                    <th scope="row" className="rc-panel sticky left-0 z-10 text-left p-3 border-b border-r border-line font-mono text-ds-caption text-fg-muted font-normal">
                                         {r.label}
                                     </th>
                                     {values.map((val, i) => (
                                         <td
                                             key={ordered[i].id}
-                                            className={`p-3 border-b border-r border-white/10 last:border-r-0 font-mono text-xs tabular-nums ${
-                                                ordered[i].id === selectedId ? 'bg-white/[0.06]' : ''
-                                            } ${val && val !== baseVal ? 'text-white' : 'text-gray-500'}`}
+                                            className={`p-3 border-b border-r border-line last:border-r-0 font-mono text-ds-caption tabular-nums ${
+                                                ordered[i].id === selectedId ? 'bg-surface-raised' : ''
+                                            } ${val && val !== baseVal ? 'text-fg' : 'text-fg-muted'}`}
                                         >
-                                            {val || <span className="text-gray-700">&mdash;</span>}
+                                            {val || <span className="text-fg-muted">&mdash;</span>}
                                         </td>
                                     ))}
                                 </tr>
@@ -154,7 +155,7 @@ const VariantGuide: FC<{
                     </tbody>
                 </table>
             </div>
-            <p className="font-mono text-[9.5px] text-gray-600 mt-3 leading-relaxed">
+            <p className="font-mono text-ds-caption text-fg-muted mt-3 leading-relaxed">
                 Only the specs that change between configurations are shown. Values in white
                 differ from the cheapest option. Pick one to update the rest of the page.
             </p>
@@ -167,7 +168,7 @@ const VariantGuide: FC<{
              * prebuilt in lib/arena/pairs.ts, so every link here lands on static HTML. */}
             {consoleSlug && steps.length > 0 && (
                 <div className="mt-5">
-                    <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-gray-500 mb-2.5">
+                    <div className="font-mono text-ds-caption text-fg-muted mb-2.5">
                         Compare the steps
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -178,12 +179,12 @@ const VariantGuide: FC<{
                                     buildArenaToken(consoleSlug, a.slug),
                                     buildArenaToken(consoleSlug, b.slug),
                                 )}
-                                className="flex items-center gap-2 border border-white/10 px-3 py-2 font-mono text-[10.5px]
-                                           text-gray-400 hover:border-violet-500/60 hover:text-violet-300 transition-colors"
+                                className="flex items-center gap-2 border border-line px-3 py-2 font-mono text-ds-caption
+                                           text-fg-secondary hover:border-fg-muted hover:text-fg transition-colors"
                             >
                                 <span>{a.name} vs {b.name}</span>
-                                {a.price && b.price && (
-                                    <span className="text-[9px] text-emerald-400 tabular-nums">+${b.price - a.price}</span>
+                                {a.price && b.price && b.price !== a.price && (
+                                    <span className="text-fg tabular-nums">+${b.price - a.price}</span>
                                 )}
                             </Link>
                         ))}

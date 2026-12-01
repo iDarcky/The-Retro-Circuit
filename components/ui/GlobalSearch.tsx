@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useSearch } from './SearchContext';
 import { searchDatabase } from '../../app/actions';
 import { SearchResult } from '../../lib/types';
-import { IconSearch } from './Icons';
+import { ArrowRight, Search, X } from 'lucide-react';
 
 const GlobalSearch: FC = () => {
     const { isOpen, closeSearch } = useSearch();
@@ -108,113 +108,98 @@ const GlobalSearch: FC = () => {
 
     if (!isOpen) return null;
 
+    const KIND: Record<SearchResult['type'], { label: string; cls: string }> = {
+        CONSOLE: { label: 'Handheld', cls: 'text-cyan-400' },
+        FABRICATOR: { label: 'Brand', cls: 'text-emerald-400' },
+        GAME: { label: 'Game', cls: 'text-fg-muted' },
+    };
+    const note = 'px-5 py-8 text-center font-mono text-ds-caption';
+
+    /* The search panel in the design system (2026-11-30): square, flat, dark, sentence case.
+     * Same behaviour as before: type two letters, arrows move, Enter opens, Esc closes. */
     return (
         <div
-            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-start justify-center pt-20 animate-fadeIn"
+            className="fixed inset-0 z-[100] bg-black/80 flex items-start justify-center pt-16 md:pt-24 px-4"
             onClick={closeSearch}
         >
-            {/* PANEL: Swiss Industrial - Solid Black, White/10 Borders, Violet Accents */}
             <div
-                className="w-full max-w-3xl bg-bg-primary border border-border-normal shadow-2xl relative overflow-hidden flex flex-col max-h-[80vh] m-4 rounded-none"
+                role="dialog"
+                aria-label="Search"
+                className="w-full max-w-2xl bg-surface-card border border-line-strong flex flex-col max-h-[75vh]"
                 onClick={e => e.stopPropagation()}
-            // Removed onKeyDown from container to prevent bubble-up issues, relying on input focus
             >
-                {/* Header / Input */}
-                <div className="p-6 border-b border-border-normal flex items-center gap-4 bg-bg-primary">
-                    <IconSearch className={`w-5 h-5 text-violet-500 ${isLoading ? 'animate-spin' : ''}`} />
+                <div className="flex items-center gap-3 px-4 md:px-5 h-14 border-b border-line">
+                    <Search size={18} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 ${isLoading ? 'text-fg motion-safe:animate-pulse' : 'text-fg-muted'}`} />
                     <input
                         ref={inputRef}
-                        type="text"
-                        aria-label="Search Database"
-                        className="flex-1 bg-transparent border-none outline-none text-white font-mono text-sm placeholder-text-muted uppercase tracking-wider"
-                        placeholder="SEARCH DATABASE..."
+                        type="search"
+                        aria-label="Search handhelds and brands"
+                        autoComplete="off"
+                        data-form-type="other"
+                        data-lpignore="true"
+                        data-1p-ignore=""
+                        className="flex-1 min-w-0 h-full bg-transparent border-none outline-none text-ds-body-lg text-fg placeholder:text-fg-muted"
+                        placeholder="Search handhelds and brands"
                         value={query}
                         onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
                         onKeyDown={handleKeyDown}
                     />
-                    <button onClick={closeSearch} className="text-text-muted hover:text-white transition-colors">
-                        <span className="text-[10px] font-mono border border-border-normal px-2 py-1 text-text-muted hover:border-white transition-colors">ESC</span>
+                    <button
+                        type="button"
+                        onClick={closeSearch}
+                        className="shrink-0 px-2 py-1 border border-line font-mono text-ds-caption text-fg-muted hover:text-fg hover:border-fg-muted transition-colors"
+                    >
+                        <span className="hidden md:inline">Esc</span>
+                        <X size={14} strokeWidth={1.5} className="md:hidden" aria-hidden="true" />
+                        <span className="sr-only md:hidden">Close search</span>
                     </button>
                 </div>
 
-                {/* Results List */}
-                <div className="overflow-y-auto custom-scrollbar flex-1 bg-bg-primary min-h-[100px]">
-
-                    {query.length > 0 && query.length < 2 && (
-                        <div className="p-8 text-center font-mono text-xs text-text-muted">
-                            ENTER AT LEAST 2 CHARACTERS...
-                        </div>
+                <div className="overflow-y-auto flex-1">
+                    {query.length < 2 && !failed && (
+                        <p className={`${note} text-fg-muted`}>{query.length === 0 ? 'Type a handheld or brand name.' : 'Keep typing, two letters or more.'}</p>
                     )}
-
                     {failed && query.length >= 2 && !isLoading && (
-                        <div className="p-8 text-center font-mono text-xs text-rose-500">
-                            SEARCH UNAVAILABLE. TRY AGAIN IN A MOMENT.
-                        </div>
+                        <p className={`${note} text-status-error`}>Search is not working right now. Try again in a moment.</p>
                     )}
-
                     {!failed && results.length === 0 && query.length >= 2 && !isLoading && (
-                        <div className="p-8 text-center font-mono text-xs text-text-muted">
-                            NO RECORDS FOUND.
-                        </div>
+                        <p className={`${note} text-fg-muted`}>Nothing matches “{query}”.</p>
                     )}
 
-                    <div className="divide-y divide-white/5">
-                        {results.map((res, idx) => {
-                            const isSelected = idx === selectedIndex;
-                            return (
-                                <button
-                                    key={`${res.type}-${res.id}`}
-                                    onClick={() => handleSelect(res)}
-                                    onMouseEnter={() => setSelectedIndex(idx)}
-                                    // Increased padding (p-6) for bigger results
-                                    className={`w-full text-left p-6 flex items-center gap-6 transition-all group border-l-4
-                                        ${isSelected ? 'bg-bg-tertiary border-violet-500' : 'bg-transparent border-transparent hover:bg-bg-tertiary hover:border-violet-500'}
-                                    `}
-                                >
-                                    {/* Image Placeholder - Slightly larger */}
-                                    <div className={`w-12 h-12 bg-black border flex-shrink-0 flex items-center justify-center overflow-hidden transition-colors relative
-                                        ${isSelected ? 'border-violet-500/50' : 'border-border-normal group-hover:border-violet-500/50'}
-                                    `}>
-                                        <div className="absolute inset-0 w-full h-full bg-[url('/retro-grid.png')] opacity-[0.05] pointer-events-none mix-blend-overlay"></div>
-                                        {res.image ? (
-                                            <Image src={res.image} alt={res.title} fill sizes="48px" className="object-cover opacity-80 group-hover:opacity-100" />
-                                        ) : (
-                                            <div className="text-[9px] text-text-muted font-pixel">IMG</div>
-                                        )}
-                                    </div>
-
-                                    {/* Text Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <div className={`font-mono text-sm uppercase tracking-wide truncate mb-1.5 transition-colors
-                                            ${isSelected ? 'text-white' : 'text-text-secondary group-hover:text-white'}
-                                        `}>
-                                            {res.title}
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <span className={`text-[10px] font-mono px-1.5 py-0.5 border
-                                                ${res.type === 'CONSOLE' ? 'text-orange-500 border-orange-500/30' :
-                                                    res.type === 'FABRICATOR' ? 'text-cyan-500 border-cyan-500/30' : 'text-text-muted border-border-normal'
-                                                }`}>
-                                                {res.type}
+                    {results.length > 0 && (
+                        <ul className="py-1">
+                            {results.map((res, idx) => {
+                                const sel = idx === selectedIndex;
+                                const kind = KIND[res.type] ?? KIND.GAME;
+                                return (
+                                    <li key={`${res.type}-${res.id}`}>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSelect(res)}
+                                            onMouseEnter={() => setSelectedIndex(idx)}
+                                            className={`w-full text-left flex items-center gap-4 px-4 md:px-5 py-3 border-l-2 transition-colors ${
+                                                sel ? 'bg-surface-raised border-violet-500' : 'border-transparent hover:bg-surface-raised'
+                                            }`}
+                                        >
+                                            <span className="relative w-12 h-12 shrink-0 bg-surface-raised border border-line flex items-center justify-center overflow-hidden">
+                                                {res.image
+                                                    ? <Image src={res.image} alt="" fill sizes="48px" className="object-contain p-1" />
+                                                    : <span className="font-mono text-ds-caption text-fg-muted">{res.title.slice(0, 1)}</span>}
                                             </span>
-                                            <span className="text-[10px] font-mono text-text-muted/50 truncate uppercase tracking-tight">
-                                                {'//'} {res.subtitle || 'DATABASE_RECORD'}
+                                            <span className="flex-1 min-w-0">
+                                                <span className={`block text-ds-body truncate ${sel ? 'text-fg' : 'text-fg-secondary'}`}>{res.title}</span>
+                                                <span className="mt-0.5 flex items-center gap-2 font-mono text-ds-caption truncate">
+                                                    <span className={kind.cls}>{kind.label}</span>
+                                                    {res.subtitle && res.subtitle !== 'Manufacturer' && <span className="text-fg-muted truncate">{res.subtitle}</span>}
+                                                </span>
                                             </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Enter Key Hint */}
-                                    <div className={`transition-all duration-200 transform
-                                        ${isSelected ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100'}
-                                    `}>
-                                        <svg className="w-5 h-5 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                        </svg>
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
+                                            <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 transition-opacity ${sel ? 'text-fg opacity-100' : 'opacity-0'}`} />
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </div>
             </div>
         </div>

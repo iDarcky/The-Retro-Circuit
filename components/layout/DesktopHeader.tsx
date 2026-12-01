@@ -5,77 +5,90 @@ import { usePathname } from 'next/navigation';
 import { useSearch } from '../ui/SearchContext';
 import { Search } from 'lucide-react';
 
+/* Site header on the design system (see /design). Each section link carries its page
+ * colour through data-page, so its underline, and the header's bottom line on that page,
+ * use the same token. */
+export const NAV_ITEMS = [
+  { name: 'Consoles', path: '/consoles', page: 'vault' },
+  { name: 'Fabricators', path: '/fabricators', page: 'fabricators' },
+  { name: 'VS Mode', path: '/arena', page: 'vs' },
+  { name: 'News & Guides', path: '/news', page: 'news' },
+] as const;
+
+/** Best of guides live under News & Guides, so /best keeps that tab lit. */
+export const isActiveFor = (path: string, pathname: string) =>
+  pathname.startsWith(path) || (path === '/news' && pathname.startsWith('/best'));
+
+export function pageFor(pathname: string): string {
+  if (pathname.startsWith('/best')) return 'best';
+  return NAV_ITEMS.find((n) => pathname.startsWith(n.path))?.page ?? 'home';
+}
+
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg focus-visible:outline-offset-2';
+
+/** The four face buttons, the site's small mark, as square pixels. */
+export function FaceButtons() {
+  const dot = 'w-[6px] h-[6px]';
+  return (
+    <span aria-hidden className="inline-grid grid-cols-3 gap-px shrink-0 transition-transform duration-500 group-hover:rotate-90 motion-reduce:transition-none">
+      <span /><span className={`${dot} bg-[#8b5cf6]`} /><span />
+      <span className={`${dot} bg-[#22d3ee]`} /><span /><span className={`${dot} bg-[#ef4444]`} />
+      <span /><span className={`${dot} bg-[#fb923c]`} /><span />
+    </span>
+  );
+}
+
 export default function DesktopHeader() {
   const pathname = usePathname();
   const { openSearch } = useSearch();
 
-  const navItems = [
-    { name: 'CONSOLES', path: '/consoles' },
-    { name: 'BEST OF', path: '/best' },
-    { name: 'FABRICATORS', path: '/fabricators' },
-    { name: 'VS MODE', path: '/arena' },
-    { name: 'NEWS', path: '/news' },
-  ];
-
   return (
-    <div data-site-header className="sticky top-0 z-50 flex flex-col bg-bg-primary border-b-2 border-violet-500">
-      <nav className="hidden md:flex h-16 items-stretch divide-x divide-border-subtle">
+    <div data-site-header data-page={pageFor(pathname)} className="sticky top-0 z-50 flex flex-col bg-surface-page border-b-2 border-page">
+      <nav aria-label="Main" className="hidden md:flex h-16 items-center gap-6 px-4 lg:px-8">
+        <Link href="/" className={`group shrink-0 flex items-center gap-3 h-10 ${focus}`}>
+          <FaceButtons />
+          <span className="hidden lg:inline font-pixel text-ds-caption leading-none text-fg whitespace-nowrap">
+            RETRO CIRCUIT<span className="text-page">_</span>
+          </span>
+          <span className="sr-only lg:hidden">The Retro Circuit</span>
+        </Link>
 
-          {/* LEFT: Logo - Grid Cell 1 */}
-          <div className="flex shrink-0 bg-bg-primary hover:bg-bg-secondary transition-colors duration-300">
-              <Link href="/" className="flex items-center px-6 group h-full w-full">
-                  <span className="font-pixel text-[14px] leading-tight text-white/40 group-hover:text-secondary transition-colors">RETRO CIRCUIT_</span>
-              </Link>
-          </div>
-          {/* LEFT: Pre-alpha Badge - Grid Cell 1.5 */}
-          <div className="flex shrink-0 bg-bg-primary hover:bg-orange-500/10 transition-colors duration-300">
-              <Link href="/about" className="flex items-start justify-center pt-5 px-4 group h-full w-full">
-                  <div className="border border-orange-500 bg-orange-500/10 px-2 py-1 flex items-center group-hover:bg-orange-500 transition-colors duration-300">
-                      <span className="font-pixel text-[10px] leading-tight text-orange-500 group-hover:text-black transition-colors">PRE-ALPHA | Learn more</span>
-                  </div>
-              </Link>
-          </div>
-
-
-          {/* CENTER: Search Bar - Grid Cell 2 (Flexible) */}
-          <div className="flex-1 flex items-center justify-center bg-bg-primary">
-              <button
-                  onClick={openSearch}
-                  className="w-96 flex items-center justify-between border border-border-normal bg-bg-secondary/50 px-4 py-2 font-bold text-gray-400 hover:text-white hover:border-violet-500/50 hover:bg-bg-secondary transition-all group"
+        <div className="flex-1 flex items-center justify-center gap-6 lg:gap-9">
+          {NAV_ITEMS.map((item) => {
+            const isActive = isActiveFor(item.path, pathname);
+            return (
+              <Link
+                key={item.path}
+                href={item.path}
+                data-page={item.page}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative py-1 font-pixel text-[11px] lg:text-[12px] leading-none whitespace-nowrap transition-colors duration-150 ${isActive ? 'text-fg' : 'text-fg-muted hover:text-fg'} ${focus}`}
               >
-                  <div className="flex items-center gap-3">
-                      <Search size={14} className="text-gray-500 group-hover:text-violet-400 transition-colors" />
-                      <span className="text-xs font-mono tracking-widest">SEARCH DATABASE...</span>
-                  </div>
-                  <div className="flex gap-1">
-                      <span className="text-[10px] bg-black border border-border-subtle px-1.5 py-0.5 text-gray-500 font-mono group-hover:border-violet-500/30 group-hover:text-violet-400 transition-colors">CMD</span>
-                      <span className="text-[10px] bg-black border border-border-subtle px-1.5 py-0.5 text-gray-500 font-mono group-hover:border-violet-500/30 group-hover:text-violet-400 transition-colors">K</span>
-                  </div>
-              </button>
-          </div>
+                {item.name}
+                <span className={`absolute -bottom-1.5 left-0 right-0 h-[2px] ${item.page === 'vs' ? 'bg-gradient-to-r from-page to-page-2' : 'bg-page'} origin-left transition-transform duration-200 ease-out ${isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
+              </Link>
+            );
+          })}
+        </div>
 
-          {/* RIGHT: Navigation - Grid Cell 3 */}
-          <div className="flex items-center gap-8 px-8 shrink-0 bg-bg-primary">
-              {navItems.map((item) => {
-                  const isActive = pathname.startsWith(item.path);
-                  return (
-                      <Link
-                          key={item.path}
-                          href={item.path}
-                          className={`group relative uppercase font-pixel text-[10px] py-1 transition-colors ${
-                              isActive ? 'text-white' : 'text-gray-500 hover:text-white'
-                          }`}
-                      >
-                          {item.name}
-                          <span
-                              className={`absolute -bottom-1 left-0 h-[2px] bg-violet-500 transition-all duration-300 ease-out ${
-                                  isActive ? 'w-full' : 'w-0 group-hover:w-full'
-                              }`}
-                          />
-                      </Link>
-                  );
-              })}
-          </div>
+        <div className="shrink-0 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Search (Command K)"
+            title="Search  ⌘K"
+            className={`h-10 w-10 flex items-center justify-center text-fg-muted hover:text-fg border border-transparent hover:border-line transition-colors duration-150 ${focus}`}
+          >
+            <Search size={20} strokeWidth={1.5} />
+          </button>
+          <Link
+            href="/finder"
+            aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
+            className={`h-10 flex items-center gap-2 px-4 font-mono text-ds-label whitespace-nowrap border border-fg-muted text-fg hover:bg-fg hover:text-surface-page hover:border-fg transition-colors duration-150 ${focus}`}
+          >
+            Help me pick
+          </Link>
+        </div>
       </nav>
     </div>
   );

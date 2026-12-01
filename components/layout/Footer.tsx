@@ -3,16 +3,48 @@
 import { type FC, useEffect, useState } from 'react';
 import Link from '../ui/HoverPrefetchLink';
 import { siteConfig } from '../../config/site';
-import { useConsent } from '../privacy/ConsentContext';
 import { retroAuth } from '../../lib/auth';
+import { FaceButtons } from './DesktopHeader';
 
 interface FooterProps {
   version: string;
 }
 
+/* The footer in the design system (2026-11-30): the colour bar stays as it was; links are
+ * grouped in sentence case; the small print and the version / online / Loc: Mars status
+ * share one quiet bottom line, with Loc: Mars at the bottom right. */
+
+const EXPLORE = [
+  { label: 'Consoles', href: '/consoles' },
+  { label: 'VS Mode', href: '/arena' },
+  { label: 'News & Guides', href: '/news' },
+  { label: 'Fabricators', href: '/fabricators' },
+  { label: 'Help me pick', href: '/finder' },
+];
+
+const SITE = [
+  { label: 'About', href: '/about' },
+  { label: 'Credits', href: '/credits' },
+];
+
+const LEGAL = [
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Terms', href: '/terms' },
+];
+
+const linkCls = 'text-ds-label text-fg-secondary hover:text-fg transition-colors';
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h2 className="font-mono text-ds-caption text-fg-muted">{title}</h2>
+      <ul className="mt-3 space-y-2">{children}</ul>
+    </div>
+  );
+}
+
 const Footer: FC<FooterProps> = ({ version }) => {
   const currentYear = new Date().getFullYear();
-  const { reset } = useConsent();
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -24,64 +56,52 @@ const Footer: FC<FooterProps> = ({ version }) => {
   }, []);
 
   return (
-    <footer className="w-full bg-bg-primary shrink-0 z-10 relative">
-      {/* Swiss Gradient Line - Full Spectrum */}
+    <footer className="w-full bg-surface-page shrink-0 z-10 relative">
+      {/* The colour bar, kept from the old footer */}
       <div className="w-full h-[2px] bg-gradient-to-r from-[#ff4f00] via-pink-500 via-violet-500 via-cyan-500 to-[#10b981]" />
 
-      <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-0">
-        
-        {/* Left: Branding & Legal */}
-        <div className="flex flex-col items-center md:items-start gap-1 text-xs font-sans text-text-muted">
-           <Link href="/" className="font-bold text-text-primary tracking-tight uppercase hover:text-primary transition-colors">
-             The Retro Circuit
-           </Link>
-           <span className="text-[10px]">© {currentYear} All Rights Reserved.</span>
-           {/* Amazon specifies this sentence verbatim. The second one covers the other
-               retailers, which Amazon's wording does not. */}
-           <span className="text-[10px]">As an Amazon Associate I earn from qualifying purchases.</span>
-           <span className="text-[10px] text-zinc-600">
-             Some other retailer links may also earn a commission. It never affects what we
-             list, how devices rank, or the specs we publish.
-           </span>
-           <button
-             onClick={reset}
-             className="text-[10px] uppercase text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer text-left"
-           >
-             Cookie Settings
-           </button>
+      <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-10 pb-8">
+        <div className="grid grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-x-6 gap-y-8">
+          <div className="col-span-2 md:col-span-1">
+            <Link href="/" className="inline-flex items-center gap-2.5 text-ds-body font-semibold text-fg hover:text-fg-secondary transition-colors">
+              <FaceButtons />
+              Retro Circuit
+            </Link>
+            <p className="mt-3 max-w-[32ch] text-ds-label text-fg-secondary">Every handheld. Every spec. Compared side by side.</p>
+          </div>
+
+          <Group title="Explore">
+            {EXPLORE.map((l) => <li key={l.href}><Link href={l.href} className={linkCls}>{l.label}</Link></li>)}
+          </Group>
+
+          <Group title="The site">
+            {SITE.map((l) => <li key={l.href}><Link href={l.href} className={linkCls}>{l.label}</Link></li>)}
+            <li><a href={siteConfig.links.email} className={linkCls}>Contact</a></li>
+            {isAdmin && <li><Link href="/admin" className={linkCls}>Admin</Link></li>}
+          </Group>
+
+          <Group title="Legal">
+            {LEGAL.map((l) => <li key={l.href}><Link href={l.href} className={linkCls}>{l.label}</Link></li>)}
+          </Group>
         </div>
 
-        {/* Center: Navigation */}
-        <nav className="flex flex-wrap justify-center items-center gap-6 text-xs font-sans font-medium tracking-wide text-text-secondary">
-           {siteConfig.routes.map((route) => (
-              <Link
-                key={route.href}
-                href={route.href}
-                className="hover:text-primary transition-colors duration-200"
-              >
-                {route.label}
-              </Link>
-           ))}
-           {isAdmin && (
-             <Link
-               href="/admin"
-               className="hover:text-primary transition-colors duration-200"
-             >
-               Admin
-             </Link>
-           )}
-        </nav>
-
-        {/* Right: System Status */}
-        <div className="flex items-center gap-4 text-[10px] font-mono text-text-secondary tracking-wider uppercase">
-           <span>VER: {version}</span>
-           <span className="flex items-center gap-2 text-emerald-500">
-             ONLINE
-             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_5px_currentColor]"></span>
-           </span>
-           <span className="hidden sm:inline opacity-50">LOC: MARS</span>
+        <div className="mt-10 pt-5 border-t border-line flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div className="space-y-1 font-mono text-ds-caption text-fg-muted max-w-[70ch]">
+            <p>© {currentYear} The Retro Circuit.</p>
+            {/* Amazon specifies this sentence verbatim. The second one covers the other
+                retailers, which Amazon's wording does not. */}
+            <p>As an Amazon Associate I earn from qualifying purchases.</p>
+            <p>Some other retailer links may also earn a commission. It never affects what we list, how devices rank, or the specs we publish.</p>
+          </div>
+          <div className="shrink-0 flex items-center gap-4 font-mono text-ds-caption text-fg-muted">
+            <span>Ver {version}</span>
+            <span className="flex items-center gap-1.5 text-emerald-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />
+              Online
+            </span>
+            <span>Loc: Mars</span>
+          </div>
         </div>
-
       </div>
     </footer>
   );

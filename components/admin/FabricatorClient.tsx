@@ -7,6 +7,7 @@ import SwissButton from '../console/swiss/SwissButton';
 import { ManufacturerForm } from '@/components/admin/ManufacturerForm';
 import SwissModal from '../console/swiss/SwissModal';
 import { deleteManufacturer } from '@/app/actions';
+import CheckedToggle from './CheckedToggle';
 
 interface FabricatorClientProps {
     initialManufacturers: Manufacturer[];
@@ -19,6 +20,7 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
     const searchParams = useSearchParams();
     const [manufacturers, setManufacturers] = useState(initialManufacturers);
     const [search, setSearch] = useState('');
+    const [checkFilter, setCheckFilter] = useState<'ALL' | 'CHECKED' | 'UNCHECKED'>('ALL');
 
     // SwissModal State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -43,9 +45,11 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
         }
     }, [searchParams, manufacturers]);
 
+    const isChecked = (m: Manufacturer) => Boolean((m as any).checked_at);
     const filteredManufacturers = manufacturers.filter(m =>
-        m.name.toLowerCase().includes(search.toLowerCase()) ||
-        (m.country && m.country.toLowerCase().includes(search.toLowerCase()))
+        (m.name.toLowerCase().includes(search.toLowerCase()) ||
+        (m.country && m.country.toLowerCase().includes(search.toLowerCase()))) &&
+        (checkFilter === 'ALL' || (checkFilter === 'CHECKED') === isChecked(m))
     );
 
     const handleOpenCreate = () => {
@@ -100,7 +104,18 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
             </div>
 
             {/* Controls */}
-            <div className="flex justify-end mb-6">
+            <div className="flex flex-col md:flex-row md:justify-between gap-3 mb-6">
+                <div className="flex flex-wrap gap-2">
+                    {([['ALL', 'ALL'], ['CHECKED', 'CHECKED BY HAND'], ['UNCHECKED', 'NOT CHECKED']] as const).map(([key, label]) => (
+                        <button
+                            key={key}
+                            onClick={() => setCheckFilter(key)}
+                            className={`font-mono text-[10px] px-3 py-1 border transition-colors uppercase tracking-wider ${checkFilter === key ? 'bg-white text-black border-white font-bold' : 'bg-black text-gray-500 border-gray-800 hover:text-white hover:border-gray-600'}`}
+                        >
+                            {label} ({key === 'ALL' ? manufacturers.length : manufacturers.filter(m => (key === 'CHECKED') === isChecked(m)).length})
+                        </button>
+                    ))}
+                </div>
                 <div className="relative w-full md:w-auto">
                      <input
                         type="text"
@@ -164,6 +179,10 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
                                 </div>
                             );
                         })()}
+
+                        <div className="relative z-10 mb-3">
+                            <CheckedToggle kind="brand" id={manu.id} checkedAt={(manu as any).checked_at} compact />
+                        </div>
 
                         <div className="mt-auto relative z-10 flex justify-between items-center border-t border-border-normal pt-4">
                             <span className="text-[9px] font-mono text-gray-600 group-hover:text-gray-400">ID: {manu.id.substring(0,6)}</span>

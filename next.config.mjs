@@ -1,6 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Turns on forbidden() / unauthorized() and their app/forbidden.tsx + app/unauthorized.tsx pages.
+  experimental: { authInterrupts: true },
+  // The link preview cards read their fonts from disk; VS pairs outside the prebuilt set
+  // draw theirs on demand, so the files must travel with those functions.
+  outputFileTracingIncludes: {
+    '/og/**': ['./assets/og-fonts/**'],
+    '/consoles/**': ['./assets/og-fonts/**'],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -51,6 +59,7 @@ const nextConfig = {
     return [
       // ─── Defunct legacy routes → homepage ───
       { source: '/signals', destination: '/', permanent: true },
+      { source: '/roadmap', destination: '/', permanent: true },
       { source: '/archive', destination: '/', permanent: true },
       // ─── Admin: three buy-path queues merged into one tabbed screen ───
       // Not permanent: these are admin-only URLs behind auth, never indexed, and a 308

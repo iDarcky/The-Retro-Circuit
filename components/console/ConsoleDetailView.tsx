@@ -3,6 +3,7 @@
 import { useState, useEffect, type FC, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ConsoleDetails, ConsoleSpecs, ConsoleVariant } from '../../lib/types';
+import { variantLabel } from '../../lib/variants/label';
 import ConsoleHero from './swiss/ConsoleHero';
 import type { CatalogueStats } from '../../app/actions/scoring';
 import ConsoleTabs from './swiss/ConsoleTabs';
@@ -10,8 +11,7 @@ import PlayabilityTiers from './swiss/PlayabilityTiers';
 import { pickBuyTarget } from '../../lib/affiliate';
 import Section from './swiss/Section';
 import VariantGuide from './swiss/VariantGuide';
-import TierComparison from './swiss/TierComparison';
-import { circuitScore, percentileOf } from '../../lib/scoring/circuit-score';
+import { circuitScore } from '../../lib/scoring/circuit-score';
 import PlayabilityMatrix from './PlayabilityMatrix';
 import { getConsoleImage } from '../../lib/utils';
 
@@ -72,7 +72,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     // Modal State
     const [isVariantModalOpen, setIsVariantModalOpen] = useState(false);
     const [isEmulationModalOpen, setIsEmulationModalOpen] = useState(false);
-    const [techViewMode, setTechViewMode] = useState<'grid' | 'table' | 'ribbon'>('grid');
 
     useEffect(() => {
         const variantSlug = searchParams?.get('variant');
@@ -128,11 +127,16 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     };
 
     const TABS = [
-        ...(variants.length > 1 ? [{ id: 'configurations', label: 'Configurations' }] : []),
         { id: 'playability', label: 'Playability' },
-        { id: 'tech', label: 'Specification' },
-        { id: 'similar', label: 'Similar' },
+        { id: 'tech', label: 'Specs' },
     ];
+    const [activeTab, setActiveTab] = useState<string>(TABS[0].id);
+    // Open the tab named in the URL (#tech, #about), so shared links land on it.
+    useEffect(() => {
+        const h = window.location.hash.slice(1);
+        if (h && TABS.some(t => t.id === h)) setActiveTab(h);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Recomputed here so the comparison strip can stand on its own; the hero does the
     // same arithmetic for its cards. Both read the one formula in lib/scoring.
@@ -141,7 +145,6 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
         consoleData.setup_ease_score,
         consoleData.community_score,
     );
-    const heroTierStats = heroScore && catalogueStats ? catalogueStats[heroScore.reach] : undefined;
     const heroPrice = currentVariant?.price_avg_usd ?? currentVariant?.price_launch_usd ?? null;
     const stickyBuy = pickBuyTarget({
         asin: currentVariant?.amazon_asin,
@@ -151,13 +154,15 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
     });
 
     return (
-        <div className="w-full min-h-screen bg-[#09090b] text-white selection:bg-orange-500/30 selection:text-white pb-20">
+        <div data-page="vault" className="w-full min-h-screen bg-surface-page text-fg pb-20">
 
              {/* FOLD: the device, the price, the tier, the two actions. */}
              <ConsoleHero
                 consoleData={consoleData}
                 specs={mergedSpecs}
                 variant={currentVariant}
+                variants={variants}
+                onVariant={handleVariantChange}
                 profile={emulationProfile}
                 shots={heroShots}
                 heroIndex={heroIndex}
@@ -168,65 +173,33 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 shareCopied={shareCopied}
                 catalogueStats={catalogueStats}
                 successor={successor}
-                belowImage={consoleData.description ? (
-                    <div id="analysis" className="scroll-mt-32 rc-rule-top pt-[18px] mt-10">
-                        <h2 className="font-pixel text-[13px] md:text-[15px] text-violet-500 uppercase tracking-widest mb-5">
-                            System Analysis
-                        </h2>
-                        <SystemAnalysis description={consoleData.description} />
-                    </div>
-                ) : null}
              />
 
+             <div>
              <ConsoleTabs
                 tabs={TABS}
+                active={activeTab}
+                onSelect={setActiveTab}
                 device={{
                     name: consoleData.name,
                     imageUrl: heroShots[0]?.url ?? consoleData.image_url ?? null,
                     brand: consoleData.manufacturer?.name,
-                    variantName: variants.length > 1 ? currentVariant?.variant_name : null,
+                    variantName: variants.length > 1 ? variantLabel(currentVariant?.variant_name) : null,
                     price: heroPrice ? Number(heroPrice) : null,
                     buyUrl: stickyBuy?.url,
                     buyLabel: stickyBuy?.confidence === 'direct' ? `Buy on ${stickyBuy.vendor}` : 'Check price',
                 }}
              />
 
-             <main className="max-w-[1600px] mx-auto px-4 md:px-8 mt-10 animate-fadeIn">
-
-                {/* CONFIGURATIONS — the question only this site can answer, so it leads
-                    on any device that ships in more than one. */}
-                {variants.length > 1 && (
-                    <Section
-                        id="configurations"
-                        first
-                        eyebrow={`${variants.length} configurations of this device`}
-                        title="WHICH ONE TO BUY"
-                        actions={
-                            <button
-                                type="button"
-                                onClick={() => setIsVariantModalOpen(true)}
-                                className="px-3 py-2 border border-white/15 text-gray-400 hover:border-white hover:text-white
-                                           font-mono text-[10px] uppercase tracking-widest transition-colors"
-                            >
-                                Full spec table
-                            </button>
-                        }
-                    >
-                        <VariantGuide
-                            variants={variants}
-                            selectedId={selectedVariantId}
-                            onSelect={handleVariantChange}
-                            consoleSlug={consoleData.slug}
-                        />
-                    </Section>
-                )}
+             <main id="console-panels" className="max-w-[1064px] mx-auto px-4 md:px-8 mt-10 scroll-mt-32">
 
                 {/* PLAYABILITY — the site's one unique asset. */}
                 <Section
                     id="playability"
-                    first={variants.length <= 1}
+                        first
+                        hidden={activeTab !== 'playability'}
                     eyebrow="Measured per system, not estimated"
-                    title="PLAYABILITY"
+                    title="Playability"
                 >
                     <PlayabilityTiers profile={emulationProfile} />
                 </Section>
@@ -234,42 +207,47 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                 {/* SPECIFICATION */}
                 <Section
                     id="tech"
-                    eyebrow="Every recorded field for this configuration"
-                    title="FULL SPECIFICATIONS"
-                    actions={
-                        <div className="flex gap-px" role="group" aria-label="Specification layout">
-                            {(['grid', 'table', 'ribbon'] as const).map(mode => (
-                                <button
-                                    key={mode}
-                                    type="button"
-                                    onClick={() => setTechViewMode(mode)}
-                                    aria-pressed={techViewMode === mode}
-                                    className={`px-2.5 py-1.5 border font-mono text-[9px] uppercase tracking-wider transition-colors ${
-                                        techViewMode === mode
-                                            ? 'border-white bg-white text-black'
-                                            : 'border-white/10 text-gray-500 hover:text-white hover:border-white/40'
-                                    }`}
-                                >
-                                    {mode}
-                                </button>
-                            ))}
-                        </div>
-                    }
+                        first
+                        hidden={activeTab !== 'tech'}
+                    eyebrow={variants.length > 1 ? `For the ${variantLabel(currentVariant?.variant_name)} configuration` : 'Every recorded field'}
+                    title="Specifications"
                 >
-                     <TechnicalReference mergedSpecs={mergedSpecs} viewMode={techViewMode as 'grid' | 'table' | 'ribbon'} />
+                     {/* Configurations, when there are several: what changes between them and
+                         what each step costs. The picker in the top panel switches between them. */}
+                     {variants.length > 1 && (
+                         <div className="mb-10">
+                             <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+                                 <h3 className="font-pixel text-ds-caption text-fg">{variants.length} configurations</h3>
+                                 <button
+                                     type="button"
+                                     onClick={() => setIsVariantModalOpen(true)}
+                                     className="font-mono text-ds-caption text-fg-muted hover:text-fg underline underline-offset-4 transition-colors"
+                                 >
+                                     Full comparison table
+                                 </button>
+                             </div>
+                             <VariantGuide
+                                 variants={variants}
+                                 selectedId={selectedVariantId}
+                                 onSelect={handleVariantChange}
+                                 consoleSlug={consoleData.slug}
+                             />
+                         </div>
+                     )}
+                     <TechnicalReference mergedSpecs={mergedSpecs}  />
                 </Section>
 
-                {/* ROW 4: LINKS — reviews and retail */}
-                {/* Guard on approval, not on the raw rows. Nothing from the import is
-                    approved, so this section is absent until someone greenlights a link
-                    in /admin/revenue, and appears by itself once they do. */}
-                {(consoleData.links ?? []).some(l => l.approved) && (
-                    <Section id="links" eyebrow="Reviews and retail" title="ELSEWHERE">
-                        <ConsoleLinks
-                            links={consoleData.links}
-                            productName={consoleData.name}
-                            manufacturerName={consoleData.manufacturer?.name}
-                        />
+             </main>
+             </div>
+
+             {/* Below the tabs: always shown. The tab bar's sticky area ends above this. */}
+             <div className="max-w-[1064px] mx-auto px-4 md:px-8">
+                {/* ABOUT — the description, below the specs so it does not split the fold. */}
+                {consoleData.description && (
+                    <Section id="about" eyebrow="What it is and who it suits" title="About">
+                        <div className="max-w-[72ch]">
+                            <SystemAnalysis description={consoleData.description} />
+                        </div>
                     </Section>
                 )}
 
@@ -278,43 +256,33 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
                     they are one section rather than two the reader has to join up. */}
                 <Section
                     id="similar"
-                    eyebrow={heroScore ? `Ranked against tier ${heroScore.reach}` : 'Comparable devices'}
-                    title="HOW IT STANDS"
+                    eyebrow={heroScore ? `Close in price and reach, tier ${heroScore.reach}` : 'Comparable devices'}
+                    title="Similar handhelds"
                 >
-                     {heroScore && (
-                         <div className="mb-10">
-                             <TierComparison
-                             reach={heroScore.reach}
-                             stats={heroTierStats}
-                             price={heroPrice ? Number(heroPrice) : null}
-                             pricePercentile={heroPrice && heroTierStats?.prices.length
-                                 ? percentileOf(Number(heroPrice), heroTierStats.prices) : null}
-                             score={heroScore.score}
-                             scorePercentile={heroTierStats?.scores.length
-                                 ? percentileOf(heroScore.score, heroTierStats.scores) : null}
-                             batteryMah={mergedSpecs.battery_capacity_mah}
-                             batteryWh={mergedSpecs.battery_capacity_wh}
-                             batteryPercentile={
-                                 // Rank against the population that shares this device's unit.
-                                 mergedSpecs.battery_capacity_wh && heroTierStats?.batteriesWh.length
-                                     ? percentileOf(Number(mergedSpecs.battery_capacity_wh), heroTierStats.batteriesWh)
-                                     : mergedSpecs.battery_capacity_mah && heroTierStats?.batteriesMah.length
-                                         ? percentileOf(Number(mergedSpecs.battery_capacity_mah), heroTierStats.batteriesMah)
-                                         : null
-                             }
-                        />
-                         </div>
-                     )}
                      <SimilarConsoles currentConsole={consoleData} />
                 </Section>
 
-             </main>
+                {/* ROW 4: LINKS — reviews and retail */}
+                {/* Guard on approval, not on the raw rows. Nothing from the import is
+                    approved, so this section is absent until someone greenlights a link
+                    in /admin/revenue, and appears by itself once they do. */}
+                {(consoleData.links ?? []).some(l => l.approved) && (
+                    <Section id="links" eyebrow="Reviews and retail" title="Elsewhere">
+                        <ConsoleLinks
+                            links={consoleData.links}
+                            productName={consoleData.name}
+                            manufacturerName={consoleData.manufacturer?.name}
+                        />
+                    </Section>
+                )}
+
+             </div>
 
             {/* VARIANT COMPARISON MODAL */}
             <SwissModal
                 isOpen={isVariantModalOpen}
                 onClose={() => setIsVariantModalOpen(false)}
-                title={`VARIANT COMPARISON // ${consoleData.name}`}
+                title={`Compare configurations: ${consoleData.name}`}
             >
                 <VariantComparisonTable variants={variants} baseSpecs={consoleData.specs || {}} />
             </SwissModal>
@@ -323,7 +291,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
             <SwissModal
                 isOpen={isEmulationModalOpen}
                 onClose={() => setIsEmulationModalOpen(false)}
-                title={`EMULATION MATRIX // ${consoleData.name}`}
+                title={`Emulation matrix: ${consoleData.name}`}
             >
                 <div className="p-4 md:p-8">
                      <PlayabilityMatrix profile={emulationProfile} />

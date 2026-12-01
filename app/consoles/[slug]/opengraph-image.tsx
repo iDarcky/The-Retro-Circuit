@@ -1,7 +1,8 @@
 import { supabaseAnon } from '../../../lib/supabase/anon';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
 import { fetchConsoleList } from '../../../app/actions/consoles';
-import { renderConsoleCard, OG_SIZE, OG_RENDERABLE, type ConsoleCardData } from '../../../lib/og/console-card';
+import { renderConsoleCard, OG_SIZE, type ConsoleCardData } from '../../../lib/og/console-card';
+import { ogFonts, ogPhoto } from '../../../lib/og/assets';
 
 /* The card a console link unfurls into.
  *
@@ -54,10 +55,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             card.name = c.name ?? card.name;
             card.brand = mfg?.name ?? '';
 
-            // Satori cannot decode WebP and the uploader writes WebP, so an unusable URL
-            // is dropped here rather than failing to load during the build.
-            const candidate = c.image_url ?? def?.image_url ?? null;
-            card.image = candidate && OG_RENDERABLE.test(candidate) ? candidate : null;
+            // Re-encoded to PNG by ogPhoto, because Satori cannot decode the WebP photos.
+            card.image = await ogPhoto(c.image_url ?? def?.image_url ?? null);
 
             const prices = variants
                 .map(v => v.price_avg_usd || v.price_launch_usd || 0)
@@ -70,7 +69,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             const cs = circuitScore(profile, c.setup_ease_score, c.community_score);
             if (cs) {
                 card.scoreValue = String(cs.score);
-                card.scoreLabel = `Circuit Score · Tier ${cs.reach}`;
+                card.scoreParts = cs.parts;
             }
 
             const facts: string[] = [];
@@ -85,5 +84,5 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         // A card with the name on it still beats a blank rectangle.
     }
 
-    return renderConsoleCard(card);
+    return renderConsoleCard(card, await ogFonts());
 }

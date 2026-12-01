@@ -12,6 +12,7 @@
     "gsc:report": "tsx scripts/gsc-report.ts"
   },
   "dependencies": {
+    "@radix-ui/react-select": "^2.4.1",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.98.0",
     "@upstash/ratelimit": "^2.0.8",

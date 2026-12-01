@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** March 2026
+**Last updated:** November 2026
 
 We are **The Retro Circuit** ("we", "us", "our"). We operate the website [theretrocircuit.com](https://theretrocircuit.com). This Privacy Policy explains what data we collect, why we collect it, and how we handle it.
 
@@ -8,13 +8,13 @@ You can contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircu
 
 ---
 
-## 1. Who This Applies To
+## 1. Who this applies to
 
 This policy applies to all visitors and users of theretrocircuit.com. The Site is not intended for children under 13. If you believe we have inadvertently collected data from a child under 13, please contact us and we will delete it promptly.
 
 ---
 
-## 2. What We Collect
+## 2. What we collect
 
 ### Information you provide
 
@@ -29,7 +29,7 @@ We do not use advertising cookies, tracking pixels, or third-party ad networks.
 
 ---
 
-## 3. Why We Collect It
+## 3. Why we collect it
 
 | Data | Purpose | Legal basis (GDPR) |
 |---|---|---|
@@ -39,7 +39,7 @@ We do not use advertising cookies, tracking pixels, or third-party ad networks.
 
 ---
 
-## 4. How We Store and Process Your Data
+## 4. How we store and process your data
 
 Your data is stored and processed by the following third-party services:
 
@@ -52,7 +52,7 @@ All third-party processors are bound by data processing agreements and handle yo
 
 ---
 
-## 5. Affiliate Links
+## 5. Affiliate links
 
 The Site contains affiliate links to Amazon and other retailers. When you click an affiliate link, you leave our Site and are subject to the privacy policy of the destination site. We do not share your personal data with affiliate partners.
 
@@ -60,7 +60,7 @@ The Site contains affiliate links to Amazon and other retailers. When you click 
 
 ---
 
-## 6. Your Rights (GDPR)
+## 6. Your rights (GDPR)
 
 If you are located in the EU, UK, Iceland, Liechtenstein, or Norway, you have the following rights regarding your personal data:
 
@@ -75,19 +75,19 @@ To exercise any of these rights, contact us at [contact@theretrocircuit.com](mai
 
 ---
 
-## 7. Your Rights (US — California)
+## 7. Your rights (US, California)
 
 If you are a California resident, you have rights under the CCPA, including the right to know what personal information we collect, the right to delete it, and the right not to be discriminated against for exercising these rights. We do not sell personal information. To exercise your rights, contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
 
 ---
 
-## 8. Managing Consent
+## 8. Managing consent
 
-You can reset your cookie preferences at any time via the cookie settings link in the footer.
+The Site sets no tracking cookies, so there is no cookie banner. Newsletter consent can be withdrawn at any time with the unsubscribe link in any email we send.
 
 ---
 
-## 9. Data Requests
+## 9. Data requests
 
 To exercise any of your data rights, contact us at:
 contact@theretrocircuit.com
@@ -97,7 +97,7 @@ We will respond within 30 days.
 
 ---
 
-## 10. Email Communications
+## 10. Email communications
 
 If you subscribe to our newsletter, we will send you a monthly update about new consoles, spec changes, and features on The Retro Circuit. You can unsubscribe at any time by clicking the unsubscribe link in any email, or by emailing us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
 
@@ -105,7 +105,7 @@ We send emails from [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com
 
 ---
 
-## 11. Data Retention
+## 11. Data retention
 
 We retain your email address for as long as you are subscribed to our newsletter or have an active account. If you unsubscribe or delete your account, we will remove your personal data within 30 days, except where we are required by law to retain it.
 
@@ -117,13 +117,13 @@ The Site does not use tracking or advertising cookies. Vercel Analytics and Goat
 
 ---
 
-## 13. Data Transfers
+## 13. Data transfers
 
 Your data may be transferred to and stored in countries outside the European Economic Area, including the United States, where our hosting provider Vercel operates. These transfers are covered by appropriate safeguards including standard contractual clauses.
 
 ---
 
-## 14. Changes to This Policy
+## 14. Changes to this policy
 
 We may update this Privacy Policy from time to time. The "Last updated" date at the top of this page will reflect any changes. Continued use of the Site after changes are posted constitutes your acceptance of the revised policy.
 

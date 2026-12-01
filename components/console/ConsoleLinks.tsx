@@ -1,5 +1,5 @@
 import type { ConsoleLink } from '../../lib/types';
-import { getBuyUrl } from '../../lib/affiliate';
+import { getBuyUrl, withAffiliate } from '../../lib/affiliate';
 import AffiliateLink from './AffiliateLink';
 import AffiliateDisclosure from './swiss/AffiliateDisclosure';
 
@@ -31,8 +31,8 @@ function isAmazon(url: string): boolean {
  * Amazon one is rebuilt through `getBuyUrl` — rendering the stored url directly would
  * send the visitor to Amazon with no tag attached and earn nothing on the sale.
  *
- * Non-Amazon vendors (AliExpress, Anbernic, Indiegogo…) have no programme wired up, so
- * they render as plain outbound links. Reviews are third-party editorial: `nofollow` so
+ * Non-Amazon vendors go through `withAffiliate`, which tags shops we have a programme
+ * for (config/affiliates.ts) and leaves the rest as plain outbound links. Reviews are third-party editorial: `nofollow` so
  * we do not pass ranking signal to 100+ external domains from every console page.
  */
 export default function ConsoleLinks({ links, productName, manufacturerName }: ConsoleLinksProps) {
@@ -54,7 +54,7 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
         <div className="space-y-8">
             {vendors.length > 0 && (
                 <section>
-                    <h3 className="font-pixel text-xs text-white uppercase tracking-widest mb-4 border-b border-white/10 pb-2">
+                    <h3 className="font-pixel text-ds-caption text-fg mb-4 border-b border-line pb-2">
                         Where to buy
                     </h3>
                     <ul className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -76,7 +76,7 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
                                             productName={productName || label}
                                             linkType={asin ? 'product' : 'search'}
                                             placement="console_detail"
-                                            className="block p-3 border border-violet-500/30 bg-violet-500/[0.03] hover:bg-violet-500/[0.08] hover:border-violet-500 transition-colors font-mono text-[11px] text-violet-300 uppercase tracking-wider truncate"
+                                            className="block p-3 border border-fg-muted bg-surface-raised hover:bg-surface-raised hover:border-fg transition-colors font-mono text-ds-label text-fg truncate"
                                         >
                                             {label}
                                         </AffiliateLink>
@@ -87,10 +87,11 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
                             return (
                                 <li key={link.id}>
                                     <a
-                                        href={link.url}
+                                        href={withAffiliate(link.url)}
+                                        data-placement="console_links"
                                         target="_blank"
                                         rel="noopener noreferrer nofollow sponsored"
-                                        className="block p-3 border border-white/10 hover:bg-white/[0.04] hover:border-white/30 transition-colors font-mono text-[11px] text-gray-300 uppercase tracking-wider truncate"
+                                        className="block p-3 border border-line hover:bg-surface-raised hover:border-fg-muted transition-colors font-mono text-ds-label text-fg truncate"
                                     >
                                         {label}
                                     </a>
@@ -103,7 +104,7 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
 
             {reviews.length > 0 && (
                 <section>
-                    <h3 className="font-pixel text-xs text-white uppercase tracking-widest mb-4 border-b border-white/10 pb-2">
+                    <h3 className="font-pixel text-ds-caption text-fg mb-4 border-b border-line pb-2">
                         Reviews elsewhere
                     </h3>
                     <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -115,13 +116,13 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
                                     href={link.url}
                                     target="_blank"
                                     rel="noopener noreferrer nofollow"
-                                    className="flex items-center justify-between gap-3 p-3 border border-white/10
-                                               hover:bg-white/[0.04] hover:border-white/30 transition-colors"
+                                    className="flex items-center justify-between gap-3 p-3 border border-line
+                                               hover:bg-surface-raised hover:border-fg-muted transition-colors"
                                 >
-                                    <span className="font-mono text-[11px] text-gray-300 truncate">
+                                    <span className="font-mono text-ds-label text-fg truncate">
                                         {link.label || 'Review'}
                                     </span>
-                                    <span className="font-mono text-[9px] uppercase tracking-widest text-gray-600 shrink-0">
+                                    <span className="font-mono text-ds-caption text-fg-muted shrink-0">
                                         {link.kind === 'video_review' ? 'Video' : 'Article'}
                                     </span>
                                 </a>

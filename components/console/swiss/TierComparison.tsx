@@ -24,9 +24,9 @@ interface Row {
 }
 
 const TONE = {
-    emerald: { text: 'text-emerald-400', fill: 'bg-emerald-400' },
-    violet: { text: 'text-violet-400', fill: 'bg-violet-500' },
-    cyan: { text: 'text-cyan-400', fill: 'bg-cyan-400' },
+    emerald: { text: 'text-fg', fill: 'bg-fg' },
+    violet: { text: 'text-fg', fill: 'bg-fg' },
+    cyan: { text: 'text-fg', fill: 'bg-fg' },
 } as const;
 
 const Bands: FC<{ band: number; fill: string }> = ({ band, fill }) => (
@@ -51,7 +51,7 @@ const TierComparison: FC<{
     const tierSize = stats?.scores.length ?? 0;
     if (tierSize < MIN_POPULATION_FOR_RANK) {
         return (
-            <div className="border border-white/10 bg-white/[0.02] p-4 font-mono text-[11px] text-gray-500">
+            <div className="border border-line bg-surface-card p-4 font-mono text-ds-label text-fg-muted">
                 Only {tierSize} published Tier {reach} device{tierSize === 1 ? '' : 's'} to compare against —
                 rankings appear once there are {MIN_POPULATION_FOR_RANK}.
             </div>
@@ -101,26 +101,26 @@ const TierComparison: FC<{
     return (
         <div>
             <div className="flex flex-wrap items-baseline gap-3 mb-4">
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-gray-500">
+                <span className="font-mono text-ds-caption text-fg-muted">
                     Against Tier {reach} devices
                 </span>
-                <span className="ml-auto font-mono text-[9.5px] uppercase tracking-wider text-gray-600">
+                <span className="ml-auto font-mono text-ds-caption text-fg-muted">
                     {tierSize} published
                 </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--rc-hair)] border border-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--rc-hair)] border border-line">
                 {rows.map(row => {
                     const band = bandOf(row.percentile!);
                     const tone = TONE[row.tone];
                     return (
                         <div key={row.label} className="rc-cell p-4">
-                            <div className="font-mono text-[9px] uppercase tracking-widest text-gray-500 mb-2">
+                            <div className="font-mono text-ds-caption text-fg-muted mb-2">
                                 {row.label}
                             </div>
                             <div className={`font-mono text-base font-bold tabular-nums ${tone.text}`}>{row.value}</div>
                             <Bands band={band} fill={tone.fill} />
-                            <div className="font-mono text-[10px] text-gray-500 mt-2.5">
+                            <div className="font-mono text-ds-caption text-fg-muted mt-2.5">
                                 {BAND_LABELS[band]}
                                 {row.detail && <> · {row.detail}</>}
                             </div>

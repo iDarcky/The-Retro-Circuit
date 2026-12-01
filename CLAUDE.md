@@ -25,38 +25,74 @@ pnpm lint     # ESLint
 
 ---
 
-## Design System: "Vibrant Swiss" — NEVER VIOLATE
+## Design system (Nov 2026): square, flat, retro, "Apple meets 1990s Nintendo"
 
-### Anti-patterns (strictly prohibited)
-- No rounded corners — `rounded-none` or `rounded-sm` only. **Exception:** mobile bottom nav (`rounded-full`)
-- No `box-shadow` or `text-shadow`
-- No gradient text — solid only. **Exception:** hero brand name "THE CIRCUIT"
-- No neon glows, no gamer/distressed aesthetics
-- High contrast hover states (white-on-black → black-on-white)
-- Flat cards: 1px border (`border-white/10`), no shadows, hover: `bg-white/[0.04]`
+The live reference is the `/design` page. Tokens live in `app/globals.css` and
+`tailwind.config.js`, shared pieces in `components/ds`. Every public page uses these.
+**Admin pages (`/admin/*`) keep the old Swiss style on purpose; do not restyle them.**
 
-### Signal colors (semantic, use sparingly)
-| Color | Token | Meaning |
-|-------|-------|---------|
-| Violet | `text-violet-500` | Brand, primary actions, active states |
-| Cyan | `text-cyan-500` | Data, specs, technical info |
-| Orange | `text-orange-500` | Warnings, attention, beta |
-| Rose | `text-rose-500` | Errors, danger, deletion, legal |
+### Working rules (from the owner)
+- **Change only what was asked.** No unrequested redesigns or "while I was there" tweaks.
+  The header nav bar and sidebar stay exactly as they are unless the owner names them.
+- **Show a preview or mockup before any sizeable visible change**, then build. Check
+  desktop and mobile end to end before calling it done.
+- **Sentence case everywhere**: titles, buttons, labels, nav. No forced capitals, no
+  tracked-out caps eyebrows, no "01 / 02" counters.
 
-### Typography
-- `font-pixel` — Press Start 2P — major headings, hero, digital artifacts
-- `font-mono` — JetBrains Mono — specs, metadata, labels, buttons, nav
-- `font-sans` — Inter — body text, long-form, tables, reviews
+### Hard rules
+- **Square corners.** `rounded-none` everywhere; only tiny round things (a status dot) may be round.
+- **Flat.** No `box-shadow`, `text-shadow`, glows, glass or blur. Depth comes from the three
+  surface tones and 1px borders.
+- **Dark only.** There is no light theme.
+- **Use the tokens below**, not raw hex or `white/10`-style colours, in new public UI.
+
+### Tokens
+| Job | Tailwind | Notes |
+|-----|----------|-------|
+| Backgrounds | `bg-surface-page` / `bg-surface-card` / `bg-surface-raised` | `#0a0a0c` / `#111114` / `#17171b` |
+| Borders | `border-line` / `border-line-strong` | always 1px |
+| Text | `text-fg` / `text-fg-secondary` / `text-fg-muted` | |
+| Page colour | `text-page`, `bg-page`, `from-page to-page-2` | set by `data-page` on the page root |
+| Status | `text-status-success` / `-warning` / `-error` | |
+| Type scale | `text-ds-display`, `-display-sm`, `-title`, `-number`, `-heading`, `-body-lg`, `-body`, `-label`, `-caption` | 16px base, nothing under 12px |
+
+**One colour per page**, set with `data-page` on the page's root element:
+home violet `#8b5cf6`, vault (consoles) cyan `#22d3ee`, best yellow `#facc15`,
+fabricators green `#34d399`, vs blue `#3b82f6` → red `#ef4444` (player 1 / player 2),
+news orange `#fb923c`. The page colour drives the title gradient, the nav underline and
+small accents. It is not the button colour.
+
+### Type
+- `font-pixel` (Press Start 2P): page titles and section titles only.
+- `font-sans` (Geist): reading text, names, numbers.
+- `font-mono` (Geist Mono): labels, specs, metadata, small buttons.
+- Inter and JetBrains Mono are retired.
+
+### Page anatomy
+- **Page title**: pixel font, the second word in the page gradient (`bg-gradient-to-r
+  from-page to-page-2 bg-clip-text text-transparent`), then a `_` with class `ds-cursor`
+  (a slow breathing fade). This is the one place gradient text is allowed.
+- **Alignment**: index pages (Vault, Fabricators index, VS Mode hub, News & Guides) have a
+  **left-aligned** title and subtitle. Detail pages (a console, a brand, a comparison)
+  **centre** the title.
+- **Width**: content sits in `max-w-[1064px] mx-auto px-4 md:px-8`.
+- **Section titles**: `font-pixel text-ds-title`.
+- **Buttons**: two kinds only. Main action: `bg-violet-600 hover:bg-violet-500 text-white`.
+  Secondary: 1px `border-fg-muted`, hover inverts to `bg-fg text-surface-page`. Use
+  `Button` / `buttonClass` from `components/ds`.
+- **Cards and boxes**: `bg-surface-card border border-line`, hover `bg-surface-raised`.
+  Grids of boxes share borders (`pl-px pt-px` on the grid, `-ml-px -mt-px` on items).
+- **Motion**: small and purposeful, always behind `motion-safe:`, off under reduced motion.
+
+### Components (`components/ds`)
+`PageHeader`, `SectionTitle`, `Button` / `buttonClass`, `Box`, `Chip`, `Tag`, `Tabs`,
+`Input` / `Select`, `Dropdown`, `SpecGroup`. Reach for these before writing new markup.
+Admin keeps `SwissButton`, `SwissDropdown`, `SwissModal` (pass `fullScreen` for long
+data-entry forms; it also disables backdrop-click close) and `AdminInput`.
 
 ---
 
-## Component Conventions
-- **Buttons:** `SwissButton` always — the deprecated `Button` has been removed
-- **Dropdowns:** `SwissDropdown`
-- **Modals:** `SwissModal` (hard-edged, thick borders, no shadows). Pass `fullScreen` for
-  long data-entry forms — it also disables backdrop-click close so a stray click cannot
-  discard a half-filled form
-- **Admin forms:** `AdminInput` is the base input component
+## Code conventions
 
 ### Supabase clients
 - `lib/supabase/server.ts` — server-side (cookie-aware) — **forces a route dynamic**
@@ -87,7 +123,7 @@ pnpm lint     # ESLint
 - Only `/admin/*`, `/profile`, `/unsubscribe` should be dynamic (`ƒ`). Verify with the `pnpm build` route table.
 - Pages that enumerate the catalogue at build time (`/arena/[[...versus]]`, `/consoles/[facet]/[value]`, `/consoles/[slug]/opengraph-image`, `/best/[slug]`) use `generateStaticParams` with `dynamicParams` left on, so anything outside the prebuilt set still renders on demand rather than 404ing.
 - The OG card renderer runs through Satori, which has two rules worth remembering: a `div` with more than one child needs an explicit `display`, and it **cannot decode WebP** (the uploader writes WebP, so `OG_RENDERABLE` filters those URLs out). The drawing lives in `lib/og/console-card.tsx` on purpose — it is a pure function so it can be exercised without a database.
-- Middleware is scoped to `/admin`, `/profile`, `/login`, `/design`, plus `/arena/*` for the pair-order 308 only (it returns before auth and rate limiting). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
+- Middleware (`proxy.ts`, Next 16's new name for `middleware.ts`) is scoped to `/admin`, `/profile`, `/login`, `/design`, plus `/arena/*` for the pair-order 308 only (it returns before auth and rate limiting). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
 
 ## Bulk data import
 - `scripts/import-consoles.ts` — JSON → consoles/variants/emulation (validates first, `--dry-run`, imports as **draft**).
@@ -109,9 +145,9 @@ pnpm lint     # ESLint
 | `docs/PENDING_FEATURES.md` | Prioritized feature backlog (now includes the Finder, accessibility and legal/mobile items) |
 | `docs/DATA_MAPPING.md` | Spreadsheet → database column mapping, and the traps |
 | `docs/ROUTES.md` | Route documentation with payloads |
-| `docs/DESIGN.md` | Full design system spec — **in force** |
-| `docs/BRAND.md` | Brand Guidelines v2.0.0 tokens — **not yet adopted**, conflicts with the hard rules below |
-| `DESIGNAUDIT.md` | UI inconsistency tracker vs Swiss system |
+| `docs/DESIGN.md` | The old "Swiss Industrial" spec. **Superseded** for public pages by the design system above and `/design`; still describes the admin style |
+| `docs/BRAND.md` | Brand Guidelines v2.0.0 tokens — **not adopted**; the design system above wins where they differ |
+| `DESIGNAUDIT.md` | Old UI inconsistency tracker against the Swiss system (historical) |
 | `docs/CLAUDEAUDIT.md` | Product/code audit (March 2026) — historical snapshot |
 | `lib/bestof/collections.ts` | "Best Of" buying guides — filter+rank functions over live data, drive `/best/*` |
 | `lib/scoring/circuit-score.ts` | The Circuit Score: reach 40 / polish 35 / feel 25, plus percentile banding |
@@ -138,7 +174,7 @@ pnpm lint     # ESLint
 - 50 of 519 variants have an `amazon_asin`, and **41 of the 85 published consoles still have no buy path at all** (no ASIN, no approved vendor link; discontinued devices are excluded, as they need none). Amazon is not the main channel for these devices — see the playbook's channel table before assuming ASINs are the fix.
 - **Nothing imported is publicly visible until approved.** 0 of 1,332 `console_links` rows are approved, so no console currently renders a "Reviews and retail" section. 24 of those rows sit on published consoles, which is the short list worth triaging first.
 - `release_status` is flipped by hand from the `/admin` "Release date passed" panel, not automatically: public pages are `revalidate = false`, so a silent status change would not reach the site until a rebuild.
-- The 1,332 imported `console_links` rows are **raw URLs and carry no affiliate tag** — only `lib/affiliate.ts` applies `theretrocircu-20`. Rendering a `kind='vendor'` Amazon link directly earns nothing; route it through `getBuyUrl`.
+- The 1,332 imported `console_links` rows are **raw URLs and carry no affiliate tag** — only `lib/affiliate.ts` applies the tag (`config/affiliates.ts`). Rendering a `kind='vendor'` Amazon link directly earns nothing; route it through `getBuyUrl`.
 - 10 published consoles have no description. `buildSummary` in `lib/scoring/verdict.ts` drafts a spec-derived one from the emulation matrix, but **opinionated copy must be human-written** — do not mass-generate device reviews.
 - 362 of 517 variants have no `slug`, so their configurations cannot be addressed or compared individually. Some existing slugs are also terse (`8128`, `161t`) and would read better as `8gb-128gb` — worth fixing before those URLs are indexed.
 - The `supabase/migrations/` folder is a **record, not a runner**: migrations are applied through the Supabase MCP, and some file names drift from the applied version numbers. `supabase_migrations.schema_migrations` is the source of truth for what is actually applied.
@@ -147,7 +183,7 @@ pnpm lint     # ESLint
 ---
 
 ## HARD RULES — NEVER CHANGE
-- **Affiliate tag is `theretrocircu-20`** — never alter this string. Build links via `lib/affiliate.ts`.
+- **Amazon Associates tag is `trc001-20`** (owner, 2026-12-01; it replaced `theretrocircu-20`). It lives only in `config/affiliates.ts`; never alter it without the owner. Build links via `lib/affiliate.ts`.
 - **`images.unoptimized: true` in `next.config.mjs`** — intentional, do not remove
 - **80+ redirect entries in `next.config.mjs`** — never delete any existing redirect
 - **Always back up Supabase before any database migration**

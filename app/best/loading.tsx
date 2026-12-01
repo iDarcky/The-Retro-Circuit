@@ -1,5 +1,5 @@
 import RetroLoader from '../../components/ui/RetroLoader';
 
 export default function Loading() {
-  return <RetroLoader />;
+  return <RetroLoader page="best" />;
 }

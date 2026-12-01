@@ -2,6 +2,7 @@
 
 import { fetchAllConsoles } from '../../app/actions/consoles';
 import { calculateConsoleScore, ScoreBreakdown, getDeviceTierLevel } from '../../lib/finder/scoring';
+import { isBuyable, meetsMustHaves } from '../../lib/finder/features';
 
 
 export interface FinderResultConsole {
@@ -114,7 +115,15 @@ export async function getFinderResults(
             aestheticPref: searchParams.aesthetic_pref || searchParams.aesthetic || null
         };
 
-        let filteredConsoles = [...allConsoles];
+        // --- BUYABLE ONLY ---
+        // Discontinued and unreleased devices cannot be bought new, so they are not a match.
+        // This runs first: filtering it last meant a shape plus must-have that only an old
+        // device matched (vertical + dual screen = the 2DS) showed that discontinued device
+        // alone, instead of looking at other shapes.
+        const buyablePool = allConsoles.filter(c => isBuyable(c as any));
+        const pool = buyablePool.length > 0 ? buyablePool : allConsoles;
+
+        let filteredConsoles = [...pool];
         let relaxedFeatures: string[] = [];
 
         // --- Q2: FORM FACTOR HARD CUT ---
@@ -132,41 +141,22 @@ export async function getFinderResults(
         }
 
         // --- Q7: DEALBREAKERS (MUST-HAVES) ---
+        // A must-have is a promise: never drop it quietly. If nothing in the chosen
+        // shape has it, relax the shape instead and keep the must-have.
         if (inputs.features && inputs.features !== 'none') {
-            const requestedFeatures = inputs.features.split(',').map(f => f.trim().toLowerCase());
-
-            const temp = filteredConsoles.filter(consoleItem => {
-                const specs = consoleItem.specs as any || {};
-                const formFactor = consoleItem.form_factor?.toLowerCase() || '';
-                const chassisFeatures = consoleItem.chassis_features || '';
-
-                for (const req of requestedFeatures) {
-                    if (req === 'none') continue;
-
-                    if (req === 'hdmi') {
-                        if (!specs.video_output || specs.video_output.toLowerCase() === 'no' || specs.video_output.toLowerCase() === 'none') return false;
-                    } else if (req === 'bluetooth') {
-                        if (!specs.bluetooth || specs.bluetooth.toLowerCase() === 'no' || specs.bluetooth.toLowerCase() === 'none') return false;
-                    } else if (req === 'wifi') {
-                        if (!specs.wifi || specs.wifi.toLowerCase() === 'no' || specs.wifi.toLowerCase() === 'none') return false;
-                    } else if (req === 'dual_sticks') {
-                        const sticks = parseInt(specs.joysticks || '0');
-                        if (isNaN(sticks) || sticks < 2) return false;
-                    } else if (req === 'dual_screen') {
-                        const hasDualChassis = chassisFeatures.toLowerCase().includes('dual screen');
-                        const isClamshell = formFactor === 'clamshell';
-                        const screen = parseFloat(specs.screen_size_inch || '0');
-                        if (!hasDualChassis && !isClamshell && screen < 5.0) return false;
-                    }
-                }
-                return true;
-            });
-
+            const requested = inputs.features.split(',').map(f => f.trim().toLowerCase()).filter(f => f && f !== 'none');
+            const withFeatures = (list: typeof allConsoles) => list.filter(c => meetsMustHaves(c as any, requested));
+            const temp = withFeatures(filteredConsoles);
             if (temp.length > 0) {
                 filteredConsoles = temp;
             } else {
-                // progressive fallback: try removing feature filters if they eliminate EVERYTHING
-                relaxedFeatures.push('features');
+                const anyShape = withFeatures(pool);
+                if (anyShape.length > 0) {
+                    filteredConsoles = anyShape;
+                    if (!relaxedFeatures.includes('form_factor')) relaxedFeatures.push('form_factor');
+                } else {
+                    relaxedFeatures.push('features');
+                }
             }
         }
 
@@ -203,12 +193,22 @@ export async function getFinderResults(
 
         if (scoredConsoles.length === 0) return [];
 
+        // Only recommend devices that actually play what was asked for, when enough do.
+        // Without this a $90 device that struggles with PS2 could come second for a PS2 ask.
+        if (inputs.targetTier) {
+            const capable = scoredConsoles.filter(c => (c._breakdown?.tierFit ?? 0) >= 0.6);
+            if (capable.length >= 3) scoredConsoles.splice(0, scoredConsoles.length, ...capable);
+        }
+
         // --- SELECTION LOGIC (Multi-Pass) ---
         const finalSelection: FinderResultConsole[] = [];
         const pickedIds = new Set<string>();
 
         const getBudgetMultiplier = (price: number | null | undefined, band: string | null) => {
-            if (!band || !price) return 1.0;
+            if (!band) return 1.0;
+            // Unknown price is not "in budget": without this, a device with no price
+            // (OneXPlayer 3) won "Best performance for budget" on a $120-180 budget.
+            if (!price) return 0.05;
             let max = 9999;
             switch (band) {
                 case 'b_under_60': max = 60; break;
@@ -319,6 +319,13 @@ export async function getFinderResults(
                 finalSelection.push(runnerUp);
                 pickedIds.add(runnerUp.id);
             }
+        }
+
+        // Must-haves can leave nothing that plays the chosen games well (two screens and
+        // PS2, say). Say so on the results rather than presenting it as a clean match.
+        if (inputs.targetTier && finalSelection.length > 0 && (finalSelection[0]._breakdown?.tierFit ?? 1) < 0.6) {
+            relaxedFeatures.push('target_tier');
+            for (const r of finalSelection) r._relaxed_features = [...relaxedFeatures];
         }
 
         return finalSelection;
