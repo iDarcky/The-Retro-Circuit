@@ -55,8 +55,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             card.name = c.name ?? card.name;
             card.brand = mfg?.name ?? '';
 
-            // Re-encoded to PNG by ogPhoto, because Satori cannot decode the WebP photos.
-            card.image = await ogPhoto(c.image_url ?? def?.image_url ?? null);
+            // The pixel-art cover, re-encoded to PNG by ogPhoto (Satori cannot decode WebP).
+            card.image = await ogPhoto(def?.image_url || c.image_url || null, { width: 400, height: 380 });
 
             const prices = variants
                 .map(v => v.price_avg_usd || v.price_launch_usd || 0)

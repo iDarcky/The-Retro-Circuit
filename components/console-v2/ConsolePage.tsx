@@ -281,7 +281,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             config: variants.length > 1 && variantId !== defaultId ? variantLabel(variant?.variant_name) : null,
                             price,
                             score,
-                            image: shots[0]?.url || variant?.image_url || c.image_url,
+                            // The pixel-art cover, not the gallery photos (owner, 2026-12-01).
+                            image: variant?.image_url || c.image_url || (variants.find((v) => v.is_default) ?? variants[0])?.image_url || null,
                             specs: keySpecs,
                             path: `/consoles/${c.slug}`,
                         })}

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { C, Dots, OG_SIZE, RainbowBar, BrandMark, Tag, nameSize } from './frame';
-import type { OgFont } from './assets';
+import type { OgFont, OgImage } from './assets';
 
 /* The link preview of a console page (1200 x 630), as a pure function of fetched data,
  * so it can be rendered in a test without a database.
@@ -22,8 +22,8 @@ export interface ConsoleCardData {
     scoreValue?: string | null;
     /** reach / polish / feel, each 0-100, for the three-colour bar. */
     scoreParts?: { reach: number; polish: number; feel: number } | null;
-    /** A PNG data URL from ogPhoto(), or null. */
-    image?: string | null;
+    /** The pixel-art image from ogPhoto(), already sized for the box, or null. */
+    image?: OgImage | null;
     facts?: string[];
 }
 
@@ -88,7 +88,7 @@ export function ConsoleCard({ d }: { d: ConsoleCardData }) {
                     <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
                         {d.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={d.image} alt="" width={400} height={380} style={{ objectFit: 'contain' }} />
+                            <img src={d.image.src} alt="" width={d.image.width} height={d.image.height} style={{ objectFit: 'contain' }} />
                         ) : (
                             <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 22, color: 'rgba(255,255,255,0.8)' }}>No photo yet</div>
                         )}

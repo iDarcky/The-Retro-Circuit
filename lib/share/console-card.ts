@@ -3,7 +3,7 @@
  * feed without cropping, like the Finder card. Drawn with the shared kit in ./canvas. */
 
 import {
-    SHARE, fonts, fontsReady, createCanvas, loadImage, rect, strokeRect, dotGrid, drawContain,
+    SHARE, fonts, fontsReady, createCanvas, loadImage, rect, strokeRect, dotGrid, drawPixelArt,
     text, fitText, tag, rainbowBar, brandMark, drawBit,
 } from './canvas';
 
@@ -58,7 +58,7 @@ export async function renderConsoleCard(d: ConsoleCardData, scale = 1): Promise<
     const ph = 420;
     rect(ctx, P, y, CW, ph, CYAN_DEEP);
     dotGrid(ctx, P, y, CW, ph, 'rgba(255,255,255,0.14)');
-    if (photo) drawContain(ctx, photo, P + 60, y + 50, CW - 120, ph - 100);
+    if (photo) drawPixelArt(ctx, photo, P + 60, y + 50, CW - 120, ph - 100);
     else text(ctx, 'No photo yet', W / 2, y + ph / 2 + 10, `24px ${F.pixel}`, 'rgba(255,255,255,0.8)', 'center');
     if (d.score) tag(ctx, `Circuit Score ${d.score.score}`, P + 24, y + 24, `20px ${F.mono}`, '#ffffff', '#000000');
     y += ph;

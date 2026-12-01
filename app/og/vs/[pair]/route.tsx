@@ -44,7 +44,7 @@ async function side(id: string, variantSlug: string | null): Promise<VsSideCard 
         name: row.name,
         priceLabel: price ? `$${price}` : null,
         scoreValue: score ? String(score.score) : null,
-        image: await ogPhoto(v.image_url || row.image_url),
+        image: await ogPhoto(v.image_url || row.image_url, { width: 340, height: 220 }),
     };
 }
 

@@ -103,6 +103,18 @@ export function drawContain(ctx: Ctx, img: HTMLImageElement, x: number, y: numbe
     ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
+/** Draw pixel art scaled to fit the box, centred, with hard square pixels: a whole-number
+ *  zoom when it is smaller than the box, and no smoothing either way. */
+export function drawPixelArt(ctx: Ctx, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+    const fit = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+    const s = fit >= 1 ? Math.floor(fit) : fit;
+    const dw = Math.round(img.naturalWidth * s), dh = Math.round(img.naturalHeight * s);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(x + (w - dw) / 2), Math.round(y + (h - dh) / 2), dw, dh);
+    ctx.restore();
+}
+
 export function text(ctx: Ctx, s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left') {
     ctx.font = font;
     ctx.fillStyle = color;
