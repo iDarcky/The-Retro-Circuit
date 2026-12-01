@@ -158,7 +158,7 @@ export default function ArticleBody({ article, consoles }: { article: Article; c
                     const rival = picks[idx + 1] ?? (idx > 0 ? picks[idx - 1] : undefined);
                     return (
                         <div key={i} id={`pick-${block.slug}`} className="scroll-mt-24">
-                            <ConsolePick block={block} console={c} rival={rival} />
+                            <ConsolePick block={block} console={c} rival={rival} n={article.blocks.filter((x) => x.type === 'console').indexOf(block) + 1} />
                         </div>
                     );
                 }
