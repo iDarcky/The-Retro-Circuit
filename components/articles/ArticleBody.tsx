@@ -2,7 +2,7 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
-import type { Article } from '../../lib/articles';
+import type { Article, ConsoleBlock } from '../../lib/articles';
 import { slugifyHeading } from '../../lib/articles';
 import type { ConsoleDetails } from '../../lib/types';
 import ConsolePick from './ConsolePick';
@@ -47,42 +47,56 @@ const md: Components = {
 };
 
 /** The quick-picks table, built from the labelled console boxes in the article. */
+/* A console the database doesn't have yet ("trimui-brick-hammer") falls back to its
+ * name: field, or the slug read as words. */
+function fallbackName(b: ConsoleBlock): string {
+    return b.name || b.slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+/** The quick-picks table (2026-12-01): picture, pick, name, what it plays, and the price
+ * the writer checked. Every labelled box gets a row, published or not. */
 export function QuickPicks({ article, consoles }: { article: Article; consoles: Map<string, ConsoleDetails> }) {
-    const rows = article.blocks.flatMap((b) => (b.type === 'console' && b.label && consoles.get(b.slug) ? [{ b, c: consoles.get(b.slug)! }] : []));
+    const rows = article.blocks.flatMap((b) => (b.type === 'console' && b.label ? [{ b, c: consoles.get(b.slug) }] : []));
     if (rows.length < 2) return null;
     return (
-        <div className="border border-line my-6">
-            <table className="w-full border-collapse text-[15px]">
-                <thead>
-                    <tr>
-                        <th className="text-left font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">Pick</th>
-                        <th className="text-left font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">Console</th>
-                        <th className="text-right font-mono text-xs font-medium text-fg-muted px-3.5 py-3 border-b border-line">Price</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map(({ b, c }) => {
-                        const price = Number((c.specs as any)?.price_launch_usd);
-                        return (
-                            <tr key={b.slug} className="border-b border-line last:border-0">
-                                <td className="px-3.5 py-3 text-fg-secondary">{b.label}</td>
-                                <td className="px-3.5 py-3">
-                                    <a href={`#pick-${b.slug}`} className="text-page underline underline-offset-4 decoration-page/40">
-                                        {c.name}
-                                    </a>
-                                </td>
-                                <td className="px-3.5 py-3 text-right whitespace-nowrap font-mono text-fg-secondary">{price > 0 ? `$${Math.round(price)}` : '—'}</td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
-        </div>
+        <ul className="my-6 border border-line list-none p-0">
+            {rows.map(({ b, c }) => {
+                const launch = Number((c?.specs as any)?.price_launch_usd);
+                const price = b.price || (launch > 0 ? `$${Math.round(launch)}` : null);
+                const name = c ? [c.manufacturer?.name, c.name].filter(Boolean).join(' ') : fallbackName(b);
+                return (
+                    <li key={b.slug} className="grid grid-cols-[52px_minmax(0,1fr)] sm:grid-cols-[64px_minmax(0,1fr)_auto] gap-x-3.5 gap-y-0.5 items-center px-3.5 py-3 border-t border-line first:border-t-0">
+                        <span className="row-span-2 sm:row-span-1 w-[52px] h-11 sm:w-16 sm:h-[52px] bg-surface-raised border border-line flex items-center justify-center p-1.5">
+                            {c?.image_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={c.image_url} alt="" loading="lazy" className="max-w-full max-h-full object-contain" />
+                            ) : (
+                                <span aria-hidden="true" className="font-pixel text-ds-caption text-fg-muted">?</span>
+                            )}
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block font-mono text-ds-caption text-page">{b.label}</span>
+                            {c ? (
+                                <a href={`#pick-${b.slug}`} className="font-semibold text-fg underline underline-offset-4 decoration-page/40 hover:decoration-page">
+                                    {name}
+                                </a>
+                            ) : (
+                                <span className="font-semibold text-fg">{name}</span>
+                            )}
+                            {b.plays && <span className="block text-ds-label text-fg-secondary">Plays up to {b.plays}</span>}
+                        </span>
+                        {price && (
+                            <span className="col-start-2 sm:col-start-auto font-mono font-semibold text-ds-label sm:text-ds-body text-fg sm:text-right whitespace-nowrap">{price}</span>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 
-export function hasQuickPicks(article: Article, consoles: Map<string, ConsoleDetails>): boolean {
-    return article.blocks.filter((b) => b.type === 'console' && b.label && consoles.has(b.slug)).length >= 2;
+export function hasQuickPicks(article: Article): boolean {
+    return article.blocks.filter((b) => b.type === 'console' && b.label).length >= 2;
 }
 
 /**
@@ -115,7 +129,7 @@ function withQuickPicksSlot(blocks: Article['blocks']): (Article['blocks'][numbe
 
 export default function ArticleBody({ article, consoles }: { article: Article; consoles: Map<string, ConsoleDetails> }) {
     const picks = article.blocks.flatMap((b) => (b.type === 'console' && consoles.get(b.slug) ? [consoles.get(b.slug)!] : []));
-    const showQuick = hasQuickPicks(article, consoles);
+    const showQuick = hasQuickPicks(article);
     return (
         <>
             {withQuickPicksSlot(article.blocks).map((block, i) => {
