@@ -63,7 +63,7 @@ export default async function ArticlePage(props: Props) {
     const consoles = await fetchArticleConsoles(article.consoles);
     const url = `${siteConfig.url}/news/${article.slug}`;
     const cover = article.image || (article.cover ? consoles.get(article.cover)?.image_url : undefined);
-    const quick = hasQuickPicks(article, consoles);
+    const quick = hasQuickPicks(article);
     const toc = [...(quick ? [{ id: 'quick-picks', text: 'Quick picks' }] : []), ...article.headings];
 
     const others = getArticles().filter((a) => a.slug !== article.slug);
