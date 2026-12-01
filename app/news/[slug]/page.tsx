@@ -4,7 +4,8 @@ import type { Metadata } from 'next';
 import { siteConfig } from '../../../config/site';
 import { getArticle, getArticles, SERIES_LABELS, CATEGORY_LABELS } from '../../../lib/articles';
 import { fetchArticleConsoles } from '../../../lib/articles/consoles';
-import PageHeader from '../../../components/articles/PageHeader';
+import PageHeader, { ARTICLE_GRID } from '../../../components/articles/PageHeader';
+import ArticleToc from '../../../components/articles/ArticleToc';
 import ArticleBody, { hasQuickPicks } from '../../../components/articles/ArticleBody';
 import { formatArticleDate } from '../../../components/articles/date';
 import AffiliateDisclosure from '../../../components/console/swiss/AffiliateDisclosure';
@@ -157,27 +158,11 @@ export default async function ArticlePage(props: Props) {
                     </span>
                     <span>{article.readMinutes} min read</span>
                 </div>
+                {toc.length > 1 && <ArticleToc headings={toc} variant="inline" />}
             </PageHeader>
 
-            <div className="max-w-[1064px] mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 lg:gap-12 pt-8 lg:pt-10 pb-20">
-                {toc.length > 1 ? (
-                    <nav aria-label="Contents" className="lg:sticky lg:top-24 self-start flex flex-row flex-wrap lg:flex-col gap-1.5 lg:gap-0.5 lg:border-l border-line">
-                        <span className="w-full font-mono text-[13px] text-fg-muted lg:pl-3.5 pb-1.5">Contents</span>
-                        {toc.map((h) => (
-                            <a
-                                key={h.id}
-                                href={`#${h.id}`}
-                                className="text-[15px] text-fg-secondary hover:text-fg border border-line lg:border-0 lg:border-l lg:border-transparent lg:-ml-px px-2.5 py-1.5 lg:pl-3.5 lg:hover:border-page transition-colors"
-                            >
-                                {h.text}
-                            </a>
-                        ))}
-                    </nav>
-                ) : (
-                    <div className="hidden lg:block" />
-                )}
-
-                <article className="max-w-[720px] min-w-0">
+            <div className={`max-w-[1064px] mx-auto px-4 md:px-8 pt-8 lg:pt-10 pb-20 ${ARTICLE_GRID}`}>
+                <article className="min-w-0">
                     <ArticleBody article={article} consoles={consoles} />
 
                     {listed.length > 0 && <AffiliateDisclosure className="mt-10" />}
@@ -202,6 +187,8 @@ export default async function ArticlePage(props: Props) {
                         </section>
                     )}
                 </article>
+
+                {toc.length > 1 ? <ArticleToc headings={toc} variant="side" /> : <div className="hidden lg:block" />}
             </div>
         </div>
     );
