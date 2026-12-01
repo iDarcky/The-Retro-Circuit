@@ -32,13 +32,16 @@ Normal Markdown: `## Heading` (each one goes in the Contents list), paragraphs, 
 ```
 :::console retroid-pocket-5
 label: Best overall
+price: ~$229
+plays: PS2, GameCube, some Switch
 good: Big bright screen; Runs PS2 well
 bad: Gets warm under load
 :::
 ```
 
 The slug is the end of the console's page address. Photo, specs, price, buy link and
-"Full specs" / "Compare" buttons come from the database. `good` and `bad` are optional,
+"Full specs" / "Compare" buttons come from the database. `price` (the price you checked) and
+`plays` (what it runs) fill the Quick picks table. `good` and `bad` are optional,
 separated by `;`. Unpublished consoles are skipped. With two or more labelled boxes, a
 "Quick picks" table appears automatically after the intro.
 
