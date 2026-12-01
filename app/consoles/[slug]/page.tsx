@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { consoleTitle } from '../../../lib/seo/console-title';
 import { amazonComProductUrl } from '../../../lib/affiliate';
 import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
@@ -104,19 +105,23 @@ export async function generateMetadata(props: Props) {
      *
      * `specsParts` was already being assembled above and then silently discarded — the
      * concrete detail that makes a snippet clickable (5.5" AMOLED, 1080p, $459) was
-     * computed and thrown away on every page. It leads the description now.
-     *
-     * The year matters because these devices date fast and searchers filter on it. */
-    const releaseYear = defaultVar?.release_date ? String(defaultVar.release_date).slice(0, 4) : null;
+     * computed and thrown away on every page. It leads the description now. */
     const specLine = specsParts.slice(0, 4).join(' · ');
 
     const description = specLine
         ? `${mfgName}${data.name}: ${specLine}. Emulation tested per system, full spec sheet, and how it compares to the alternatives.`
         : `${mfgName}${data.name} — full spec sheet, emulation performance per system, and how it compares to the alternatives.`;
 
-    const title = releaseYear
-        ? `${mfgName}${data.name} (${releaseYear}) — Specs & Emulation Performance | The Retro Circuit`
-        : `${mfgName}${data.name} — Specs & Emulation Performance | The Retro Circuit`;
+    // One pattern for every console page, from the data: see lib/seo/console-title.ts.
+    const title = consoleTitle({
+      brand: data.manufacturer?.name,
+      name: data.name,
+      socVendor: defaultVar?.soc_vendor,
+      socName: defaultVar?.soc_name,
+      screenSizeInch: defaultVar?.screen_size_inch,
+      displayType: defaultVar?.display_type,
+      priceUsd: defaultVar?.price_launch_usd,
+    });
 
     return {
       title: { absolute: title },
