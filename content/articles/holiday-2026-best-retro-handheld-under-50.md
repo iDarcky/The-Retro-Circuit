@@ -7,7 +7,7 @@ series: holiday-2026
 date: 2026-12-01
 updated: 2026-12-01
 color: "#ff7a1a"
-draft: true
+draft: false
 ---
 
 Fifty dollars doesn't sound like much. But in 2026 it buys you a handheld that plays Game Boy, SNES, Genesis and even PS1 games, and plays them well.
