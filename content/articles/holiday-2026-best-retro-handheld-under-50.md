@@ -1,7 +1,7 @@
 ---
 title: "Holiday Gift Guide: Best Retro Handheld Under $50 (2026)"
 headline: Best retro handheld | under $50
-description: The best retro handhelds under $50 for Christmas 2026. We compare the BatleXP G350, Anbernic RG28XX, Miyoo Mini Plus, RG Nano and the original Nintendo DS.
+description: The best retro handhelds under $50 for Christmas 2026. I compare the Anbernic RG35XX Pro, BatleXP G350, RG28XX, Miyoo Mini Plus and the original Nintendo DS.
 category: guide
 series: holiday-2026
 date: 2026-12-01
@@ -10,30 +10,45 @@ color: "#ff7a1a"
 draft: true
 ---
 
-You don't need a big budget for a great gaming gift. Under $50, a good retro handheld plays Game Boy, SNES, Genesis and even PS1 games.
+Fifty dollars doesn't sound like much. But in 2026 it buys you a handheld that plays Game Boy, SNES, Genesis and even PS1 games, and plays them well.
 
-This is also the one price range the 2026 memory shortage barely touched. These devices need very little RAM, so the discounts are real and stock is healthy.
+Good news too: this is the one price range the memory shortage barely touched. These little devices need very little RAM, so the Christmas discounts are real and they're easy to find in stock.
 
-## How we chose
+## How I picked
 
-We picked handhelds that are easy to give: simple to set up, in stock and fun straight away.
+I wanted gifts that just work. Easy to set up, easy to buy and fun from the first minute.
 
-Skip the "10,000 games" bundles. They cost more, the games are a mess and the cards are often full of copies of doubtful legality. Buy the console on its own and set up a fresh microSD card with community software such as OnionOS, muOS or ArkOS.
+One rule before you shop: skip the "10,000 games" bundles. They cost more, the games are a mess and the cards are often full of copies you shouldn't own. Buy the console on its own and put a fresh microSD card in it with free community software like OnionOS, muOS or ArkOS.
 
-## Best overall: BatleXP G350
+## Best overall: Anbernic RG35XX Pro
+
+:::console anbernic-rg35xx-pro
+name: Anbernic RG35XX Pro
+label: Best overall
+price: ~$49
+plays: PS1, light N64 and Dreamcast
+good: Two analog sticks; Wi-Fi, Bluetooth and TV output; Huge community
+bad: Right at the $50 limit; Not much beyond PS1
+:::
+
+If I could only recommend one, it's this. Two sticks, Wi-Fi, Bluetooth and a TV output, all for about $49. It's also the handheld almost every guide agrees on, and that matters when it's your money.
+
+It's great for a first handheld. Just know it tops out around PS1, with some N64 and Dreamcast.
+
+## Best under $40: BatleXP G350
 
 :::console batlexp-g350
 name: BatleXP G350
-label: Best overall
+label: Best under $40
 price: ~$40
 plays: PS1, light N64 and Dreamcast
-good: Two analog sticks at this price; Sharp 4:3 screen; Solid build
-bad: Bundles with "game counts" are overpriced; Stock software is basic
+good: Two analog sticks for less; Sharp 4:3 screen; Solid build
+bad: Stock software is basic; Some sellers push overpriced bundles
 :::
 
-About $40, and it feels like a much more expensive device. The two analog sticks make it the best pick here for PS1, N64 and Dreamcast games.
+Want sticks but need to save $10? This is the one. It feels more expensive than it is, and the 4:3 screen looks great with old games.
 
-It suits a first handheld, a teenager, or anyone who wants one device for several console generations. Buy the console alone: some sellers charge $90 or more for a version with a stuffed card.
+The stock software is basic, so put a fresh card in it. And buy the console alone: I've seen sellers ask $90 or more for one with a stuffed card.
 
 ## Cheapest good pick: Anbernic RG28XX
 
@@ -41,13 +56,13 @@ It suits a first handheld, a teenager, or anyone who wants one device for severa
 label: Cheapest good pick
 price: ~$32
 plays: PS1, light N64
-good: Cheapest brand-name handheld worth buying; Fits in a coat pocket
+good: Cheapest handheld worth buying; Fits in a coat pocket
 bad: No analog sticks; Small 2.8 inch screen
 :::
 
-About $32, and small enough for a stocking. It is perfect for Game Boy, NES, SNES and Genesis games.
+About $32, and small enough for a stocking. It's perfect for Game Boy, NES, SNES and Genesis.
 
-Great for younger players and casual gamers. It has no analog sticks, so skip it for N64 and Dreamcast.
+A great first handheld for a kid. No sticks though, so skip it if they want N64 or Dreamcast.
 
 ## Best for purists: Miyoo Mini Plus
 
@@ -59,24 +74,9 @@ good: OnionOS is polished; Lovely 4:3 screen; Tiny
 bad: PS1 is hit and miss; No analog stick
 :::
 
-About $44 on sale. Polished software, a tiny body and a lovely 4:3 screen make it the choice for 8-bit and 16-bit fans.
+This is the one I'd give to someone who mostly plays 8-bit and 16-bit games. The software is polished, the screen is lovely and it disappears into a pocket.
 
-Ideal for commuters. PS1 games are hit and miss, and there is no analog stick.
-
-## Novelty gift: Anbernic RG Nano
-
-:::console anbernic-rg-nano
-name: Anbernic RG Nano
-label: Novelty gift
-price: ~$40
-plays: 8 and 16-bit, Game Boy
-good: Aluminium body on a keyring; A real conversation piece
-bad: 1.54 inch screen; Not an everyday device
-:::
-
-A console on a keychain, for about $40. The metal shell and keyring loop make it a fun extra that still plays 8-bit and 16-bit games.
-
-A gift for the person who has everything. It is not a main device: if you see it at $60 or more, buy the RG28XX instead.
+PS1 games are hit and miss, and there's no analog stick. For its job, though, it's hard to beat.
 
 ## The real thing: Nintendo DS
 
@@ -89,27 +89,27 @@ good: Real hardware, no emulation; Plays DS and GBA cartridges
 bad: Units are about 20 years old; Games cost extra
 :::
 
-A used original DS costs about $40 to $60. It is the cheapest way to own a real dual-screen console, and it plays Game Boy Advance cartridges too.
+Sometimes the best retro handheld is an actual retro handheld. A used original DS costs about $40 to $60, and it plays Game Boy Advance cartridges too.
 
-Check the hinge, battery and touchscreen before you buy. The brighter DS Lite costs $64 to $80, which is over budget.
+Check the hinge, battery and touchscreen before you buy. The brighter DS Lite is nicer, but it usually costs $64 to $80.
 
-## Verdict
+## My verdict
 
-- **BatleXP G350** for sticks and the widest range of games.
-- **Anbernic RG28XX** if the budget is $30.
+- **Anbernic RG35XX Pro** if you can spend the full $50.
+- **BatleXP G350** for sticks at $40.
+- **Anbernic RG28XX** for a stocking or a kid.
 - **Miyoo Mini Plus** for a retro purist.
-- **Anbernic RG Nano** as a fun extra.
 - **Nintendo DS** for someone who wants the real thing.
 
-Can you spend a little more? See our [best retro handhelds under $100](/news/holiday-2026-best-retro-handheld-under-100).
+Can you stretch a bit? Here's my [best retro handhelds under $100](/news/holiday-2026-best-retro-handheld-under-100).
 
 :::faq
 Q: Do these come with games?
-A: Not in a useful or legal form. Buy the console on its own and add games you own.
+A: Not in a useful or legal way. Buy the console on its own and add games you own.
 Q: Which is best for a child?
-A: The RG28XX is the easiest low-cost choice. The G350 is better if they may want N64, Dreamcast or PS1 games later.
+A: The RG28XX if they're young or it's a stocking filler. The RG35XX Pro if they'll want PS1, N64 or Dreamcast later.
 Q: Which has the best screen?
 A: The Miyoo Mini Plus and the BatleXP G350. Both have a sharp 3.5 inch 4:3 screen.
 Q: Is an original DS better than an emulator?
-A: For DS and GBA games, yes, if it is in good condition. For the widest range of games, a handheld like the G350 is more flexible.
+A: For DS and GBA games, yes, if it's in good shape. For the widest range of games, a handheld like the RG35XX Pro does more.
 :::
