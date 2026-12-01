@@ -49,10 +49,13 @@ export function OutboundClickTracker() {
         return;
       }
       if (url.protocol !== "https:" && url.protocol !== "http:") return;
-      if (url.hostname === window.location.hostname || PRODUCTION_HOSTS.has(url.hostname)) return;
+      const internal = url.hostname === window.location.hostname || PRODUCTION_HOSTS.has(url.hostname);
+      // /go/amazon picks the visitor's own Amazon store, so it's a shop click too.
+      const goAmazon = internal && url.pathname === "/go/amazon";
+      if (internal && !goAmazon) return;
 
-      const host = url.hostname.replace(/^www\./, "");
-      const isShop = /\bsponsored\b/i.test(anchor.rel) || SHOP_HOSTS.test(host);
+      const host = goAmazon ? "amazon" : url.hostname.replace(/^www\./, "");
+      const isShop = goAmazon || /\bsponsored\b/i.test(anchor.rel) || SHOP_HOSTS.test(host);
       const placement = anchor.closest("[data-placement]")?.getAttribute("data-placement") ?? null;
 
       try {
