@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Turns on forbidden() / unauthorized() and their app/forbidden.tsx + app/unauthorized.tsx pages.
+  experimental: { authInterrupts: true },
   // The link preview cards read their fonts from disk; VS pairs outside the prebuilt set
   // draw theirs on demand, so the files must travel with those functions.
   outputFileTracingIncludes: {
