@@ -23,6 +23,7 @@ Skip the "10,000 games" bundles. They cost more, the games are a mess and the ca
 ## Best overall: BatleXP G350
 
 :::console batlexp-g350
+name: BatleXP G350
 label: Best overall
 price: ~$40
 plays: PS1, light N64 and Dreamcast
@@ -65,6 +66,7 @@ Ideal for commuters. PS1 games are hit and miss, and there is no analog stick.
 ## Novelty gift: Anbernic RG Nano
 
 :::console anbernic-rg-nano
+name: Anbernic RG Nano
 label: Novelty gift
 price: ~$40
 plays: 8 and 16-bit, Game Boy
@@ -79,6 +81,7 @@ A gift for the person who has everything. It is not a main device: if you see it
 ## The real thing: Nintendo DS
 
 :::console nintendo-ds
+name: Nintendo DS
 label: The real thing
 price: ~$40–60 used
 plays: DS and GBA cartridges
