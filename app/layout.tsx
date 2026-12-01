@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Press_Start_2P, Geist, Geist_Mono, Share_Tech_Mono } from "next/font/google";
+import { pressStart, geist, geistMono, shareTechMono } from "./fonts";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import ClientShell from "../components/layout/ClientShell";
@@ -13,35 +13,7 @@ import { siteConfig } from "../config/site";
 import FinderReturnBanner from "../components/finder-v2/FinderReturnBanner";
 import { getSystemVersion } from "./actions/roadmap";
 
-// Load fonts via Next.js to prevent Layout Shift. `display: 'swap'` on every family keeps text
-// visible during font load (consistent behavior across the pixel/mono/tech faces).
-const pressStart = Press_Start_2P({
-  weight: "400",
-  subsets: ["latin"],
-  display: 'swap',
-  variable: '--font-press-start'
-});
-
-// Design system fonts: Geist for reading text and numbers, Geist Mono for labels and specs.
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  display: 'swap',
-  variable: '--font-mono'
-});
-
-// Still in use via the `font-tech` utility (SpecField, RetroStatusBar).
-const shareTechMono = Share_Tech_Mono({
-  weight: "400",
-  subsets: ["latin"],
-  display: 'swap',
-  variable: '--font-share-tech'
-});
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: '--font-sans',
-  display: 'swap',
-});
+// Fonts are self-hosted: see app/fonts/index.ts.
 
 export const viewport: Viewport = {
   width: "device-width",

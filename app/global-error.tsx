@@ -1,15 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Press_Start_2P, Geist, Geist_Mono } from 'next/font/google';
+import { pressStart, geist, geistMono } from './fonts';
 import './globals.css';
 import ErrorScreen from '../components/errors/ErrorScreen';
 import { Button } from '../components/ds';
 
 // This boundary replaces the root layout, so it loads its own fonts and styles.
-const pressStart = Press_Start_2P({ weight: '400', subsets: ['latin'], display: 'swap', variable: '--font-press-start' });
-const geist = Geist({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
-const geistMono = Geist_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
 
 export default function GlobalError({
   error,

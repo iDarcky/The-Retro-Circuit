@@ -1,3 +1,5 @@
+// Next.js 16 renamed the `middleware` file convention to `proxy` (same behaviour, runs on
+// the Node.js runtime). Formerly middleware.ts.
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { Redis } from '@upstash/redis';
@@ -40,7 +42,7 @@ function arenaOrderRedirect(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url, 308);
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/arena/')) {
     return arenaOrderRedirect(request) ?? NextResponse.next();
   }

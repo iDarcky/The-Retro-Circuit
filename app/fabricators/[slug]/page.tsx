@@ -33,6 +33,38 @@ export async function generateStaticParams() {
   return fabricators.map((f) => ({ slug: f.slug }));
 }
 
+/** "A, B and C" */
+const listOf = (names: string[]) =>
+    names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/* The meta description Google shows under the title. It used to be the same empty line on
+ * every brand ("Explore the complete hardware archive of X"). Now it says what the page
+ * has: how many devices, the newest few releases by name, then the brand's own tagline if it fits. */
+async function brandMetaDescription(brandId: string, name: string, about?: string | null): Promise<string> {
+    const { data } = await supabaseAnon
+        .from('consoles')
+        .select('name, variants:console_variants(release_date)')
+        .eq('manufacturer_id', brandId)
+        .eq('status', 'published');
+    // Newest releases first, so the description names what people are searching for now.
+    const released = (c: any) => ((c.variants ?? []) as { release_date: string | null }[])
+        .map((v) => v.release_date ?? '').sort().pop() ?? '';
+    const names = (data ?? [])
+        .slice()
+        .sort((a: any, b: any) => released(b).localeCompare(released(a)))
+        .map((c: any) => c.name as string);
+    const count = names.length;
+    const named = listOf(names.slice(0, 3).map((n) => `${name} ${n}`));
+    const lead = count === 0
+        ? `${name} handhelds: specs, prices and emulation performance.`
+        : count <= 3
+            ? `${name} handhelds: specs, prices and emulation for the ${named}.`
+            : `${name} handhelds compared: specs, prices and emulation for ${count} devices, including the ${named}.`;
+    const tagline = brandTagline(about);
+    const full = tagline ? `${lead} ${tagline}` : lead;
+    return full.length <= 160 ? full : lead;
+}
+
 type Props = {
   params: Promise<{ slug: string }>
 };
@@ -42,10 +74,11 @@ export async function generateMetadata(props: Props) {
         const params = await props.params;
         const profile = await resolveBrand(params.slug);
         const titleName = profile?.name || decodeURIComponent(params.slug);
+        const description = profile?.id ? await brandMetaDescription(profile.id, titleName, profile.description) : null;
 
         return {
             title: `${titleName} Handheld History | The Retro Circuit`,
-            description: `Explore the complete hardware archive of ${titleName}.`,
+            description: description ?? `${titleName} handhelds: specs, prices and emulation performance.`,
             alternates: {
                 canonical: `/fabricators/${params.slug}`,
             },
