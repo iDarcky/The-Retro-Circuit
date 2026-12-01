@@ -5,8 +5,27 @@
  * (console detail, finder results, best-of pages) earns consistently.
  */
 
-// HARD RULE: this tag must never be altered.
-export const AMAZON_AFFILIATE_TAG = 'theretrocircu-20';
+import { AMAZON_AFFILIATE_TAG, SHOP_PROGRAMMES } from '../config/affiliates';
+
+// The tag itself lives in config/affiliates.ts with the other programmes.
+export { AMAZON_AFFILIATE_TAG };
+
+/**
+ * Wrap a non-Amazon shop URL in that shop's affiliate deep link, when we have a
+ * programme for it (config/affiliates.ts). Anything else comes back unchanged, so
+ * calling this on every outbound shop link is always safe.
+ */
+export function withAffiliate(url: string): string {
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return url;
+  }
+  const programme = SHOP_PROGRAMMES.find(p => p.hosts.test(host));
+  if (!programme?.deepLink) return url;
+  return programme.deepLink.replace('{url}', encodeURIComponent(url));
+}
 
 /** Direct product link. Highest converting — use whenever a variant has an ASIN. */
 export function getAmazonProductUrl(asin: string): string {
@@ -86,8 +105,9 @@ export function pickBuyTarget(opts: {
     const pick = vendors.find(l => !/amazon\./i.test(l.url!)) ?? vendors[0];
     const url = /amazon\./i.test(pick.url!)
       ? getBuyUrl({ name: opts.name, manufacturer: opts.manufacturer }) ?? pick.url!
-      : pick.url!;
-    return { url, vendor: vendorName(url), confidence: 'direct' };
+      : withAffiliate(pick.url!);
+    // vendorName from the shop's own URL: a deep link's host is the network, not the shop.
+    return { url, vendor: vendorName(pick.url!), confidence: 'direct' };
   }
 
   const search = getBuyUrl({ name: opts.name, manufacturer: opts.manufacturer });

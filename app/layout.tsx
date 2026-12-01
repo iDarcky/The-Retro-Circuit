@@ -11,6 +11,7 @@ import { ConsentProvider } from "../components/privacy/ConsentContext";
 import { CookieBanner } from "../components/privacy/CookieBanner";
 import { AnalyticsWrapper } from "../components/privacy/AnalyticsWrapper";
 import { PageViewTracker } from "../components/analytics/PageViewTracker";
+import { OutboundClickTracker } from "../components/analytics/OutboundClickTracker";
 import { siteConfig } from "../config/site";
 import { getSystemVersion } from "./actions/roadmap";
 
@@ -153,6 +154,8 @@ export default async function RootLayout({
         </ConsentProvider>
         <PageViewTracker />
         <SpeedInsights />
+        {/* Counts buy-button and other outbound clicks in Supabase (outbound_clicks). */}
+        <OutboundClickTracker />
         {/* GoatCounter: cookieless page counts, so it loads for every visitor (no consent gate). */}
         <Script
           src="https://gc.zgo.at/count.js"

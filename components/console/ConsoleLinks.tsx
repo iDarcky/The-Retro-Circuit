@@ -1,5 +1,5 @@
 import type { ConsoleLink } from '../../lib/types';
-import { getBuyUrl } from '../../lib/affiliate';
+import { getBuyUrl, withAffiliate } from '../../lib/affiliate';
 import AffiliateLink from './AffiliateLink';
 import AffiliateDisclosure from './swiss/AffiliateDisclosure';
 
@@ -31,8 +31,8 @@ function isAmazon(url: string): boolean {
  * Amazon one is rebuilt through `getBuyUrl` — rendering the stored url directly would
  * send the visitor to Amazon with no tag attached and earn nothing on the sale.
  *
- * Non-Amazon vendors (AliExpress, Anbernic, Indiegogo…) have no programme wired up, so
- * they render as plain outbound links. Reviews are third-party editorial: `nofollow` so
+ * Non-Amazon vendors go through `withAffiliate`, which tags shops we have a programme
+ * for (config/affiliates.ts) and leaves the rest as plain outbound links. Reviews are third-party editorial: `nofollow` so
  * we do not pass ranking signal to 100+ external domains from every console page.
  */
 export default function ConsoleLinks({ links, productName, manufacturerName }: ConsoleLinksProps) {
@@ -87,7 +87,8 @@ export default function ConsoleLinks({ links, productName, manufacturerName }: C
                             return (
                                 <li key={link.id}>
                                     <a
-                                        href={link.url}
+                                        href={withAffiliate(link.url)}
+                                        data-placement="console_links"
                                         target="_blank"
                                         rel="noopener noreferrer nofollow sponsored"
                                         className="block p-3 border border-white/10 hover:bg-white/[0.04] hover:border-white/30 transition-colors font-mono text-[11px] text-gray-300 uppercase tracking-wider truncate"

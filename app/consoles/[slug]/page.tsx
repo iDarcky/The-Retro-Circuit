@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { getAmazonProductUrl } from '../../../lib/affiliate';
 import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { fetchConsoleBySlug } from '../../../app/actions';
@@ -227,7 +228,7 @@ export default async function ConsoleSpecsPage(props: Props) {
   if (hasPrice) {
     const firstAsin = consoleData.variants?.find((v) => v.amazon_asin)?.amazon_asin;
     const offerUrl = firstAsin
-      ? `https://www.amazon.com/dp/${firstAsin}?tag=theretrocircu-20`
+      ? getAmazonProductUrl(firstAsin)
       : `${siteConfig.url}/consoles/${slug}`;
 
     jsonLd.offers = offerCount > 1 && maxPrice > minPrice
