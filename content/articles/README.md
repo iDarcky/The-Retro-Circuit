@@ -41,7 +41,7 @@ bad: Gets warm under load
 
 The slug is the end of the console's page address. Photo, specs, price, buy link and
 "Full specs" / "Compare" buttons come from the database. `price` (the price you checked) and
-`plays` (what it runs) fill the Quick picks table. `good` and `bad` are optional,
+`plays` (what it runs) fill the Quick picks table. `name` sets the name shown when the console is not on the site yet. `good` and `bad` are optional,
 separated by `;`. Unpublished consoles are skipped. With two or more labelled boxes, a
 "Quick picks" table appears automatically after the intro.
 
