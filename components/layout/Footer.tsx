@@ -3,7 +3,6 @@
 import { type FC, useEffect, useState } from 'react';
 import Link from '../ui/HoverPrefetchLink';
 import { siteConfig } from '../../config/site';
-import { useConsent } from '../privacy/ConsentContext';
 import { retroAuth } from '../../lib/auth';
 import { FaceButtons } from './DesktopHeader';
 
@@ -46,7 +45,6 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 const Footer: FC<FooterProps> = ({ version }) => {
   const currentYear = new Date().getFullYear();
-  const { reset } = useConsent();
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -84,7 +82,6 @@ const Footer: FC<FooterProps> = ({ version }) => {
 
           <Group title="Legal">
             {LEGAL.map((l) => <li key={l.href}><Link href={l.href} className={linkCls}>{l.label}</Link></li>)}
-            <li><button type="button" onClick={reset} className={`${linkCls} text-left`}>Cookie settings</button></li>
           </Group>
         </div>
 
