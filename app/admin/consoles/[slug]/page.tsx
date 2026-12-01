@@ -38,6 +38,7 @@ export default async function AdminConsoleEditPage(props: Props) {
     // Sequential rather than in the Promise.all above: the links are keyed by console id,
     // which only exists once the console has been resolved from its slug.
     const links = await fetchConsoleLinks(consoleRes.data.id);
+    const { data: checkRow } = await supabase.from('consoles').select('checked_at').eq('id', consoleRes.data.id).single();
 
     // 3. Render Client Editor
     return (
@@ -46,6 +47,7 @@ export default async function AdminConsoleEditPage(props: Props) {
                 initialConsole={consoleRes.data}
                 initialManufacturers={manufacturers}
                 initialLinks={links}
+                initialCheckedAt={(checkRow as any)?.checked_at ?? null}
             />
         </Suspense>
     );

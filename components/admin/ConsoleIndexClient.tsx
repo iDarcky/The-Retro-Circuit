@@ -19,6 +19,7 @@ interface AdminConsoleRow {
     id: string;
     status?: string;
     updated_at?: string;
+    checked_at?: string | null;
     image_url?: string | null;
     device_category?: string | null;
     release_status?: string | null;
@@ -32,7 +33,7 @@ interface ConsoleIndexClientProps {
 }
 
 type SortKey = 'NAME' | 'UPDATED' | 'BRAND' | 'READINESS' | 'YEAR';
-type GapKey = 'ALL' | 'NO_IMAGE' | 'NO_VARIANT' | 'NO_PRICE' | 'READY';
+type GapKey = 'ALL' | 'NO_IMAGE' | 'NO_VARIANT' | 'NO_PRICE' | 'READY' | 'CHECKED' | 'UNCHECKED';
 
 /**
  * What still blocks this console from being published.
@@ -95,7 +96,7 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
     const gapParam = (params.get('gap') || '').toUpperCase();
     const initialStatus = (['ALL', 'DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'] as const)
         .find(v => v === statusParam) ?? 'ALL';
-    const initialGap = (['ALL', 'NO_IMAGE', 'NO_VARIANT', 'NO_PRICE', 'READY'] as const)
+    const initialGap = (['ALL', 'NO_IMAGE', 'NO_VARIANT', 'NO_PRICE', 'READY', 'CHECKED', 'UNCHECKED'] as const)
         .find(v => v === gapParam) ?? 'ALL';
 
     const [consoles, setConsoles] = useState(initialConsoles);
@@ -162,6 +163,8 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
         NO_VARIANT: inStatus.filter(c => getGaps(c).includes('VARIANT')).length,
         NO_PRICE: inStatus.filter(c => getGaps(c).includes('PRICE')).length,
         READY: inStatus.filter(isReadyToPublish).length,
+        CHECKED: inStatus.filter(c => c.checked_at).length,
+        UNCHECKED: inStatus.filter(c => !c.checked_at).length,
     };
 
     const filteredConsoles = consoles.filter(c => {
@@ -180,6 +183,8 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
         const matchesGap =
             gap === 'ALL' ? true :
             gap === 'READY' ? isReadyToPublish(c) :
+            gap === 'CHECKED' ? Boolean(c.checked_at) :
+            gap === 'UNCHECKED' ? !c.checked_at :
             gap === 'NO_IMAGE' ? gaps.includes('IMAGE') :
             gap === 'NO_VARIANT' ? gaps.includes('VARIANT') :
             gaps.includes('PRICE');
@@ -316,6 +321,8 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
                         ['NO_IMAGE', 'NO IMAGE'],
                         ['NO_VARIANT', 'NO VARIANT'],
                         ['NO_PRICE', 'NO PRICE'],
+                        ['CHECKED', 'CHECKED BY HAND'],
+                        ['UNCHECKED', 'NOT CHECKED'],
                     ] as [GapKey, string][]).map(([key, label]) => (
                         <button
                             key={key}
@@ -452,6 +459,9 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
                                     </td>
                                     <td className="p-4 font-bold text-white group-hover:text-secondary">
                                         {console.name}
+                                        {console.checked_at && (
+                                            <span className="ml-2 text-secondary" title={`Checked by hand ${new Date(console.checked_at).toLocaleDateString('en-GB')}`} aria-label="Checked by hand">✓</span>
+                                        )}
                                         <div className="text-[10px] text-gray-500 font-normal mt-1 lowercase opacity-50">{console.slug}</div>
                                     </td>
                                     <td className="p-4 text-gray-400">

@@ -10,15 +10,17 @@ import { VariantForm } from '@/components/admin/VariantForm';
 import SwissButton from '../console/swiss/SwissButton';
 import SwissModal from '../console/swiss/SwissModal';
 import ConsoleCommerceSection from './ConsoleCommerceSection';
+import CheckedToggle from './CheckedToggle';
 import type { LinkReviewRow } from '../../app/actions/commerce';
 
 type EditorClientProps = {
     initialConsole: ConsoleDetails;
     initialManufacturers: Manufacturer[];
     initialLinks: LinkReviewRow[];
+    initialCheckedAt?: string | null;
 };
 
-export default function AdminConsoleEditorClient({ initialConsole, initialManufacturers, initialLinks }: EditorClientProps) {
+export default function AdminConsoleEditorClient({ initialConsole, initialManufacturers, initialLinks, initialCheckedAt }: EditorClientProps) {
     const router = useRouter();
     const [consoleData, setConsoleData] = useState<ConsoleDetails>(initialConsole);
     const [error, _setError] = useState<string | null>(null);
@@ -87,7 +89,8 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
                     </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-center">
+                    <CheckedToggle kind="console" id={consoleData.id} checkedAt={initialCheckedAt} />
                     {/* UPDATED LINK: Points to new Admin Preview Route */}
                     <Link href={`/admin/preview/consoles/${consoleData.slug}`} target="_blank">
                         <SwissButton variant="secondary" className="text-xs border border-gray-700 text-gray-400">
