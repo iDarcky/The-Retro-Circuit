@@ -6,7 +6,7 @@
  */
 
 /** Amazon Associates tag (US, amazon.com). Applied by lib/affiliate.ts to every Amazon link. */
-export const AMAZON_AFFILIATE_TAG = 'theretrocircu-20';
+export const AMAZON_AFFILIATE_TAG = 'trc001-20';
 
 /**
  * Amazon stores outside the US. Each country is a separate Associates sign-up with its
@@ -20,7 +20,7 @@ export const AMAZON_AFFILIATE_TAG = 'theretrocircu-20';
 export interface AmazonStore {
   /** e.g. 'amazon.co.uk' */
   domain: string;
-  /** Associates tag for that store, e.g. 'theretrocircu-21'. null = off. */
+  /** Associates tag for that store, e.g. 'trc001-21'. null = off. */
   tag: string | null;
 }
 

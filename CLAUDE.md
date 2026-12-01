@@ -174,7 +174,7 @@ data-entry forms; it also disables backdrop-click close) and `AdminInput`.
 - 50 of 519 variants have an `amazon_asin`, and **41 of the 85 published consoles still have no buy path at all** (no ASIN, no approved vendor link; discontinued devices are excluded, as they need none). Amazon is not the main channel for these devices — see the playbook's channel table before assuming ASINs are the fix.
 - **Nothing imported is publicly visible until approved.** 0 of 1,332 `console_links` rows are approved, so no console currently renders a "Reviews and retail" section. 24 of those rows sit on published consoles, which is the short list worth triaging first.
 - `release_status` is flipped by hand from the `/admin` "Release date passed" panel, not automatically: public pages are `revalidate = false`, so a silent status change would not reach the site until a rebuild.
-- The 1,332 imported `console_links` rows are **raw URLs and carry no affiliate tag** — only `lib/affiliate.ts` applies `theretrocircu-20`. Rendering a `kind='vendor'` Amazon link directly earns nothing; route it through `getBuyUrl`.
+- The 1,332 imported `console_links` rows are **raw URLs and carry no affiliate tag** — only `lib/affiliate.ts` applies the tag (`config/affiliates.ts`). Rendering a `kind='vendor'` Amazon link directly earns nothing; route it through `getBuyUrl`.
 - 10 published consoles have no description. `buildSummary` in `lib/scoring/verdict.ts` drafts a spec-derived one from the emulation matrix, but **opinionated copy must be human-written** — do not mass-generate device reviews.
 - 362 of 517 variants have no `slug`, so their configurations cannot be addressed or compared individually. Some existing slugs are also terse (`8128`, `161t`) and would read better as `8gb-128gb` — worth fixing before those URLs are indexed.
 - The `supabase/migrations/` folder is a **record, not a runner**: migrations are applied through the Supabase MCP, and some file names drift from the applied version numbers. `supabase_migrations.schema_migrations` is the source of truth for what is actually applied.
@@ -183,7 +183,7 @@ data-entry forms; it also disables backdrop-click close) and `AdminInput`.
 ---
 
 ## HARD RULES — NEVER CHANGE
-- **Affiliate tag is `theretrocircu-20`** — never alter this string. Build links via `lib/affiliate.ts`.
+- **Amazon Associates tag is `trc001-20`** (owner, 2026-12-01; it replaced `theretrocircu-20`). It lives only in `config/affiliates.ts`; never alter it without the owner. Build links via `lib/affiliate.ts`.
 - **`images.unoptimized: true` in `next.config.mjs`** — intentional, do not remove
 - **80+ redirect entries in `next.config.mjs`** — never delete any existing redirect
 - **Always back up Supabase before any database migration**
