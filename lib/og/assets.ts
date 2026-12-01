@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
 
 /* Fonts and photos for the link preview cards (Satori, via next/og).
  *
@@ -10,7 +9,13 @@ import sharp from 'sharp';
  *
  * Photos: Satori cannot decode WebP, and about a third of console photos are WebP. Each
  * photo is fetched once, shrunk and re-encoded to PNG with sharp, and handed over as a
- * data URL, so every photo works whatever format it was uploaded in. */
+ * data URL, so every photo works whatever format it was uploaded in.
+ *
+ * sharp is imported lazily, inside the try. Next loads this file just to read the card's
+ * size and alt text when it builds a console page's metadata, so a top-level import meant
+ * that if sharp's native library failed to load on Vercel, the whole console page threw a
+ * 500 (this is what broke a newly added console that was not prerendered at build time).
+ * Now a sharp failure only costs the card its photo, and only when the photo is WebP. */
 
 const FONT_DIR = join(process.cwd(), 'assets', 'og-fonts');
 
@@ -49,9 +54,23 @@ export async function ogPhoto(url: string | null | undefined, max = 640): Promis
             // A site-relative path is a file in public/.
             input = await readFile(join(process.cwd(), 'public', url.replace(/^\/+/, '').split('?')[0]));
         }
-        const png = await sharp(input).resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
-        return `data:image/png;base64,${png.toString('base64')}`;
+        try {
+            const sharp = (await import('sharp')).default;
+            const png = await sharp(input).resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+            return `data:image/png;base64,${png.toString('base64')}`;
+        } catch {
+            // No sharp at runtime: Satori can still draw PNG and JPEG as they are.
+            const mime = sniffImage(input);
+            return mime ? `data:${mime};base64,${input.toString('base64')}` : null;
+        }
     } catch {
         return null;
     }
+}
+
+/** PNG or JPEG by magic bytes; anything else (WebP, AVIF...) Satori cannot draw. */
+function sniffImage(buf: Buffer): 'image/png' | 'image/jpeg' | null {
+    if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+    if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+    return null;
 }

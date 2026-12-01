@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type FC, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type FC, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSearch } from '../ui/SearchContext';
 import MobileBottomNav from './MobileBottomNav';
@@ -18,6 +18,16 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
   const pathname = usePathname();
   useEffect(() => {
       setSidebarOpen(false);
+  }, [pathname]);
+
+  // Every page opens at the top. The site scrolls inside the div below, not the window,
+  // so Next's own scroll-to-top never touched it: leaving an article half-way down kept
+  // that scroll offset on /news. Query-only changes (filters) keep their place, and a
+  // link to an #anchor is left to the browser.
+  const scrollRoot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+      if (window.location.hash) return;
+      scrollRoot.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname]);
 
   return (
@@ -44,7 +54,7 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 relative z-10 flex flex-col min-h-0">
         {/* Scrollable Content Container */}
-        <div data-scroll-root className="flex-1 overflow-y-auto custom-scrollbar bg-bg-primary/80 pb-24 md:pb-0 flex flex-col min-h-0">
+        <div ref={scrollRoot} data-scroll-root className="flex-1 overflow-y-auto custom-scrollbar bg-bg-primary/80 pb-24 md:pb-0 flex flex-col min-h-0">
              {children}
         </div>
 
