@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import { setVariantAsin, addConsoleVendorLink, setLinkApproval, type LinkReviewRow } from '../../app/actions/commerce';
-import { getAmazonSearchUrl } from '../../lib/affiliate';
+import { amazonComSearchUrl } from '../../lib/affiliate';
 import SwissButton from '../console/swiss/SwissButton';
 
 /**
@@ -205,7 +205,7 @@ function AsinRowEditor({
     const [pending, startTransition] = useTransition();
 
     const dirty = value.trim() !== (saved ?? '');
-    const searchUrl = getAmazonSearchUrl([brand, consoleName, variant.variant_name].filter(Boolean).join(' '));
+    const searchUrl = amazonComSearchUrl([brand, consoleName, variant.variant_name].filter(Boolean).join(' '));
 
     return (
         <div className="flex flex-wrap items-center gap-3 p-3">

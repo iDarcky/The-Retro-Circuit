@@ -5,7 +5,7 @@
  * (console detail, finder results, best-of pages) earns consistently.
  */
 
-import { AMAZON_AFFILIATE_TAG, SHOP_PROGRAMMES } from '../config/affiliates';
+import { AMAZON_AFFILIATE_TAG, AMAZON_STORES, SHOP_PROGRAMMES } from '../config/affiliates';
 
 // The tag itself lives in config/affiliates.ts with the other programmes.
 export { AMAZON_AFFILIATE_TAG };
@@ -27,14 +27,53 @@ export function withAffiliate(url: string): string {
   return programme.deepLink.replace('{url}', encodeURIComponent(url));
 }
 
-/** Direct product link. Highest converting — use whenever a variant has an ASIN. */
-export function getAmazonProductUrl(asin: string): string {
+/** True once at least one non-US Amazon store has a tag (config/affiliates.ts). */
+export const AMAZON_COUNTRY_ROUTING = Object.values(AMAZON_STORES).some(s => !!s.tag);
+
+/** amazon.com product link with our US tag. Also what structured data uses. */
+export function amazonComProductUrl(asin: string): string {
   return `https://www.amazon.com/dp/${encodeURIComponent(asin)}?tag=${AMAZON_AFFILIATE_TAG}`;
+}
+
+/** amazon.com search link with our US tag. */
+export function amazonComSearchUrl(query: string): string {
+  return `https://www.amazon.com/s?k=${encodeURIComponent(query)}&tag=${AMAZON_AFFILIATE_TAG}`;
+}
+
+/** Link through /go/amazon, which picks the visitor's own Amazon store. */
+function countryRoutedUrl(params: { asin?: string; q?: string }): string {
+  const sp = new URLSearchParams();
+  if (params.asin) sp.set('asin', params.asin);
+  if (params.q) sp.set('q', params.q);
+  return `/go/amazon?${sp.toString()}`;
+}
+
+/**
+ * Product link. Highest converting — use whenever a variant has an ASIN.
+ * `query` (the product name) is what non-US visitors get searched for on their own
+ * store, because these devices often have a different ASIN, or none, outside the US.
+ */
+export function getAmazonProductUrl(asin: string, query?: string): string {
+  return AMAZON_COUNTRY_ROUTING ? countryRoutedUrl({ asin, q: query }) : amazonComProductUrl(asin);
 }
 
 /** Search fallback for devices without an ASIN, so the buy path still earns. */
 export function getAmazonSearchUrl(query: string): string {
-  return `https://www.amazon.com/s?k=${encodeURIComponent(query)}&tag=${AMAZON_AFFILIATE_TAG}`;
+  return AMAZON_COUNTRY_ROUTING ? countryRoutedUrl({ q: query }) : amazonComSearchUrl(query);
+}
+
+/**
+ * Where /go/amazon sends a visitor from `country`. US, unlisted and switched-off
+ * countries get amazon.com with the US tag. Other stores get a search for the product
+ * name, since the US ASIN may not exist there.
+ */
+export function amazonUrlForCountry(country: string | null, asin: string | null, query: string | null): string {
+  const store = country ? AMAZON_STORES[country.toUpperCase()] : undefined;
+  if (store?.tag && query) {
+    return `https://www.${store.domain}/s?k=${encodeURIComponent(query)}&tag=${encodeURIComponent(store.tag)}`;
+  }
+  if (asin) return amazonComProductUrl(asin);
+  return amazonComSearchUrl(query || 'retro handheld');
 }
 
 /**
@@ -42,8 +81,8 @@ export function getAmazonSearchUrl(query: string): string {
  * known, otherwise a search for the product name. Returns null when neither is possible.
  */
 export function getBuyUrl(opts: { asin?: string | null; name?: string | null; manufacturer?: string | null }): string | null {
-  if (opts.asin) return getAmazonProductUrl(opts.asin);
   const query = [opts.manufacturer, opts.name].filter(Boolean).join(' ').trim();
+  if (opts.asin) return getAmazonProductUrl(opts.asin, query || undefined);
   return query ? getAmazonSearchUrl(query) : null;
 }
 
@@ -94,7 +133,8 @@ export function pickBuyTarget(opts: {
   links?: { kind?: string | null; url?: string | null; label?: string | null; approved?: boolean | null }[] | null;
 }): BuyTarget | null {
   if (opts.asin) {
-    return { url: getAmazonProductUrl(opts.asin), vendor: 'Amazon', confidence: 'direct' };
+    const query = [opts.manufacturer, opts.name].filter(Boolean).join(' ').trim();
+    return { url: getAmazonProductUrl(opts.asin, query || undefined), vendor: 'Amazon', confidence: 'direct' };
   }
 
   // Unapproved rows are import residue, not a chosen retailer, so they never become a
@@ -103,7 +143,8 @@ export function pickBuyTarget(opts: {
   if (vendors.length > 0) {
     // Prefer a non-Amazon listing: if we had an Amazon product we would have an ASIN.
     const pick = vendors.find(l => !/amazon\./i.test(l.url!)) ?? vendors[0];
-    const url = /amazon\./i.test(pick.url!)
+    const isAmazon = /amazon\./i.test(pick.url!);
+    const url = isAmazon
       ? getBuyUrl({ name: opts.name, manufacturer: opts.manufacturer }) ?? pick.url!
       : withAffiliate(pick.url!);
     // vendorName from the shop's own URL: a deep link's host is the network, not the shop.

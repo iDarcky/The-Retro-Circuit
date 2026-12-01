@@ -29,7 +29,7 @@ export default function robots() {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/', '/design', '/login', '/profile'],
+        disallow: ['/admin/', '/api/', '/go/', '/design', '/login', '/profile'],
       },
       {
         userAgent: AI_TRAINING_CRAWLERS,
