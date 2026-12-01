@@ -123,7 +123,7 @@ data-entry forms; it also disables backdrop-click close) and `AdminInput`.
 - Only `/admin/*`, `/profile`, `/unsubscribe` should be dynamic (`ƒ`). Verify with the `pnpm build` route table.
 - Pages that enumerate the catalogue at build time (`/arena/[[...versus]]`, `/consoles/[facet]/[value]`, `/consoles/[slug]/opengraph-image`, `/best/[slug]`) use `generateStaticParams` with `dynamicParams` left on, so anything outside the prebuilt set still renders on demand rather than 404ing.
 - The OG card renderer runs through Satori, which has two rules worth remembering: a `div` with more than one child needs an explicit `display`, and it **cannot decode WebP** (the uploader writes WebP, so `OG_RENDERABLE` filters those URLs out). The drawing lives in `lib/og/console-card.tsx` on purpose — it is a pure function so it can be exercised without a database.
-- Middleware is scoped to `/admin`, `/profile`, `/login`, `/design`, plus `/arena/*` for the pair-order 308 only (it returns before auth and rate limiting). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
+- Middleware (`proxy.ts`, Next 16's new name for `middleware.ts`) is scoped to `/admin`, `/profile`, `/login`, `/design`, plus `/arena/*` for the pair-order 308 only (it returns before auth and rate limiting). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
 
 ## Bulk data import
 - `scripts/import-consoles.ts` — JSON → consoles/variants/emulation (validates first, `--dry-run`, imports as **draft**).
