@@ -1,3 +1,8 @@
+const SHARP_NATIVE = [
+  './node_modules/.pnpm/@img+sharp-linux-x64@*/**',
+  './node_modules/.pnpm/@img+sharp-libvips-linux-x64@*/**',
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -5,9 +10,11 @@ const nextConfig = {
   experimental: { authInterrupts: true },
   // The link preview cards read their fonts from disk; VS pairs outside the prebuilt set
   // draw theirs on demand, so the files must travel with those functions.
+  // sharp's native libvips files are loaded with dlopen, which the tracer can't see, so a
+  // console added after the build (no prerendered card) failed to load sharp at runtime.
   outputFileTracingIncludes: {
-    '/og/**': ['./assets/og-fonts/**'],
-    '/consoles/**': ['./assets/og-fonts/**'],
+    '/og/**': ['./assets/og-fonts/**', ...SHARP_NATIVE],
+    '/consoles/**': ['./assets/og-fonts/**', ...SHARP_NATIVE],
   },
   images: {
     unoptimized: true,
