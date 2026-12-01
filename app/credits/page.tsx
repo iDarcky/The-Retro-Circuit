@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../../components/ui/HoverPrefetchLink';
 import { ArrowUpRight } from 'lucide-react';
 import { PageHeader, SectionTitle } from '../../components/ds';
 import Bit from '../../components/brand/Bit';

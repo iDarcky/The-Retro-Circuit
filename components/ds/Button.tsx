@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Kind = 'main' | 'outline';

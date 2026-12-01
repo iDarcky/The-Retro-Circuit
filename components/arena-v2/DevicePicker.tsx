@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { Search } from 'lucide-react';
 
 export interface PickerConsole {

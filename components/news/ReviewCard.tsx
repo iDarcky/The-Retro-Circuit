@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { Review } from '@/lib/types/news';
 
 interface ReviewCardProps {

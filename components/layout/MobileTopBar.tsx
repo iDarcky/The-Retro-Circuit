@@ -1,7 +1,7 @@
 'use client';
 
 import { type FC } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { Search, Menu, X } from 'lucide-react';
 import { useSearch } from '../ui/SearchContext';
 import { usePathname } from 'next/navigation';

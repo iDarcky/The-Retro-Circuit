@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { ArrowRight } from 'lucide-react';
 
 /* The four places to go, right under "Just added": each tile carries its page's colour

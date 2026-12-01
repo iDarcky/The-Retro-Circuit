@@ -2,7 +2,7 @@
 
 import SuggestFix from '../ds/SuggestFix';
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 import { Share2, ExternalLink } from 'lucide-react';
 import type { Manufacturer } from '../../lib/types';

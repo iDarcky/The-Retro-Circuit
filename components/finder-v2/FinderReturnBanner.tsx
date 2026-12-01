@@ -7,7 +7,7 @@
  * the tab's visit, until you close it or start the Finder over. */
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 

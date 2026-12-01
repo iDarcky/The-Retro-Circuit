@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import type { Signal } from '../../lib/types/news';
 import { formatArticleDate } from './date';
 

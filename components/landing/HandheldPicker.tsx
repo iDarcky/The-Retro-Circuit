@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 import { SwissDropdown } from '../ui/SwissDropdown';
 import { SectionTitle } from '../layout/PageTitle';

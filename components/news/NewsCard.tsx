@@ -1,5 +1,5 @@
 import React from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { NewsItem } from '@/lib/types/news';
 
 interface NewsCardProps {
