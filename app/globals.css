@@ -188,6 +188,8 @@ body {
 @keyframes dsBreathe { 50% { opacity: .5; } }
 .ds-cursor { animation: dsBreathe 2s cubic-bezier(.4, 0, .6, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .ds-cursor { animation: none; } }
+/* Loading screen fades in after a short wait, so quick page changes never flash it. */
+@keyframes dsLoaderIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* Big screens: grow the whole site a little, so a 2K or 4K monitor at 100% scaling does not
  * show small text in a narrow middle column. Media queries still read the real width. */
