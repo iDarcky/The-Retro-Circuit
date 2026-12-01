@@ -8,6 +8,7 @@ import ClientShell from "../components/layout/ClientShell";
 import AuthSync from "../components/auth/AuthSync";
 import Footer from "../components/layout/Footer";
 import { Analytics } from "@vercel/analytics/next";
+import { OutboundClickTracker } from "../components/analytics/OutboundClickTracker";
 import { siteConfig } from "../config/site";
 import FinderReturnBanner from "../components/finder-v2/FinderReturnBanner";
 import { getSystemVersion } from "./actions/roadmap";
@@ -149,6 +150,8 @@ export default async function RootLayout({
             every visitor without a consent banner (see content/legal/privacy.md). */}
         <Analytics />
         <SpeedInsights />
+        {/* Counts buy-button and other outbound clicks in Supabase (outbound_clicks). */}
+        <OutboundClickTracker />
         {/* GoatCounter counts production only, so visits to preview deployments stay out. */}
         {process.env.VERCEL_ENV === 'production' && (
           <Script
