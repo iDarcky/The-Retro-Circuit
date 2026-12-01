@@ -3,7 +3,7 @@
  * the Finder card. Drawn with the shared kit in ./canvas. */
 
 import {
-    SHARE, fonts, fontsReady, createCanvas, loadImage, rect, dotGrid, drawContain,
+    SHARE, fonts, fontsReady, createCanvas, loadImage, rect, dotGrid, drawPixelArt,
     text, fitText, rainbowBar, brandMark, drawBit, type Ctx,
 } from './canvas';
 
@@ -79,7 +79,7 @@ export async function renderVsCard(d: VsCardData, scale = 1): Promise<HTMLCanvas
         const tx = right ? x0 + half - 32 : x0 + 32;        // text anchor
         const align: CanvasTextAlign = right ? 'right' : 'left';
         text(ctx, right ? 'P2' : 'P1', tx, y0 + 52, `22px ${F.pixel}`, '#ffffff', align);
-        if (img) drawContain(ctx, img, inner, y0 + 84, innerW, 230);
+        if (img) drawPixelArt(ctx, img, inner, y0 + 84, innerW, 230);
         else text(ctx, '?', inner + innerW / 2, y0 + 220, `64px ${F.pixel}`, 'rgba(255,255,255,0.85)', 'center');
 
         let y = y0 + 368;

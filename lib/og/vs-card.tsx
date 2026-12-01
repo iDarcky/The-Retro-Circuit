@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { C, Dots, OG_SIZE, RainbowBar, BrandMark, nameSize } from './frame';
-import type { OgFont } from './assets';
+import type { OgFont, OgImage } from './assets';
 
 /* The link preview of a VS comparison (1200 x 630): the comparison page's arcade split,
  * one box cut by a diagonal into a blue and a red half, each with its photo, brand, name,
@@ -17,8 +17,8 @@ export interface VsSideCard {
     /** Pre-formatted, e.g. "$219". */
     priceLabel?: string | null;
     scoreValue?: string | null;
-    /** A PNG data URL from ogPhoto(), or null. */
-    image?: string | null;
+    /** The pixel-art image from ogPhoto(), already sized for the box, or null. */
+    image?: OgImage | null;
 }
 
 const W = OG_SIZE.width;
@@ -37,7 +37,7 @@ function Half({ s, tag, right }: { s: VsSideCard | null; tag: string; right: boo
             <div style={{ display: 'flex', width: '100%', height: 220, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
                 {s?.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={s.image} alt="" width={340} height={220} style={{ objectFit: 'contain' }} />
+                    <img src={s.image.src} alt="" width={s.image.width} height={s.image.height} style={{ objectFit: 'contain' }} />
                 ) : (
                     <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 64, color: 'rgba(255,255,255,0.85)' }}>?</div>
                 )}

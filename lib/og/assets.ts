@@ -41,8 +41,16 @@ export function ogFonts(): Promise<OgFont[]> {
     return fontsPromise;
 }
 
-/** Fetch a photo and return it as a PNG data URL no bigger than `max` px, or null. */
-export async function ogPhoto(url: string | null | undefined, max = 640): Promise<string | null> {
+/** Fetch the console's pixel-art image and return it as a PNG data URL sized to fit the
+ *  card's box, or null.
+ *
+ *  The cards use the pixel-art cover (consoles.image_url / the variant's image), not the
+ *  gallery photos (owner, 2026-12-01). Pixel art is scaled with nearest-neighbour so it
+ *  stays crisp: small sprites grow by a whole-number factor, big ones shrink to fit. The
+ *  card then draws it at about 1:1, so Satori adds no blur of its own. */
+export interface OgImage { src: string; width: number; height: number }
+
+export async function ogPhoto(url: string | null | undefined, box: { width: number; height: number } = { width: 640, height: 640 }): Promise<OgImage | null> {
     if (!url) return null;
     try {
         let input: Buffer;
@@ -56,12 +64,18 @@ export async function ogPhoto(url: string | null | undefined, max = 640): Promis
         }
         try {
             const sharp = (await import('sharp')).default;
-            const png = await sharp(input).resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
-            return `data:image/png;base64,${png.toString('base64')}`;
+            const img = sharp(input);
+            const { width: w = 0, height: h = 0 } = await img.metadata();
+            const fit = Math.min(box.width / (w || 1), box.height / (h || 1));
+            // Grow by a whole number (2x, 3x...) so every pixel stays a square; shrink to fit.
+            const k = fit >= 1 ? Math.floor(fit) : fit;
+            const width = Math.max(1, Math.round(w * k)), height = Math.max(1, Math.round(h * k));
+            const png = await img.resize({ width, height, fit: 'fill', kernel: 'nearest' }).png().toBuffer();
+            return { src: `data:image/png;base64,${png.toString('base64')}`, width, height };
         } catch {
             // No sharp at runtime: Satori can still draw PNG and JPEG as they are.
             const mime = sniffImage(input);
-            return mime ? `data:${mime};base64,${input.toString('base64')}` : null;
+            return mime ? { src: `data:${mime};base64,${input.toString('base64')}`, ...box } : null;
         }
     } catch {
         return null;
