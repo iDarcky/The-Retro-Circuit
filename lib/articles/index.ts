@@ -37,6 +37,12 @@ export interface ConsoleBlock {
     type: 'console';
     slug: string;
     label?: string;
+    /** Display name for a console that is not published yet, so the table can still list it. */
+    name?: string;
+    /** What it plays, e.g. "PS1, light N64". Shown in the quick-picks table. */
+    plays?: string;
+    /** The street price the writer checked, e.g. "~$40". Preferred over the launch price. */
+    price?: string;
     good: string[];
     bad: string[];
 }
@@ -152,6 +158,9 @@ function parseBlocks(body: string): ArticleBlock[] {
                     type: 'console',
                     slug: open[2].trim(),
                     label: fields.label || undefined,
+                    name: fields.name || undefined,
+                    plays: fields.plays || undefined,
+                    price: fields.price || undefined,
                     good: splitList(fields.good),
                     bad: splitList(fields.bad),
                 });
