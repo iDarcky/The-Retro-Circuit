@@ -22,6 +22,7 @@ As in our [under $50 guide](/news/holiday-2026-best-retro-handheld-under-50), sk
 ## Best overall: TRIMUI Brick Hammer
 
 :::console trimui-brick-hammer
+name: TRIMUI Brick Hammer
 label: Best overall
 price: ~$93
 plays: PS1, light Dreamcast, PSP and DS
