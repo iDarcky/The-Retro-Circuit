@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { ArrowRight } from 'lucide-react';
 import { CURTAIN_KEY } from './VsCurtain';
 import { pairKey } from '../../lib/arena/indexable';

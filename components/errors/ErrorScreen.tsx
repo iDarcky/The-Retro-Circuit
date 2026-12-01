@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import type { ReactNode } from 'react';
 import Bit from '../brand/Bit';
 

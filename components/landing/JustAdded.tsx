@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 import { type HomeDevice } from './home-types';
 

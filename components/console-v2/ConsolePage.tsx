@@ -2,7 +2,7 @@
 
 import SuggestFix from '../ds/SuggestFix';
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import type { Article } from '../../lib/articles';
 import { CATEGORY_LABELS } from '../../lib/articles';
 import { Pin } from 'lucide-react';

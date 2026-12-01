@@ -5,7 +5,7 @@
  * so links, analytics and the matching logic are shared. */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react';

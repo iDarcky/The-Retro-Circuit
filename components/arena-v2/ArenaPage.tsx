@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type FC, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { ArrowLeftRight, ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { emulationRows, keySpecs, priceOf, reasons, RATING_LABEL, specGroups, type SpecRow } from '../../lib/arena/compare-view';
 import { pairKey } from '../../lib/arena/indexable';

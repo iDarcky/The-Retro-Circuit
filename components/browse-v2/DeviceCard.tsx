@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 
 /* One handheld in a listing, on the design system: a plain shelf card (raised image tile,

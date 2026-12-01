@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { ArrowRight } from 'lucide-react';
 import type { ConsoleDetails, Manufacturer } from '../../lib/types';
 import DeviceCard from '../browse-v2/DeviceCard';

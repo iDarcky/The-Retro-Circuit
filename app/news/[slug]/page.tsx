@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../../../components/ui/HoverPrefetchLink';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { siteConfig } from '../../../config/site';
@@ -44,13 +44,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
             url: `${siteConfig.url}/news/${article.slug}`,
             publishedTime: article.date,
             modifiedTime: article.updated || article.date,
-            images: image ? [{ url: image }] : undefined,
+            images: [{ url: image || '/og-v2.png' }],
         },
         twitter: {
-            card: image ? 'summary_large_image' : 'summary',
+            card: 'summary_large_image',
             title: article.title,
             description: article.description,
-            images: image ? [image] : undefined,
+            images: [image || '/og-v2.png'],
         },
     };
 }

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 
 /* A brand on the Fabricators index, on the design system: neutral card, the logo on a

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../ui/HoverPrefetchLink';
 import { loadHomeData } from './home-data';
 import JustAdded from './JustAdded';
 import Bit from '../brand/Bit';

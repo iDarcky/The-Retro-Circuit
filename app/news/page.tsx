@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../../components/ui/HoverPrefetchLink';
 import type { Metadata } from 'next';
 import { siteConfig } from '../../config/site';
 import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
         title: 'News & Guides | The Retro Circuit',
         description: 'Buying guides, gift guides and news on retro handhelds.',
         type: 'website',
+        images: ['/og-v2.png'],
     },
 };
 
