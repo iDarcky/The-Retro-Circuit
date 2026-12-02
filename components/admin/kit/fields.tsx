@@ -11,8 +11,8 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
-import * as RSelect from '@radix-ui/react-select';
-import { ChevronDown, Check, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import { ListboxControl } from '../../ds/Listbox';
 
 /* Password managers (Dashlane, 1Password, LastPass, Bitwarden) treat spec boxes as login
  * fields. These attributes are what each of them documents for "leave this alone". */
@@ -199,29 +199,17 @@ type SelectControlProps = {
     options: (Option | string)[]; placeholder?: string; clearable?: boolean; error?: boolean; className?: string; disabled?: boolean; ariaLabel?: string;
 };
 
-/** The bare dropdown (no label). Radix-based, like the public site's. */
+/** The bare dropdown (no label). Shares the site's list (components/ds/Listbox). */
 export function SelectControl({ id, value, onCommit, options, placeholder = 'Not set', clearable = true, error, className = '', disabled, ariaLabel }: SelectControlProps) {
     const opts: Option[] = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o));
     // A stored value outside the list stays visible rather than silently blank.
     if (value && !opts.some(o => o.value === value)) opts.unshift({ value, label: `${value} (not in list)` });
-    const current = opts.find(o => o.value === value);
+    const list = clearable ? [{ value: NONE, label: placeholder, muted: true }, ...opts] : opts;
     return (
-        <RSelect.Root value={value ?? NONE} onValueChange={(v) => onCommit(v === NONE ? null : v)} disabled={disabled}>
-            <RSelect.Trigger id={id} aria-label={ariaLabel}
-                className={`group ${box} px-3 flex items-center justify-between gap-2 text-left disabled:opacity-40 data-[state=open]:border-fg-secondary ${error ? boxError : ''} ${className}`}>
-                <span className={`truncate ${current ? '' : 'text-fg-muted'}`}><RSelect.Value placeholder={placeholder}>{current?.label ?? placeholder}</RSelect.Value></span>
-                <ChevronDown size={16} strokeWidth={1.5} className="shrink-0 text-fg-muted transition-transform group-data-[state=open]:rotate-180" />
-            </RSelect.Trigger>
-            <RSelect.Portal>
-                <RSelect.Content position="popper" sideOffset={4}
-                    className="z-[200] min-w-[var(--radix-select-trigger-width)] max-h-[min(20rem,var(--radix-select-content-available-height))] overflow-hidden bg-surface-card border border-line-strong">
-                    <RSelect.Viewport className="py-1">
-                        {clearable && <Item value={NONE} label={placeholder} muted />}
-                        {opts.map(o => <Item key={o.value} value={o.value} label={o.label} />)}
-                    </RSelect.Viewport>
-                </RSelect.Content>
-            </RSelect.Portal>
-        </RSelect.Root>
+        <ListboxControl id={id} ariaLabel={ariaLabel} disabled={disabled} placeholder={placeholder}
+            value={value ?? NONE} options={list} onChange={(v) => onCommit(v === NONE ? null : v)}
+            className={className}
+            triggerClassName={`${box} px-3 aria-expanded:border-fg-secondary ${error ? boxError : ''}`} />
     );
 }
 
@@ -235,16 +223,6 @@ export function Select({ label, value, onCommit, options, placeholder = 'Not set
         <Field label={label} hint={hint} error={error} htmlFor={id} wide={wide}>
             <SelectControl id={id} value={value} onCommit={onCommit} options={options} placeholder={placeholder} clearable={clearable} error={!!error} />
         </Field>
-    );
-}
-
-function Item({ value, label, muted = false }: { value: string; label: string; muted?: boolean }) {
-    return (
-        <RSelect.Item value={value}
-            className={`flex items-center justify-between gap-2 px-3 h-9 cursor-pointer select-none text-ds-body outline-none data-[highlighted]:bg-surface-raised data-[highlighted]:text-fg data-[state=checked]:text-fg ${muted ? 'text-fg-muted' : 'text-fg-secondary'}`}>
-            <RSelect.ItemText>{label}</RSelect.ItemText>
-            <RSelect.ItemIndicator><Check size={14} strokeWidth={1.5} /></RSelect.ItemIndicator>
-        </RSelect.Item>
     );
 }
 
