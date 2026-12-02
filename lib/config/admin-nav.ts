@@ -5,11 +5,13 @@
  * now and then sits under "More" so the sidebar stays short. One definition, read by the
  * sidebar and by anything else that lists the admin screens.
  */
+import { LayoutDashboard, Gamepad2, Factory, Flag, ShoppingCart, FileText, Star, Newspaper, Radio, Megaphone, Palette, Blocks, type LucideIcon } from 'lucide-react';
+
 export type AdminNavItem = {
     href: string;
     label: string;
-    /** Single character shown when the sidebar is collapsed to icons. */
-    icon: string;
+    /** Shown beside the label, and alone when the sidebar is collapsed. */
+    icon: LucideIcon;
     /** Placeholder for a screen that does not exist yet. Rendered, not linked. */
     soon?: boolean;
     /** Prefixes that also light this item up (the editor pages under a list). */
@@ -17,18 +19,19 @@ export type AdminNavItem = {
 };
 
 export const ADMIN_MAIN: AdminNavItem[] = [
-    { href: '/admin', label: 'Hub', icon: '⌂' },
-    { href: '/admin/consoles', label: 'Consoles', icon: '▣' },
-    { href: '/admin/fabricators', label: 'Brands', icon: '◆' },
-    { href: '/admin/reports', label: 'Reports', icon: '!' },
-    { href: '/admin/revenue', label: 'Buy links', icon: '$' },
-    { href: '/admin/articles', label: 'Articles', icon: '¶', soon: true },
+    { href: '/admin', label: 'Hub', icon: LayoutDashboard },
+    { href: '/admin/consoles', label: 'Consoles', icon: Gamepad2 },
+    { href: '/admin/fabricators', label: 'Brands', icon: Factory },
+    { href: '/admin/reports', label: 'Reports', icon: Flag },
+    { href: '/admin/revenue', label: 'Buy links', icon: ShoppingCart },
+    { href: '/admin/articles', label: 'Articles', icon: FileText, soon: true },
 ];
 
 export const ADMIN_MORE: AdminNavItem[] = [
-    { href: '/admin/reviews', label: 'Reviews', icon: '★' },
-    { href: '/admin/news', label: 'News', icon: 'N' },
-    { href: '/admin/signals', label: 'Signals', icon: '~' },
-    { href: '/admin/broadcast', label: 'Broadcast', icon: '@' },
-    { href: '/design', label: 'Design system', icon: '◐' },
+    { href: '/admin/reviews', label: 'Reviews', icon: Star },
+    { href: '/admin/news', label: 'News', icon: Newspaper },
+    { href: '/admin/signals', label: 'Signals', icon: Radio },
+    { href: '/admin/broadcast', label: 'Broadcast', icon: Megaphone },
+    { href: '/admin/kit', label: 'Parts kit', icon: Blocks },
+    { href: '/design', label: 'Design system', icon: Palette },
 ];

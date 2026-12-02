@@ -11,6 +11,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { OutboundClickTracker } from "../components/analytics/OutboundClickTracker";
 import { siteConfig } from "../config/site";
 import FinderReturnBanner from "../components/finder-v2/FinderReturnBanner";
+import SiteChromeOnly from "../components/layout/SiteChromeOnly";
 import { getSystemVersion } from "./actions/roadmap";
 
 // Fonts are self-hosted: see app/fonts/index.ts.
@@ -112,10 +113,10 @@ export default async function RootLayout({
         <ClientShell>
           {/* Flex wrapper to ensure footer sticks to bottom */}
           <div className="flex-1 w-full flex flex-col">
-            <FinderReturnBanner />
+            <SiteChromeOnly><FinderReturnBanner /></SiteChromeOnly>
             {children}
           </div>
-          <Footer version={version} />
+          <SiteChromeOnly><Footer version={version} /></SiteChromeOnly>
         </ClientShell>
 
         {/* Both analytics tools are cookieless and store no personal data, so they load for
