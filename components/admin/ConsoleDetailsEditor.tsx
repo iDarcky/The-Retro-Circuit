@@ -76,7 +76,7 @@ export default function ConsoleDetailsEditor({
     const router = useRouter();
     const [data, setData] = useState<Record<Key, any>>(() => pick(initialConsole));
     const [errors, setErrors] = useState<Partial<Record<Key | 'slug', string>>>({});
-    const [open, setOpen] = useState<Record<string, boolean>>({ 'cs-basics': true, 'cs-photos': true, 'cs-words': true });
+    const [open, setOpen] = useState<Record<string, boolean>>({});
     const [summaryNote, setSummaryNote] = useState<string | null>(null);
     const [slugDraft, setSlugDraft] = useState(initialConsole.slug);
     const [slugBusy, setSlugBusy] = useState(false);

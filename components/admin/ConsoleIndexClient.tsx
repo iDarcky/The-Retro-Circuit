@@ -10,6 +10,7 @@ import { timeAgo } from '@/lib/utils/date-formatter';
 import NewConsoleDialog from './NewConsoleDialog';
 import { AdminPage, AdminTitle, Crumbs, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
 import { SelectControl, noAutofill } from './kit/fields';
+import { ShowMore } from './kit/layout';
 import { Manufacturer } from '@/lib/types';
 import { deleteConsole } from '@/app/actions';
 
@@ -106,6 +107,8 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
     // SwissModal State
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkBusy, setBulkBusy] = useState(false);
+    const [limit, setLimit] = useState(10);
+    useEffect(() => { setLimit(10); }, [filter, search, brand, gap, sort, release]);
     // ?new=1 (from the hub's "New console") opens the dialog straight away.
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(params.get('new') === '1');
 
@@ -212,7 +215,7 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
 
     // Selection follows the visible rows: "select all" means all of this filter, not
     // all 462, and changing the filter drops anything no longer on screen.
-    const visibleIds = filteredConsoles.map(c => c.id);
+    const visibleIds = filteredConsoles.slice(0, limit).map(c => c.id);
     const selectedVisible = visibleIds.filter(id => selected.has(id));
     const allVisibleSelected = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
 
@@ -355,7 +358,7 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
                         </tr>
                     </thead>
                     <tbody>
-                        {filteredConsoles.map((c) => {
+                        {filteredConsoles.slice(0, limit).map((c) => {
                             const gaps = getGaps(c);
                             const { done, total } = completeness(c);
                             return (
@@ -411,6 +414,8 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
                     </tbody>
                 </table>
             </div>
+            <ShowMore shown={Math.min(limit, filteredConsoles.length)} total={filteredConsoles.length}
+                onMore={() => setLimit(l => l + 10)} onAll={() => setLimit(Infinity)} />
 
             {isCreateModalOpen && <NewConsoleDialog manufacturers={initialManufacturers} onClose={() => setIsCreateModalOpen(false)} />}
         </AdminPage>

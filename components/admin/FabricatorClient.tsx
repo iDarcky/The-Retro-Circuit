@@ -9,6 +9,7 @@ import {
     AdminPage, AdminTitle, Crumbs, adminInputClass, adminLabelClass, adminNoteClass, adminErrorClass, mainBtn, outlineBtn,
 } from './shell/ui';
 import { noAutofill } from './kit/fields';
+import { ShowMore } from './kit/layout';
 
 interface FabricatorClientProps {
     initialManufacturers: Manufacturer[];
@@ -24,6 +25,8 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
     const params = useSearchParams();
     const [search, setSearch] = useState('');
     const [checkFilter, setCheckFilter] = useState<'ALL' | 'CHECKED' | 'UNCHECKED'>('ALL');
+    const [limit, setLimit] = useState(10);
+    useEffect(() => { setLimit(10); }, [search, checkFilter]);
     const [creating, setCreating] = useState(params.get('new') === '1');
 
     // Old deep links (?edit_id=) go to the brand's own editor now.
@@ -79,7 +82,7 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map(m => {
+                        {rows.slice(0, limit).map(m => {
                             const c = counts[m.id] || { total: 0, published: 0 };
                             return (
                                 <tr key={m.id} onClick={() => router.push(`/admin/fabricators/${m.slug}`)}
@@ -108,6 +111,7 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
                     </tbody>
                 </table>
             </div>
+            <ShowMore shown={Math.min(limit, rows.length)} total={rows.length} onMore={() => setLimit(l => l + 10)} onAll={() => setLimit(Infinity)} />
 
             {creating && <NewBrandDialog onClose={() => setCreating(false)} />}
         </AdminPage>

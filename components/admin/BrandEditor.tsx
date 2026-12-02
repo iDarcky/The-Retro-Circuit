@@ -11,7 +11,7 @@ import { useAdminFocus } from './shell/AdminShell';
 import { StatusChip } from './shell/ui';
 import { TextInput, TextArea, NumberInput, Field, noAutofill } from './kit/fields';
 import { ImageField } from './kit/ImageField';
-import { Section, SaveStatus, type SaveState } from './kit/layout';
+import { Section, SaveStatus, ShowMore, type SaveState } from './kit/layout';
 import { buttonClass } from '../ds/Button';
 
 /**
@@ -34,10 +34,11 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
 
     const [data, setData] = useState<Record<Key, any>>(() => pick(b));
     const [errors, setErrors] = useState<Partial<Record<Key | 'slug', string>>>({});
-    const [open, setOpen] = useState<Record<string, boolean>>({ basics: true, logo: true, words: true, consoles: true });
+    const [open, setOpen] = useState<Record<string, boolean>>({});
     const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
     const [checkedAt, setCheckedAt] = useState<string | null>(b.checked_at ?? null);
     const [busy, setBusy] = useState(false);
+    const [limit, setLimit] = useState(10);
     const [slugDraft, setSlugDraft] = useState(b.slug);
     const queue = useRef<Promise<void>>(Promise.resolve());
 
@@ -192,7 +193,7 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
                             <p className="text-ds-label font-normal text-fg-muted">No consoles yet.</p>
                         ) : (
                             <ul className="divide-y divide-line border border-line">
-                                {consoles.map(c => (
+                                {consoles.slice(0, limit).map(c => (
                                     <li key={c.id}>
                                         <Link href={`/admin/consoles/${c.slug}`} className="flex items-center gap-3 px-3 h-11 hover:bg-surface-raised">
                                             <span className="text-ds-body text-fg truncate">{c.name}</span>
@@ -204,6 +205,7 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
                                 ))}
                             </ul>
                         )}
+                        <ShowMore shown={Math.min(limit, consoles.length)} total={consoles.length} onMore={() => setLimit(l => l + 10)} onAll={() => setLimit(Infinity)} />
                     </div>
                 </Section>
 

@@ -297,7 +297,12 @@ export const deleteConsole = async (id: string): Promise<{ success: boolean, mes
             return { success: false, message: "Only DRAFT consoles can be deleted." };
         }
 
-        // 2. Delete
+        // 2. Delete its variants first: console_variants.console_id has no ON DELETE CASCADE.
+        // Their emulation and input profiles cascade from the variant; images, links and
+        // reviews cascade from the console.
+        const { error: variantError } = await supabase.from('console_variants').delete().eq('console_id', id);
+        if (variantError) return { success: false, message: variantError.message };
+
         const { error: deleteError } = await supabase.from('consoles').delete().eq('id', id);
         if (deleteError) return { success: false, message: deleteError.message };
 

@@ -11,56 +11,73 @@ import type { HubClicks as Clicks } from '../../app/actions/admin-hub';
 
 const SHOP_COLOURS: Record<string, string> = { Amazon: '#ff9900', AliExpress: '#e62e04' };
 const OTHER = '#a1a1aa';
-const colour = (s: string) => SHOP_COLOURS[s] ?? OTHER;
+export const colour = (s: string) => SHOP_COLOURS[s] ?? OTHER;
+
+export const shopsOf = (clicks: Clicks) => Array.from(new Set(clicks.daily.flatMap(d => Object.keys(d.byShop))))
+    .sort((a, b) => (SHOP_COLOURS[b] ? 1 : 0) - (SHOP_COLOURS[a] ? 1 : 0));
+const fmtDay = (d: string) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+
+/** The 30-day chart: one column per day, stacked by shop. */
+export function DailyClicks({ clicks, height = 'h-32' }: { clicks: Clicks; height?: string }) {
+    const shops = shopsOf(clicks);
+    const dayTotal = (d: Clicks['daily'][number]) => Object.values(d.byShop).reduce((a, b) => a + b, 0);
+    const max = Math.max(1, ...clicks.daily.map(dayTotal));
+    return (
+        <div>
+            <div className={`flex items-end gap-[3px] ${height}`} role="img"
+                aria-label={`Daily buy clicks over 30 days, highest day ${clicks.monthTotal ? max : 0}`}>
+                {clicks.daily.map(d => {
+                    const total = dayTotal(d);
+                    return (
+                        <div key={d.day} className="relative flex-1 h-full flex flex-col justify-end"
+                            title={`${fmtDay(d.day)}: ${total} click${total === 1 ? '' : 's'}${total ? ` (${Object.entries(d.byShop).map(([s, n]) => `${s} ${n}`).join(', ')})` : ''}`}>
+                            {total === 0
+                                ? <span className="block h-px bg-line-strong" />
+                                : shops.filter(s => d.byShop[s]).map(s => (
+                                    <span key={s} className="block w-full" style={{ height: `${(d.byShop[s] / max) * 100}%`, background: colour(s) }} />
+                                ))}
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="flex justify-between mt-2 font-mono text-ds-caption text-fg-muted">
+                <span>{fmtDay(clicks.daily[0]?.day ?? '')}</span>
+                <span>highest day: {clicks.monthTotal ? max : 0}</span>
+                <span>Today</span>
+            </div>
+        </div>
+    );
+}
+
+/** Coloured squares naming each shop. */
+export function ShopLegend({ clicks }: { clicks: Clicks }) {
+    const shops = shopsOf(clicks);
+    return (
+        <span className="flex flex-wrap gap-x-4 text-ds-caption text-fg-secondary">
+            {(shops.length ? shops : ['Amazon']).map(s => (
+                <span key={s} className="flex items-center gap-1.5">
+                    <span className="w-2 h-2" style={{ background: colour(s) }} aria-hidden="true" />{s}
+                </span>
+            ))}
+        </span>
+    );
+}
 
 export default function HubClicks({ clicks }: { clicks: Clicks }) {
     const [showAll, setShowAll] = useState(false);
-    const shops = Array.from(new Set(clicks.daily.flatMap(d => Object.keys(d.byShop))))
-        .sort((a, b) => (SHOP_COLOURS[b] ? 1 : 0) - (SHOP_COLOURS[a] ? 1 : 0));
-    const dayTotal = (d: Clicks['daily'][number]) => Object.values(d.byShop).reduce((a, b) => a + b, 0);
-    const max = Math.max(1, ...clicks.daily.map(dayTotal));
+    const shops = shopsOf(clicks);
     const consoles = showAll ? clicks.byConsole : clicks.byConsole.slice(0, 10);
     const btnMax = Math.max(1, ...clicks.byButton.map(b => b.count));
-    const fmtDay = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
     return (
         <section className="mt-4 border border-line bg-surface-card" aria-labelledby="hub-clicks">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 h-14 border-b border-line">
                 <h2 id="hub-clicks" className="self-center text-ds-body-lg font-semibold">Buy clicks, last 30 days</h2>
                 <span className="self-center font-mono text-ds-caption text-fg-muted tabular-nums">{clicks.monthTotal} in total</span>
-                <span className="self-center ml-auto flex flex-wrap gap-x-4 text-ds-caption text-fg-secondary">
-                    {(shops.length ? shops : ['Amazon']).map(s => (
-                        <span key={s} className="flex items-center gap-1.5">
-                            <span className="w-2 h-2" style={{ background: colour(s) }} aria-hidden="true" />{s}
-                        </span>
-                    ))}
-                </span>
+                <span className="self-center ml-auto"><ShopLegend clicks={clicks} /></span>
             </div>
 
-            {/* Daily chart: one column per day, stacked by shop. */}
-            <div className="px-5 pt-5">
-                <div className="flex items-end gap-[3px] h-32" role="img"
-                    aria-label={`Daily buy clicks over 30 days, highest day ${max === 1 && !clicks.monthTotal ? 0 : max}`}>
-                    {clicks.daily.map(d => {
-                        const total = dayTotal(d);
-                        return (
-                            <div key={d.day} className="group relative flex-1 h-full flex flex-col justify-end"
-                                title={`${fmtDay(d.day)}: ${total} click${total === 1 ? '' : 's'}${total ? ` (${Object.entries(d.byShop).map(([s, n]) => `${s} ${n}`).join(', ')})` : ''}`}>
-                                {total === 0
-                                    ? <span className="block h-px bg-line-strong" />
-                                    : shops.filter(s => d.byShop[s]).map(s => (
-                                        <span key={s} className="block w-full" style={{ height: `${(d.byShop[s] / max) * 100}%`, background: colour(s) }} />
-                                    ))}
-                            </div>
-                        );
-                    })}
-                </div>
-                <div className="flex justify-between mt-2 font-mono text-ds-caption text-fg-muted">
-                    <span>{fmtDay(clicks.daily[0]?.day ?? '')}</span>
-                    <span>highest day: {clicks.monthTotal ? max : 0}</span>
-                    <span>Today</span>
-                </div>
-            </div>
+            <div className="px-5 pt-5"><DailyClicks clicks={clicks} /></div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-x-8 gap-y-6 p-5">
                 {/* Per console */}

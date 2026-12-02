@@ -227,3 +227,10 @@ export async function markBrandCheckedAndNext(brandId: string): Promise<{ ok: bo
     revalidatePath('/admin/fabricators');
     return { ok: true, nextSlug: next?.[0]?.slug ?? null };
 }
+
+/** Buy clicks for the Buy clicks page, behind the same admin check as the hub. */
+export async function fetchBuyClicks(): Promise<HubClicks | null> {
+    const ctx = await requireAdmin();
+    if (!ctx) return null;
+    return fetchClicks();
+}

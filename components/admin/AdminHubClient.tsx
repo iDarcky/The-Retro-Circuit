@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { markConsoleReleased, type AdminDashboard } from '../../app/actions/dashboard';
 import type { HubExtras } from '../../app/actions/admin-hub';
-import HubClicks from './HubClicks';
+import { DailyClicks, ShopLegend } from './HubClicks';
+import { StatRow, StatTile, Change as Delta, Spark, Panel } from './kit/stats';
 import { AdminPage, AdminTitle, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
 
 /**
- * The admin home. Three columns answer the three questions you open it with: what needs
- * me (to do), what earned (buy clicks) and who came (visitors). Under them, the consoles
- * you touched last, so picking up yesterday's work is one click.
+ * The admin home, laid out as a dashboard: four headline numbers, the 30-day buy click
+ * chart beside the to-do list, then recent work, top consoles, traffic and releases.
  *
  * Every number is a link into the list it counts, already filtered.
  */
@@ -28,17 +28,6 @@ function TodoRow({ n, title, sub, href }: { n: number; title: string; sub: strin
             </span>
             <span className="ml-auto text-fg-muted group-hover:text-fg" aria-hidden="true">→</span>
         </Link>
-    );
-}
-
-function Change({ now, before }: { now: number; before: number }) {
-    if (!before) return null;
-    const pct = Math.round(((now - before) / before) * 100);
-    if (pct === 0) return <span className="text-ds-caption text-fg-muted">same as last week</span>;
-    return (
-        <span className={`text-ds-caption ${pct > 0 ? 'text-status-success' : 'text-status-error'}`}>
-            {pct > 0 ? '▲' : '▼'} {Math.abs(pct)}% vs last week
-        </span>
     );
 }
 
@@ -60,8 +49,6 @@ function Bars({ rows, color }: { rows: { label: string; count: number }[]; color
         </ul>
     );
 }
-
-const SHOP_COLOURS: Record<string, string> = { Amazon: '#ff9900', AliExpress: '#e62e04' };
 
 export default function AdminHubClient({ data, extras, jump }: { data: AdminDashboard; extras: HubExtras; jump: JumpItem[] }) {
     const router = useRouter();
@@ -97,11 +84,12 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
 
     const clicks = extras.clicks;
     const traffic = extras.traffic;
-    const shopTotal = clicks?.byShop.reduce((a, s) => a + s.count, 0) ?? 0;
+    const perDay = clicks ? clicks.daily.map(d => Object.values(d.byShop).reduce((a, b) => a + b, 0)) : [];
+    const todoTotal = extras.newReports + extras.uncheckedPublished + gaps.READY + gaps.RELEASE_PASSED;
 
     return (
         <AdminPage>
-            <AdminTitle sub="What needs you, what earned money and who visited.">Hub</AdminTitle>
+            <AdminTitle sub="What needs you, what earned and who visited.">Hub</AdminTitle>
 
             <div className="flex flex-wrap gap-3 items-start">
                 <div className="relative flex-1 min-w-[260px]">
@@ -138,139 +126,111 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                 <Link href="/admin/fabricators?new=1" className={outlineBtn}>+ New brand</Link>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-5">
-                {/* To do */}
-                <section className="border border-line bg-surface-card p-5">
-                    <h2 className="text-ds-body font-semibold mb-2">To do</h2>
-                    <TodoRow n={extras.uncheckedPublished} title="Consoles to check" sub="Published, never marked as checked" href="/admin/consoles?status=PUBLISHED&gap=UNCHECKED" />
-                    <TodoRow n={extras.newReports} title="New visitor reports" sub="From the “Suggest a fix” form" href="/admin/reports" />
-                    <TodoRow n={gaps.READY} title="Ready to publish" sub="Drafts with photo, variant and price" href="/admin/consoles?status=DRAFT&gap=READY" />
-                    <TodoRow n={gaps.NO_IMAGE} title="Drafts missing a photo" sub="The main thing blocking publishing" href="/admin/consoles?status=DRAFT&gap=NO_IMAGE" />
-                    <TodoRow n={gaps.RELEASE_PASSED} title="Release date passed" sub="Still marked upcoming" href="#release-passed" />
-                </section>
+            {/* The numbers that matter, at a glance. */}
+            <div className="mt-5">
+                <StatRow>
+                    <StatTile label="Buy clicks, 7 days" href="/admin/revenue"
+                        value={clicks ? clicks.week : '-'}
+                        sub={clicks ? <Delta now={clicks.week} before={clicks.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Counter unavailable</span>}
+                        foot={clicks && <Spark values={perDay.slice(-14)} label="Buy clicks per day, last 14 days" />} />
+                    <StatTile label="Visits, 7 days" href={traffic ? undefined : '#traffic'}
+                        value={traffic ? traffic.week.toLocaleString('en-US') : '-'}
+                        tone={traffic ? undefined : 'muted'}
+                        sub={traffic ? <Delta now={traffic.week} before={traffic.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Needs the GoatCounter key</span>}
+                        foot={traffic && traffic.daily.length > 0 && <Spark values={traffic.daily.map(d => d.count)} colour="#22d3ee" label="Visits per day" />} />
+                    <StatTile label="Published consoles" href="/admin/consoles?status=PUBLISHED" value={totals.published}
+                        sub={<span className="text-ds-caption text-fg-muted">{totals.draft} drafts, {extras.brands} brands</span>}
+                        foot={<span className="block h-1.5 bg-surface-raised"><span className="block h-full bg-status-success" style={{ width: `${(totals.published / Math.max(1, totals.published + totals.draft)) * 100}%` }} /></span>} />
+                    <StatTile label="Waiting on you" href="#todo"
+                        value={todoTotal} tone={todoTotal > 0 ? 'warning' : 'success'}
+                        sub={<span className="text-ds-caption text-fg-muted">{extras.newReports} report{extras.newReports === 1 ? '' : 's'}, {extras.uncheckedPublished} to check, {gaps.READY} ready to publish</span>} />
+                </StatRow>
+            </div>
 
-                {/* Money */}
-                <section className="border border-line bg-surface-card p-5">
-                    <div className="flex items-center justify-between mb-2">
-                        <h2 className="text-ds-body font-semibold">Money</h2>
-                        <a href="#hub-clicks" className="text-ds-caption text-fg-secondary hover:text-fg">Details ↓</a>
-                    </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+                <Panel title="Buy clicks, last 30 days" className="lg:col-span-2"
+                    action={<Link href="/admin/revenue" className="hover:text-fg">All buy clicks →</Link>}>
                     {clicks === null ? (
                         <p className="text-ds-label font-normal text-fg-muted">Couldn’t read the click counter right now.</p>
                     ) : (
                         <>
-                            <div className="flex items-baseline gap-3">
-                                <span className="text-ds-number tabular-nums">{clicks.week}</span>
-                                <Change now={clicks.week} before={clicks.previousWeek} />
+                            <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+                                <span className="text-ds-label font-normal text-fg-secondary"><span className="text-fg font-semibold tabular-nums">{clicks.monthTotal}</span> clicks to shops</span>
+                                <ShopLegend clicks={clicks} />
                             </div>
-                            <p className="text-ds-caption text-fg-muted">Buy clicks, last 7 days</p>
-                            {shopTotal > 0 ? (
-                                <>
-                                    <div className="flex h-2 mt-4" aria-hidden="true">
-                                        {clicks.byShop.map(s => (
-                                            <span key={s.host} style={{ width: `${(s.count / shopTotal) * 100}%`, background: SHOP_COLOURS[s.host] ?? '#a1a1aa' }} />
-                                        ))}
-                                    </div>
-                                    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-ds-caption text-fg-secondary">
-                                        {clicks.byShop.map(s => (
-                                            <span key={s.host} className="flex items-center gap-1.5">
-                                                <span className="w-2 h-2" style={{ background: SHOP_COLOURS[s.host] ?? '#a1a1aa' }} aria-hidden="true" />
-                                                {s.host} {s.count}
-                                            </span>
-                                        ))}
-                                    </p>
-                                    <p className="mt-4 text-ds-caption text-fg-muted">Pages the clicks came from</p>
-                                    <Bars rows={clicks.topPages.map(p => ({ label: p.path, count: p.count }))} color="var(--page)" />
-                                </>
-                            ) : (
-                                <p className="mt-4 text-ds-label font-normal text-fg-muted">No buy clicks yet this week. Each click is saved with the page it came from and the shop it went to, so the split shows up here as soon as there are some.</p>
-                            )}
+                            <DailyClicks clicks={clicks} height="h-56" />
                         </>
                     )}
-                </section>
+                </Panel>
 
-                {/* Traffic */}
-                <section className="border border-line bg-surface-card p-5">
-                    <div className="flex items-center justify-between mb-2">
-                        <h2 className="text-ds-body font-semibold">Traffic</h2>
-                        <a href="https://theretrocircuit.goatcounter.com" target="_blank" rel="noreferrer" className="text-ds-caption text-fg-secondary hover:text-fg">GoatCounter ↗</a>
+                <Panel title="To do" id="todo">
+                    <TodoRow n={extras.newReports} title="New visitor reports" sub="From the “Suggest a fix” form" href="/admin/reports" />
+                    <TodoRow n={extras.uncheckedPublished} title="Consoles to check" sub="Published, never marked as checked" href="/admin/consoles?status=PUBLISHED&gap=UNCHECKED" />
+                    <TodoRow n={gaps.READY} title="Ready to publish" sub="Drafts with photo, variant and price" href="/admin/consoles?status=DRAFT&gap=READY" />
+                    <TodoRow n={gaps.NO_IMAGE} title="Drafts missing a photo" sub="The main thing blocking publishing" href="/admin/consoles?status=DRAFT&gap=NO_IMAGE" />
+                    <TodoRow n={gaps.RELEASE_PASSED} title="Release date passed" sub="Still marked upcoming" href="#release-passed" />
+                </Panel>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+                <Panel title="Pick up where you left off" className="lg:col-span-2"
+                    action={<Link href="/admin/consoles?sort=UPDATED" className="hover:text-fg">All consoles →</Link>}>
+                    <div className="-my-2.5">
+                        {extras.recent.map(r => (
+                            <Link key={r.id} href={`/admin/consoles/${r.slug}`} className="group flex items-center gap-3 py-2.5 border-t border-line first:border-t-0">
+                                <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised overflow-hidden">
+                                    {r.image_url && <img src={r.image_url} alt="" className="w-full h-full object-contain" loading="lazy" />}
+                                </span>
+                                <span className="min-w-0">
+                                    <span className="block truncate text-ds-body text-fg group-hover:text-page-2">{r.name}</span>
+                                    <span className="block text-ds-caption text-fg-muted">
+                                        {r.updated_at ? `Edited ${new Date(r.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Never edited'}
+                                        {r.checked_at ? ' · checked' : ''}
+                                    </span>
+                                </span>
+                                <span className="ml-auto"><StatusChip status={r.status} /></span>
+                            </Link>
+                        ))}
                     </div>
+                </Panel>
+
+                <Panel title="Most clicked consoles" action={<Link href="/admin/revenue" className="hover:text-fg">Details →</Link>}>
+                    {!clicks || clicks.byConsole.length === 0 ? (
+                        <p className="text-ds-label font-normal text-fg-muted">No clicks in the last 30 days.</p>
+                    ) : (
+                        <Bars rows={clicks.byConsole.slice(0, 6).map(c => ({ label: c.name, count: c.total }))} color="var(--page)" />
+                    )}
+                </Panel>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+                <Panel title="Traffic" id="traffic" className="lg:col-span-2"
+                    action={<a href="https://theretrocircuit.goatcounter.com" target="_blank" rel="noreferrer" className="hover:text-fg">GoatCounter ↗</a>}>
                     {traffic === null ? (
-                        <p className="text-ds-label font-normal text-fg-muted">
-                            Visitor numbers need a GoatCounter API key. Create one in GoatCounter (Settings → API, read only)
+                        <p className="text-ds-label font-normal text-fg-muted max-w-[70ch]">
+                            Visitor numbers need a GoatCounter API key. Create one in GoatCounter (Settings, then API, read only)
                             and add it in Vercel as <code className="font-mono text-fg-secondary">GOATCOUNTER_API_TOKEN</code>.
                         </p>
                     ) : (
                         <>
-                            <div className="flex items-baseline gap-3">
-                                <span className="text-ds-number tabular-nums">{traffic.week.toLocaleString('en-US')}</span>
-                                <Change now={traffic.week} before={traffic.previousWeek} />
-                            </div>
-                            <p className="text-ds-caption text-fg-muted">Visits, last 7 days{traffic.excluded ? `, ${traffic.excluded} from Romania left out` : ''}</p>
-                            {traffic.daily.length > 0 && (() => {
-                                const max = Math.max(1, ...traffic.daily.map(d => d.count));
-                                return (
-                                    <div className="flex items-end gap-1 h-12 mt-4" aria-hidden="true">
-                                        {traffic.daily.map(d => (
-                                            <span key={d.day} className="flex-1 bg-page opacity-75" style={{ height: `${Math.max(4, (d.count / max) * 100)}%` }} title={`${d.day}: ${d.count}`} />
-                                        ))}
-                                    </div>
-                                );
-                            })()}
-                            <p className="mt-4 text-ds-caption text-fg-muted">Top pages</p>
+                            <p className="text-ds-caption text-fg-muted">Top pages, last 7 days{traffic.excluded ? `, ${traffic.excluded} visits from Romania left out` : ''}</p>
                             <Bars rows={traffic.topPages.map(p => ({ label: p.path, count: p.count }))} color="#22d3ee" />
                         </>
                     )}
-                </section>
-            </div>
+                </Panel>
 
-            {clicks && <HubClicks clicks={clicks} />}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-                <section className="lg:col-span-2 border border-line bg-surface-card p-5">
-                    <div className="flex items-center justify-between mb-2">
-                        <h2 className="text-ds-body font-semibold">Pick up where you left off</h2>
-                        <Link href="/admin/consoles?sort=UPDATED" className="text-ds-caption text-fg-secondary hover:text-fg">All consoles →</Link>
-                    </div>
-                    {extras.recent.map(r => (
-                        <Link key={r.id} href={`/admin/consoles/${r.slug}`} className="group flex items-center gap-3 py-2.5 border-t border-line first:border-t-0">
-                            <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised overflow-hidden">
-                                {r.image_url && <img src={r.image_url} alt="" className="w-full h-full object-contain" loading="lazy" />}
-                            </span>
-                            <span className="min-w-0">
-                                <span className="block truncate text-ds-body text-fg group-hover:text-page-2">{r.name}</span>
-                                <span className="block text-ds-caption text-fg-muted">
-                                    {r.updated_at ? `Edited ${new Date(r.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Never edited'}
-                                    {r.checked_at ? ' · checked' : ''}
-                                </span>
-                            </span>
-                            <span className="ml-auto"><StatusChip status={r.status} /></span>
-                        </Link>
+                <Panel title="Release date passed" id="release-passed">
+                    {releasePassed.length === 0 ? (
+                        <p className="text-ds-label font-normal text-fg-muted">No console marked upcoming has shipped yet.</p>
+                    ) : releasePassed.map(r => (
+                        <div key={r.id} className="flex items-center gap-3 py-2 border-t border-line first:border-t-0">
+                            <Link href={`/admin/consoles/${r.slug}`} className="min-w-0 truncate text-ds-label font-normal text-fg hover:text-page-2">{r.name}</Link>
+                            <button type="button" onClick={() => release(r.id)} disabled={pending && busyId === r.id} className={`${outlineBtn} ml-auto h-8 px-3`}>
+                                {pending && busyId === r.id ? 'Saving…' : 'Mark released'}
+                            </button>
+                        </div>
                     ))}
-                </section>
-
-                <div className="flex flex-col gap-4">
-                    <section className="border border-line bg-surface-card p-5">
-                        <h2 className="text-ds-body font-semibold mb-2">Catalogue</h2>
-                        <TodoRow n={totals.published} title="Published" sub="Consoles live on the site" href="/admin/consoles?status=PUBLISHED" />
-                        <TodoRow n={totals.draft} title="Drafts" sub="Not on the site yet" href="/admin/consoles?status=DRAFT" />
-                        <TodoRow n={extras.brands} title="Brands" sub="All makers" href="/admin/fabricators" />
-                    </section>
-
-                    <section id="release-passed" className="border border-line bg-surface-card p-5 scroll-mt-24">
-                        <h2 className="text-ds-body font-semibold mb-2">Release date passed</h2>
-                        {releasePassed.length === 0 ? (
-                            <p className="text-ds-label font-normal text-fg-muted">No console marked upcoming has shipped yet.</p>
-                        ) : releasePassed.map(r => (
-                            <div key={r.id} className="flex items-center gap-3 py-2 border-t border-line first:border-t-0">
-                                <Link href={`/admin/consoles/${r.slug}`} className="min-w-0 truncate text-ds-label font-normal text-fg hover:text-page-2">{r.name}</Link>
-                                <button type="button" onClick={() => release(r.id)} disabled={pending && busyId === r.id} className={`${outlineBtn} ml-auto h-8 px-3`}>
-                                    {pending && busyId === r.id ? 'Saving…' : 'Mark released'}
-                                </button>
-                            </div>
-                        ))}
-                    </section>
-                </div>
+                </Panel>
             </div>
         </AdminPage>
     );

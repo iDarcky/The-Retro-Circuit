@@ -88,7 +88,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
     const router = useRouter();
     const [d, setD] = useState<Record<string, any>>(() => flatten(variant));
     const [err, setErr] = useState<Record<string, string | undefined>>({});
-    const [open, setOpen] = useState<Record<string, boolean>>({ basics: true, platform: true, silicon: true });
+    const [open, setOpen] = useState<Record<string, boolean>>({});
     const [secondScreen, setSecondScreen] = useState(() => SECOND_SCREEN_KEYS.some(k => filled(flatten(variant)[k])));
     const dRef = useRef(d);
     dRef.current = d;

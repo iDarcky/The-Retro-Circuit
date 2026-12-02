@@ -77,3 +77,16 @@ export function SaveStatus({ state, message }: { state: SaveState; message?: str
         </span>
     );
 }
+
+/** "Show 10 more / Show all" under a list that starts at 10 rows. Renders nothing when all are shown. */
+export function ShowMore({ shown, total, onMore, onAll, step = 10 }: { shown: number; total: number; onMore: () => void; onAll: () => void; step?: number }) {
+    if (shown >= total) return null;
+    const btn = 'h-9 px-3 border border-line-strong text-ds-label font-normal text-fg-secondary hover:border-fg-muted hover:text-fg';
+    return (
+        <div className="flex flex-wrap items-center gap-2 mt-3">
+            <button type="button" className={btn} onClick={onMore}>Show {Math.min(step, total - shown)} more</button>
+            <button type="button" className={btn} onClick={onAll}>Show all {total}</button>
+            <span className="text-ds-caption text-fg-muted tabular-nums">{shown} of {total}</span>
+        </div>
+    );
+}

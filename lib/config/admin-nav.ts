@@ -23,7 +23,7 @@ export const ADMIN_MAIN: AdminNavItem[] = [
     { href: '/admin/consoles', label: 'Consoles', icon: Gamepad2 },
     { href: '/admin/fabricators', label: 'Brands', icon: Factory },
     { href: '/admin/reports', label: 'Reports', icon: Flag },
-    { href: '/admin/revenue', label: 'Buy links', icon: ShoppingCart },
+    { href: '/admin/revenue', label: 'Buy clicks', icon: ShoppingCart },
     { href: '/admin/articles', label: 'Articles', icon: FileText, soon: true },
 ];
 
