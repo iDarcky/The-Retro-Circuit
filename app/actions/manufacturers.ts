@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "../../lib/supabase/server";
 import { supabaseAnon } from "../../lib/supabase/anon";
 import { Manufacturer } from "../../lib/types";
@@ -75,11 +76,16 @@ export const addManufacturer = async (manu: Omit<Manufacturer, 'id'>): Promise<{
 export const updateManufacturer = async (id: string, manu: Partial<Manufacturer>): Promise<{ success: boolean, message?: string }> => {
     try {
         const supabase = await createClient();
+        const { data: before } = await supabase.from('manufacturer').select('slug').eq('id', id).maybeSingle();
         const { error } = await supabase.from('manufacturer').update(manu).eq('id', id);
         if (error) {
             console.error('[API] Update Error:', error);
             return { success: false, message: error.message };
         }
+        // The brand page and the brands index are static, so an edit is invisible until
+        // they are rebuilt.
+        revalidatePath('/fabricators');
+        for (const s of new Set([before?.slug, (manu as any).slug].filter(Boolean))) revalidatePath(`/fabricators/${s}`);
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message };

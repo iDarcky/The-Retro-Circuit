@@ -42,7 +42,7 @@ export default async function AdminConsoleEditPage(props: Props) {
 
     // 3. Render Client Editor
     return (
-        <Suspense fallback={<div className="p-8 text-center text-secondary font-mono animate-pulse">LOADING EDITOR...</div>}>
+        <Suspense fallback={<div className="p-8 text-ds-body text-fg-muted">Loading editor…</div>}>
             <AdminConsoleEditorClient
                 initialConsole={consoleRes.data}
                 initialManufacturers={manufacturers}

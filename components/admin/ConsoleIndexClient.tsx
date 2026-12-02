@@ -7,9 +7,8 @@ import { bulkSetConsoleStatus } from '../../app/actions/dashboard';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { timeAgo } from '@/lib/utils/date-formatter';
-import SwissButton from '../console/swiss/SwissButton';
-import { ConsoleForm } from '@/components/admin/ConsoleForm';
-import SwissModal from '../console/swiss/SwissModal';
+import NewConsoleDialog from './NewConsoleDialog';
+import { AdminPage, AdminTitle, Crumbs, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
 import { Manufacturer } from '@/lib/types';
 import { deleteConsole } from '@/app/actions';
 
@@ -37,7 +36,7 @@ type GapKey = 'ALL' | 'NO_IMAGE' | 'NO_VARIANT' | 'NO_PRICE' | 'READY' | 'CHECKE
 
 /**
  * What still blocks this console from being published.
- * An image is required to publish (see ConsoleForm validation); a console with no
+ * An image is required to publish (the console editor checks this); a console with no
  * variant has no specs at all; price drives the Best-Of guides and the finder.
  */
 /* "Ready" means ready *to publish*, so an already-published console is not ready — it
@@ -81,12 +80,6 @@ function releaseYear(c: AdminConsoleRow): string | null {
     return dates.sort()[0].slice(0, 4);
 }
 
-const RELEASE_TONE: Record<string, string> = {
-    released: 'text-gray-400 border-gray-700',
-    upcoming: 'text-cyan-400 border-cyan-500/40',
-    rumoured: 'text-violet-400 border-violet-500/40',
-    discontinued: 'text-orange-400 border-orange-500/40',
-};
 
 export default function ConsoleIndexClient({ initialConsoles, initialManufacturers }: ConsoleIndexClientProps) {
     const router = useRouter();
@@ -112,8 +105,8 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
     // SwissModal State
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkBusy, setBulkBusy] = useState(false);
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [createError, _setCreateError] = useState<string | null>(null);
+    // ?new=1 (from the hub's "New console") opens the dialog straight away.
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(params.get('new') === '1');
 
     // Sync state with props if they change (e.g. after router.refresh)
     useEffect(() => {
@@ -251,350 +244,186 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
     };
 
     const handleDelete = async (id: string, name: string) => {
-        if (confirm(`PERMANENTLY DELETE "${name}"?\n\nThis console is in DRAFT and can be safely removed.`)) {
+        if (confirm(`Delete the draft "${name}" and its variants? This cannot be undone.`)) {
             const result = await deleteConsole(id);
             if (result.success) {
                 router.refresh();
             } else {
-                alert(`Delete Failed: ${result.message}`);
+                alert(`Could not delete: ${result.message}`);
             }
         }
     };
 
+    const chip = (on: boolean) =>
+        `h-8 px-3 border text-ds-label font-normal whitespace-nowrap ${on ? 'bg-fg text-surface-page border-fg' : 'border-line-strong text-fg-secondary hover:border-fg-muted hover:text-fg'}`;
+    const smallSelect = `${adminInputClass} h-8 w-auto text-ds-label`;
+    const STATUS_LABEL: Record<string, string> = { ALL: 'All', DRAFT: 'Drafts', REVIEW: 'Review', PUBLISHED: 'Published', ARCHIVED: 'Archived' };
+
     return (
-        <div className="w-full max-w-7xl mx-auto p-4 animate-fadeIn">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-end mb-8 border-b-2 border-border-normal pb-6 gap-4">
-                <div>
-                    <h1 className="text-4xl md:text-6xl font-pixel text-secondary mb-2 drop-shadow-[0_0_10px_rgba(0,255,157,0.5)]">
-                        CONSOLE INDEX
-                    </h1>
-                    <div className="flex gap-4">
-                        <p className="font-mono text-xs text-gray-500 tracking-widest">
-                            {'//'} TOTAL RECORDS: {consoles.length}
-                        </p>
-                    </div>
-                </div>
+        <AdminPage>
+            <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Consoles' }]} />
+            <AdminTitle
+                sub={`${counts.PUBLISHED} published, ${counts.DRAFT} drafts, ${consoles.length} in all`}
+                actions={<button type="button" className={mainBtn} onClick={() => setIsCreateModalOpen(true)}>+ New console</button>}
+            >
+                Consoles
+            </AdminTitle>
 
-                <div className="flex gap-2">
-                    <SwissButton variant="secondary" className="text-xs" onClick={() => setIsCreateModalOpen(true)}>
-                         + NEW CONSOLE FOLDER
-                    </SwissButton>
-                </div>
-            </div>
-
-            {/* Controls */}
-            <div className="flex flex-col md:flex-row gap-4 mb-6 justify-between">
-                <div className="flex gap-2">
-                    {['ALL', 'DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'].map((f) => (
-                        <button
-                            key={f}
-                            onClick={() => setFilter(f as any)}
-                            className={`font-mono text-xs px-3 py-1 border transition-colors uppercase tracking-wider ${
-                                filter === f
-                                ? 'bg-secondary text-black border-secondary font-bold'
-                                : 'bg-black text-gray-500 border-gray-800 hover:text-white hover:border-gray-600'
-                            }`}
-                        >
-                            {f} ({counts[f as keyof typeof counts]})
+            {/* Status and search */}
+            <div className="flex flex-col md:flex-row gap-3 mb-3 justify-between">
+                <div className="flex flex-wrap gap-1.5">
+                    {(['ALL', 'DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'] as const).map((f) => (
+                        <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)} aria-pressed={filter === f}>
+                            {STATUS_LABEL[f]} <span className="tabular-nums opacity-70">{counts[f]}</span>
                         </button>
                     ))}
                 </div>
-                <div className="relative">
-                     <input
-                        type="text"
-                        placeholder="SEARCH NAME / SLUG / BRAND..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="bg-black border border-gray-700 text-white font-mono text-sm px-4 py-2 w-full md:w-72 focus:border-secondary outline-none uppercase placeholder:text-gray-700"
-                    />
-                </div>
+                <input
+                    type="search"
+                    placeholder="Search name, address or brand"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className={`${adminInputClass} md:w-72`}
+                    aria-label="Search consoles"
+                />
             </div>
 
-            {/* Refinement row: brand, sort, and completeness gaps.
-                With 200+ records the status tabs alone are not enough to find work. */}
-            <div className="flex flex-col md:flex-row gap-4 mb-4 justify-between md:items-end">
-                <div className="flex flex-wrap gap-2">
+            {/* What needs doing, then brand, release and sort */}
+            <div className="flex flex-col lg:flex-row gap-3 mb-3 justify-between lg:items-center">
+                <div className="flex flex-wrap gap-1.5">
                     {([
-                        ['ALL', 'ALL'],
-                        ['READY', 'READY TO PUBLISH'],
-                        ['NO_IMAGE', 'NO IMAGE'],
-                        ['NO_VARIANT', 'NO VARIANT'],
-                        ['NO_PRICE', 'NO PRICE'],
-                        ['CHECKED', 'CHECKED BY HAND'],
-                        ['UNCHECKED', 'NOT CHECKED'],
+                        ['ALL', 'Any'],
+                        ['READY', 'Ready to publish'],
+                        ['NO_IMAGE', 'No photo'],
+                        ['NO_VARIANT', 'No variant'],
+                        ['NO_PRICE', 'No price'],
+                        ['UNCHECKED', 'Not checked'],
+                        ['CHECKED', 'Checked'],
                     ] as [GapKey, string][]).map(([key, label]) => (
-                        <button
-                            key={key}
-                            onClick={() => setGap(key)}
-                            className={`font-mono text-[10px] px-3 py-1 border transition-colors uppercase tracking-wider ${
-                                gap === key
-                                    ? 'bg-white text-black border-white font-bold'
-                                    : 'bg-black text-gray-500 border-gray-800 hover:text-white hover:border-gray-600'
-                            }`}
-                        >
-                            {label} ({gapCounts[key]})
+                        <button key={key} type="button" onClick={() => setGap(key)} className={chip(gap === key)} aria-pressed={gap === key}>
+                            {label} <span className="tabular-nums opacity-70">{gapCounts[key]}</span>
                         </button>
                     ))}
                 </div>
-
-                <div className="flex gap-2">
-                    <label className="sr-only" htmlFor="brand-filter">Filter by brand</label>
-                    <select
-                        id="brand-filter"
-                        value={brand}
-                        onChange={(e) => setBrand(e.target.value)}
-                        className="bg-black border border-gray-700 text-white font-mono text-xs px-3 py-2 focus:border-secondary outline-none uppercase"
-                    >
-                        <option value="ALL">ALL BRANDS ({brands.length})</option>
-                        {brands.map((b) => (
-                            <option key={b} value={b}>{b}</option>
-                        ))}
+                <div className="flex flex-wrap gap-1.5">
+                    <select aria-label="Filter by brand" value={brand} onChange={(e) => setBrand(e.target.value)} className={smallSelect}>
+                        <option value="ALL">All brands</option>
+                        {brands.map((b) => <option key={b} value={b}>{b}</option>)}
                     </select>
-
-                    <label className="sr-only" htmlFor="release-filter">Filter by release status</label>
-                    <select
-                        id="release-filter"
-                        value={release}
-                        onChange={(e) => setRelease(e.target.value)}
-                        className="bg-black border border-gray-700 text-white font-mono text-xs px-3 py-2 focus:border-secondary outline-none uppercase"
-                    >
-                        <option value="ALL">ALL RELEASE STATES</option>
-                        <option value="released">RELEASED</option>
-                        <option value="upcoming">UPCOMING</option>
-                        <option value="rumoured">RUMOURED</option>
-                        <option value="discontinued">DISCONTINUED</option>
+                    <select aria-label="Filter by release status" value={release} onChange={(e) => setRelease(e.target.value)} className={smallSelect}>
+                        <option value="ALL">Any release state</option>
+                        <option value="released">Released</option>
+                        <option value="upcoming">Upcoming</option>
+                        <option value="rumoured">Rumoured</option>
+                        <option value="discontinued">Discontinued</option>
                     </select>
-
-                    <label className="sr-only" htmlFor="sort-order">Sort order</label>
-                    <select
-                        id="sort-order"
-                        value={sort}
-                        onChange={(e) => setSort(e.target.value as SortKey)}
-                        className="bg-black border border-gray-700 text-white font-mono text-xs px-3 py-2 focus:border-secondary outline-none uppercase"
-                    >
-                        <option value="NAME">SORT: NAME A–Z</option>
-                        <option value="UPDATED">SORT: RECENTLY UPDATED</option>
-                        <option value="BRAND">SORT: BRAND</option>
-                        <option value="READINESS">SORT: LEAST COMPLETE</option>
-                        <option value="YEAR">SORT: NEWEST FIRST</option>
+                    <select aria-label="Sort order" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={smallSelect}>
+                        <option value="NAME">Name A to Z</option>
+                        <option value="UPDATED">Recently edited</option>
+                        <option value="BRAND">Brand</option>
+                        <option value="READINESS">Least complete</option>
+                        <option value="YEAR">Newest first</option>
                     </select>
                 </div>
             </div>
 
-            <p className="font-mono text-[10px] text-gray-500 mb-4 tracking-widest uppercase">
+            <p className="text-ds-caption text-fg-muted mb-3">
                 Showing {filteredConsoles.length} of {consoles.length}
                 {(brand !== 'ALL' || gap !== 'ALL' || release !== 'ALL' || search) && (
-                    <button
-                        onClick={() => { setBrand('ALL'); setGap('ALL'); setRelease('ALL'); setSearch(''); }}
-                        className="ml-3 text-gray-400 underline underline-offset-2 hover:text-white"
-                    >
-                        clear filters
+                    <button type="button" onClick={() => { setBrand('ALL'); setGap('ALL'); setRelease('ALL'); setSearch(''); }}
+                        className="ml-3 underline underline-offset-2 hover:text-fg">
+                        Clear filters
                     </button>
                 )}
             </p>
 
-            {/* Bulk bar — inverted so it is unmistakably a mode, not another filter. */}
             {selectedVisible.length > 0 && (
-                <div className="flex flex-wrap items-center gap-3 px-4 py-3 mb-3 bg-white text-black font-mono text-[10px] uppercase tracking-widest">
-                    <span className="font-bold">{selectedVisible.length} selected</span>
-                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('published')}
-                        className="px-3 py-1.5 bg-black text-white hover:bg-zinc-800 disabled:opacity-40 transition-colors">
-                        {bulkBusy ? 'Working…' : 'Publish'}
-                    </button>
-                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('draft')}
-                        className="px-3 py-1.5 border border-black hover:bg-black hover:text-white disabled:opacity-40 transition-colors">
-                        Back to draft
-                    </button>
-                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('archived')}
-                        className="px-3 py-1.5 border border-black hover:bg-black hover:text-white disabled:opacity-40 transition-colors">
-                        Archive
-                    </button>
-                    <button type="button" onClick={() => setSelected(new Set())}
-                        className="ml-auto underline underline-offset-2">Clear</button>
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2 mb-2 border border-fg bg-surface-raised text-ds-label">
+                    <span className="font-semibold text-fg mr-2">{selectedVisible.length} selected</span>
+                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('published')} className={`${mainBtn} h-8`}>{bulkBusy ? 'Working…' : 'Publish'}</button>
+                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('draft')} className={`${outlineBtn} h-8`}>Back to draft</button>
+                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('archived')} className={`${outlineBtn} h-8`}>Archive</button>
+                    <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-fg-secondary hover:text-fg">Clear</button>
                 </div>
             )}
 
-            {/* Table */}
-            <div className="bg-bg-primary border border-border-normal shadow-lg overflow-hidden relative">
-                 <div className="overflow-x-auto relative z-10">
-                    <table className="w-full text-left font-mono text-sm">
-                        <thead>
-                            <tr className="border-b border-gray-800 bg-black/50 text-gray-500 text-xs uppercase tracking-widest">
-                                <th className="p-4 w-10">
-                                    <input
-                                        type="checkbox"
-                                        checked={allVisibleSelected}
-                                        onChange={toggleAllVisible}
-                                        aria-label="Select all visible consoles"
-                                        className="w-3.5 h-3.5 accent-white cursor-pointer align-middle"
-                                    />
-                                </th>
-                                <th className="p-4">Console Name</th>
-                                <th className="p-4">Manufacturer</th>
-                                <th className="p-4">Status</th>
-                                <th className="p-4">Release</th>
-                                <th className="p-4 w-16">Year</th>
-                                <th className="p-4 w-28">Complete</th>
-                                <th className="p-4">Missing</th>
-                                <th className="p-4">Last Updated</th>
-                                <th className="p-4 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredConsoles.map((console) => (
-                                <tr
-                                    key={console.id}
-                                    onClick={() => router.push(`/admin/consoles/${console.slug}`)}
-                                    className="border-b border-gray-800 hover:bg-white/5 transition-colors group cursor-pointer"
-                                >
-                                    <td className="p-4" onClick={(e) => e.stopPropagation()}>
-                                        <input
-                                            type="checkbox"
-                                            checked={selected.has(console.id)}
-                                            onChange={() => toggleRow(console.id)}
-                                            aria-label={`Select ${console.name}`}
-                                            className="w-3.5 h-3.5 accent-white cursor-pointer align-middle"
-                                        />
+            <div className="border border-line bg-surface-card overflow-x-auto">
+                <table className="w-full text-left text-ds-label font-normal">
+                    <thead>
+                        <tr className="border-b border-line text-fg-muted text-ds-caption">
+                            <th className="px-3 py-2.5 w-10">
+                                <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible}
+                                    aria-label="Select all visible consoles" className="w-4 h-4 accent-violet-500 cursor-pointer align-middle" />
+                            </th>
+                            <th className="px-3 py-2.5 font-normal">Console</th>
+                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Brand</th>
+                            <th className="px-3 py-2.5 font-normal">Status</th>
+                            <th className="px-3 py-2.5 font-normal hidden lg:table-cell">Release</th>
+                            <th className="px-3 py-2.5 font-normal hidden lg:table-cell w-16">Year</th>
+                            <th className="px-3 py-2.5 font-normal">Missing</th>
+                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Edited</th>
+                            <th className="px-3 py-2.5 font-normal text-right"><span className="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filteredConsoles.map((c) => {
+                            const gaps = getGaps(c);
+                            const { done, total } = completeness(c);
+                            return (
+                                <tr key={c.id} onClick={() => router.push(`/admin/consoles/${c.slug}`)}
+                                    className="border-b border-line last:border-b-0 hover:bg-surface-raised cursor-pointer group">
+                                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                                        <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleRow(c.id)}
+                                            aria-label={`Select ${c.name}`} className="w-4 h-4 accent-violet-500 cursor-pointer align-middle" />
                                     </td>
-                                    <td className="p-4 font-bold text-white group-hover:text-secondary">
-                                        {console.name}
-                                        {console.checked_at && (
-                                            <span className="ml-2 text-secondary" title={`Checked by hand ${new Date(console.checked_at).toLocaleDateString('en-GB')}`} aria-label="Checked by hand">✓</span>
-                                        )}
-                                        <div className="text-[10px] text-gray-500 font-normal mt-1 lowercase opacity-50">{console.slug}</div>
-                                    </td>
-                                    <td className="p-4 text-gray-400">
-                                        {console.manufacturer?.name || '-'}
-                                    </td>
-                                    <td className="p-4">
-                                        <span className={`text-[10px] px-2 py-1 border uppercase tracking-wider ${
-                                            console.status === 'published' ? 'border-secondary text-secondary bg-secondary/10' :
-                                            console.status === 'review' ? 'border-accent text-accent bg-accent/10' :
-                                            console.status === 'archived' ? 'border-red-500 text-red-500 bg-red-900/10' :
-                                            'border-yellow-500 text-yellow-500 bg-yellow-900/10'
-                                        }`}>
-                                            {console.status || 'DRAFT'}
-                                        </span>
-                                    </td>
-                                    <td className="p-4">
-                                        <span className={`text-[10px] px-2 py-1 border uppercase tracking-wider ${RELEASE_TONE[console.release_status || 'released'] || RELEASE_TONE.released}`}>
-                                            {console.release_status || 'released'}
-                                        </span>
-                                    </td>
-                                    <td className="p-4 text-gray-400 tabular-nums">
-                                        {releaseYear(console) || <span className="text-gray-700">&mdash;</span>}
-                                    </td>
-                                    <td className="p-4">
-                                        {(() => {
-                                            const { done, total } = completeness(console);
-                                            return (
-                                                <span className="flex items-center gap-2" title={`${done} of ${total} conditions met`}>
-                                                    <span className="flex gap-0.5" aria-hidden="true">
-                                                        {Array.from({ length: total }, (_, i) => (
-                                                            <span key={i} className={`w-2 h-2 ${
-                                                                i < done ? (done === total ? 'bg-secondary' : 'bg-amber-500') : 'bg-gray-800'
-                                                            }`} />
-                                                        ))}
-                                                    </span>
-                                                    <span className="text-[10px] text-gray-600 tabular-nums">{done}/{total}</span>
-                                                </span>
-                                            );
-                                        })()}
-                                    </td>
-                                    <td className="p-4">
-                                        {(() => {
-                                            const gaps = getGaps(console);
-                                            if (gaps.length === 0) {
-                                                return <span className="text-[10px] text-secondary uppercase tracking-wider">— complete</span>;
-                                            }
-                                            return (
-                                                <span className="flex flex-wrap gap-1">
-                                                    {gaps.map((g) => (
-                                                        <span
-                                                            key={g}
-                                                            className="text-[9px] px-1.5 py-0.5 border border-orange-500/40 text-orange-400 bg-orange-500/5 uppercase tracking-wider"
-                                                        >
-                                                            {g}
-                                                        </span>
-                                                    ))}
-                                                </span>
-                                            );
-                                        })()}
-                                    </td>
-                                    <td className="p-4 font-mono text-xs text-gray-500">
-                                        {timeAgo(console.updated_at)}
-                                    </td>
-                                    <td className="p-4 text-right space-x-2">
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                router.push(`/admin/consoles/${console.slug}`);
-                                            }}
-                                            className="text-[10px] border border-gray-600 text-gray-400 px-3 py-1 hover:border-white hover:text-white transition-colors uppercase tracking-widest"
-                                        >
-                                            EDIT
-                                        </button>
-
-                                        {console.status === 'draft' && (
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleDelete(console.id, console.name);
-                                                }}
-                                                className="text-[10px] border border-red-900 text-red-700 px-3 py-1 hover:bg-red-900 hover:text-white transition-colors uppercase tracking-widest"
-                                                title="Delete Draft"
-                                            >
-                                                DEL
-                                            </button>
-                                        )}
-
-                                        <Link
-                                            href={console.status === 'published' ? `/consoles/${console.slug}` : `/admin/preview/consoles/${console.slug}`}
-                                            target="_blank"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            <button
-                                                className={`text-[10px] border px-3 py-1 transition-colors uppercase tracking-widest ${
-                                                    console.status === 'draft' || console.status === 'review'
-                                                    ? 'border-dashed border-gray-700 text-gray-500 hover:border-yellow-500 hover:text-yellow-500'
-                                                    : 'border-gray-800 text-gray-600 hover:border-cyan-400 hover:text-cyan-400'
-                                                }`}
-                                                title={console.status !== 'published' ? "Admin preview (not public)" : undefined}
-                                            >
-                                                {console.status !== 'published' ? 'PREVIEW' : 'VIEW'}
-                                            </button>
+                                    <td className="px-3 py-2.5">
+                                        <Link href={`/admin/consoles/${c.slug}`} onClick={(e) => e.stopPropagation()} className="text-ds-body font-semibold text-fg group-hover:text-page">
+                                            {c.name}
                                         </Link>
+                                        {c.checked_at && (
+                                            <span className="ml-2 text-status-success" title={`Checked ${new Date(c.checked_at).toLocaleDateString()}`} aria-label="Checked">✓</span>
+                                        )}
+                                        <span className="block font-mono text-ds-caption text-fg-muted">{c.slug}</span>
+                                    </td>
+                                    <td className="px-3 py-2.5 text-fg-secondary hidden md:table-cell">{c.manufacturer?.name || '-'}</td>
+                                    <td className="px-3 py-2.5"><StatusChip status={c.status} /></td>
+                                    <td className="px-3 py-2.5 text-fg-secondary hidden lg:table-cell capitalize">{c.release_status || 'released'}</td>
+                                    <td className="px-3 py-2.5 text-fg-secondary tabular-nums hidden lg:table-cell">{releaseYear(c) || <span className="text-fg-muted">-</span>}</td>
+                                    <td className="px-3 py-2.5">
+                                        {gaps.length === 0 ? (
+                                            <span className="text-ds-caption text-fg-muted" title={`${done} of ${total} basics in place`}>Nothing</span>
+                                        ) : (
+                                            <span className="flex flex-wrap gap-1">
+                                                {gaps.map((g) => (
+                                                    <span key={g} className="text-ds-caption px-1.5 border border-amber-400/40 text-status-warning">
+                                                        {g === 'IMAGE' ? 'Photo' : g === 'VARIANT' ? 'Variant' : 'Price'}
+                                                    </span>
+                                                ))}
+                                            </span>
+                                        )}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-ds-caption text-fg-muted hidden md:table-cell whitespace-nowrap">{timeAgo(c.updated_at)}</td>
+                                    <td className="px-3 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                        <a href={c.status === 'published' ? `/consoles/${c.slug}` : `/admin/preview/consoles/${c.slug}`} target="_blank" rel="noreferrer"
+                                            className="text-ds-caption text-fg-secondary hover:text-fg">
+                                            {c.status === 'published' ? 'View ↗' : 'Preview ↗'}
+                                        </a>
+                                        {c.status === 'draft' && (
+                                            <button type="button" onClick={() => handleDelete(c.id, c.name)}
+                                                className="ml-3 text-ds-caption text-fg-muted hover:text-status-error">Delete</button>
+                                        )}
                                     </td>
                                 </tr>
-                            ))}
-                            {filteredConsoles.length === 0 && (
-                                <tr>
-                                    <td colSpan={7} className="p-8 text-center text-gray-500 border-dashed border-gray-800 uppercase tracking-widest">
-                                        {'//'} NO RECORDS FOUND.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                 </div>
+                            );
+                        })}
+                        {filteredConsoles.length === 0 && (
+                            <tr><td colSpan={9} className="p-8 text-center text-fg-muted">No consoles match these filters.</td></tr>
+                        )}
+                    </tbody>
+                </table>
             </div>
 
-            {/* Create SwissModal */}
-            <SwissModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                title="INITIALIZE NEW CONSOLE FOLDER"
-            >
-                <ConsoleForm
-                    manufacturers={initialManufacturers}
-                />
-                {createError && (
-                    <div className="mt-4 p-3 bg-accent/10 border border-accent text-accent font-mono text-xs uppercase font-bold">
-                        ERROR: {createError}
-                    </div>
-                )}
-            </SwissModal>
-        </div>
+            {isCreateModalOpen && <NewConsoleDialog manufacturers={initialManufacturers} onClose={() => setIsCreateModalOpen(false)} />}
+        </AdminPage>
     );
 }

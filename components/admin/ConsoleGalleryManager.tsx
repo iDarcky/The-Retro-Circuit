@@ -10,7 +10,7 @@ const KINDS = ['front', 'back', 'side', 'ports', 'in_hand', 'screen', 'detail', 
 
 /**
  * Gallery CRUD for one console. Images are stored in console_images; the cover shot on
- * the console record itself is managed separately by ConsoleForm.
+ * the console record itself is managed separately by ConsoleDetailsEditor.
  */
 export default function ConsoleGalleryManager({ consoleId }: { consoleId: string }) {
     const [images, setImages] = useState<ConsoleImage[]>([]);

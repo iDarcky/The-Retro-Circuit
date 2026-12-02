@@ -1,44 +1,34 @@
 /**
- * Every screen the admin can reach, grouped by the job it serves rather than by the
- * table it writes to — that is how the work arrives ("this console needs a buy path",
- * not "I need the console_links table").
+ * Every screen the admin can reach, as the sidebar lists them.
  *
- * One definition, two consumers: the persistent bar in `AdminNav` and the directory at
- * the bottom of the hub. They were separate copies for about ten minutes, which is
- * exactly long enough for a new screen to be added to one and not the other.
+ * Main items are the daily jobs (consoles, brands, reports, buy links). Everything used
+ * now and then sits under "More" so the sidebar stays short. One definition, read by the
+ * sidebar and by anything else that lists the admin screens.
  */
-export type AdminNavItem = { href: string; label: string; hint: string };
-export type AdminNavGroup = { group: string; items: AdminNavItem[] };
+export type AdminNavItem = {
+    href: string;
+    label: string;
+    /** Single character shown when the sidebar is collapsed to icons. */
+    icon: string;
+    /** Placeholder for a screen that does not exist yet. Rendered, not linked. */
+    soon?: boolean;
+    /** Prefixes that also light this item up (the editor pages under a list). */
+    match?: string[];
+};
 
-export const ADMIN_NAV: AdminNavGroup[] = [
-    {
-        group: 'Catalogue',
-        items: [
-            { href: '/admin/consoles', label: 'Consoles', hint: 'Index & editor' },
-            { href: '/admin/fabricators', label: 'Brands', hint: 'Brands & profiles' },
-            { href: '/admin/reports', label: 'Reports', hint: 'Suggested fixes from visitors' },
-        ],
-    },
-    {
-        group: 'Revenue',
-        items: [
-            { href: '/admin/revenue', label: 'Buy paths', hint: 'ASINs, links, triage' },
-        ],
-    },
-    {
-        group: 'Editorial',
-        items: [
-            { href: '/admin/reviews', label: 'Reviews', hint: 'Written verdicts' },
-            { href: '/admin/news', label: 'News', hint: 'Posts' },
-            { href: '/admin/signals', label: 'Signals', hint: 'Short updates' },
-        ],
-    },
-    {
-        group: 'Product',
-        items: [
-            { href: '/admin/roadmap', label: 'Roadmap', hint: 'Features & releases' },
-            { href: '/admin/broadcast', label: 'Broadcast', hint: 'Subscriber email' },
-            { href: '/design', label: 'Design', hint: 'Tokens & components' },
-        ],
-    },
+export const ADMIN_MAIN: AdminNavItem[] = [
+    { href: '/admin', label: 'Hub', icon: '⌂' },
+    { href: '/admin/consoles', label: 'Consoles', icon: '▣' },
+    { href: '/admin/fabricators', label: 'Brands', icon: '◆' },
+    { href: '/admin/reports', label: 'Reports', icon: '!' },
+    { href: '/admin/revenue', label: 'Buy links', icon: '$' },
+    { href: '/admin/articles', label: 'Articles', icon: '¶', soon: true },
+];
+
+export const ADMIN_MORE: AdminNavItem[] = [
+    { href: '/admin/reviews', label: 'Reviews', icon: '★' },
+    { href: '/admin/news', label: 'News', icon: 'N' },
+    { href: '/admin/signals', label: 'Signals', icon: '~' },
+    { href: '/admin/broadcast', label: 'Broadcast', icon: '@' },
+    { href: '/design', label: 'Design system', icon: '◐' },
 ];
