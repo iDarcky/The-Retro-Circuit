@@ -215,6 +215,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
             href={buy.url}
             target="_blank"
             rel="noopener noreferrer sponsored"
+            data-placement={compact ? 'console_sticky' : 'console_buy'}
+            data-product={c.name}
             className={`flex items-center justify-center font-mono transition-colors ${compact ? 'px-3 h-9 text-ds-caption' : 'px-4 py-3 text-ds-label'} ${
                 buy.confidence === 'direct'
                     ? (compact ? 'bg-fg text-surface-page hover:bg-fg-secondary' : 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page')
@@ -383,7 +385,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             {shops.map((sh, i) => (
                                 <span key={sh.url}>
                                     {i > 0 && ', '}
-                                    <a href={sh.url} target="_blank" rel="noopener noreferrer sponsored nofollow" className="text-fg-secondary underline underline-offset-2 hover:text-fg">{sh.label}</a>
+                                    <a href={sh.url} target="_blank" rel="noopener noreferrer sponsored nofollow" data-placement="console_also_at" data-product={c.name} className="text-fg-secondary underline underline-offset-2 hover:text-fg">{sh.label}</a>
                                 </span>
                             ))}
                         </p>

@@ -1,28 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
 import { updateManufacturer, deleteManufacturer } from '@/app/actions';
 import { markBrandCheckedAndNext } from '@/app/actions/admin-hub';
 import { setChecked } from '@/app/actions/checked';
-import ImageUpload from '../ui/ImageUpload';
 import { useAdminFocus } from './shell/AdminShell';
-import {
-    AdminPage, AdminTitle, Crumbs, StatusChip, EditorSection, SaveBar, SaveIndicator,
-    adminInputClass, adminTextareaClass, adminLabelClass, adminNoteClass, adminErrorClass,
-    isFilled, mainBtn, outlineBtn, type SaveState,
-} from './shell/ui';
+import { StatusChip } from './shell/ui';
+import { TextInput, TextArea, NumberInput, Field, noAutofill } from './kit/fields';
+import { ImageField } from './kit/ImageField';
+import { Section, SaveStatus, type SaveState } from './kit/layout';
+import { buttonClass } from '../ds/Button';
 
 /**
- * A brand, edited the way a console is: sections with counters, saved a moment after
- * each change, and a "checked, next" button that walks the unchecked brands in order.
+ * A brand, edited the way a console is: kit fields that save one at a time when you
+ * leave them, sections with counters, and "checked, next" walking the unchecked brands.
  */
 
 const EDITABLE = ['name', 'country', 'founded_year', 'website', 'brand_color', 'image_url', 'tagline', 'description', 'who_its_for', 'known_for', 'key_franchises'] as const;
 type Key = typeof EDITABLE[number];
 const pick = (b: any) => Object.fromEntries(EDITABLE.map(k => [k, b?.[k] ?? null])) as Record<Key, any>;
-const toLines = (s: string) => { const a = s.split('\n').map(x => x.trim()).filter(Boolean); return a.length ? a : null; };
+const filled = (v: unknown) => !(v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0));
+const toLines = (s: string | null) => { const a = (s ?? '').split('\n').map(x => x.trim()).filter(Boolean); return a.length ? a : null; };
 
 type BrandConsole = { id: string; name: string; slug: string; status: string | null; checked_at: string | null; image_url: string | null };
 
@@ -32,58 +33,38 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
     const b = initialBrand;
 
     const [data, setData] = useState<Record<Key, any>>(() => pick(b));
-    const [knownText, setKnownText] = useState((b.known_for || []).join('\n'));
     const [errors, setErrors] = useState<Partial<Record<Key | 'slug', string>>>({});
     const [open, setOpen] = useState<Record<string, boolean>>({ basics: true, logo: true, words: true, consoles: true });
     const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
     const [checkedAt, setCheckedAt] = useState<string | null>(b.checked_at ?? null);
     const [busy, setBusy] = useState(false);
     const [slugDraft, setSlugDraft] = useState(b.slug);
+    const queue = useRef<Promise<void>>(Promise.resolve());
 
     const onStatus = useCallback((state: SaveState, message?: string) => setSave({ state, message }), []);
-    const saved = useRef(pick(b));
-    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const latest = useRef(data);
-    latest.current = data;
 
-    const persist = async () => {
-        const d = latest.current;
-        const e: Partial<Record<Key, string>> = {};
-        if (!String(d.name || '').trim()) e.name = 'A brand needs a name.';
-        if (d.tagline && String(d.tagline).length > 120) e.tagline = 'Keep the tagline under 120 characters.';
-        if (d.founded_year && !/^\d{4}$/.test(String(d.founded_year))) e.founded_year = 'A four-digit year.';
-        if (d.brand_color && !/^#[0-9a-fA-F]{6}$/.test(String(d.brand_color))) e.brand_color = 'A hex colour like #ff6600.';
-        setErrors(e);
-        if (Object.keys(e).length) { onStatus('error', `Not saved: ${Object.values(e)[0]}`); return; }
+    const check = (k: Key, v: any): string | null => {
+        if (k === 'name' && !String(v ?? '').trim()) return 'A brand needs a name.';
+        if (k === 'tagline' && v && String(v).length > 120) return 'Keep the tagline under 120 characters.';
+        if (k === 'founded_year' && v != null && !/^\d{4}$/.test(String(v))) return 'A four-digit year.';
+        if (k === 'brand_color' && v && !/^#[0-9a-fA-F]{6}$/.test(String(v))) return 'A hex colour like #ff6600.';
+        return null;
+    };
 
-        const diff: Record<string, any> = {};
-        for (const k of EDITABLE) if (JSON.stringify(d[k]) !== JSON.stringify(saved.current[k])) diff[k] = d[k];
-        if ('founded_year' in diff) diff.founded_year = diff.founded_year ? Number(diff.founded_year) : null;
-        if (!Object.keys(diff).length) { onStatus('saved'); return; }
-
+    /** Save one field after any save still running. */
+    const set = (k: Key) => (v: any) => {
+        const e = check(k, v);
+        if (e) { setErrors(p => ({ ...p, [k]: e })); onStatus('error', `Not saved: ${e}`); return; }
+        setErrors(p => ({ ...p, [k]: undefined }));
+        setData(p => ({ ...p, [k]: v }));
         onStatus('saving');
-        const res = await updateManufacturer(b.id, diff as any);
-        if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
-        saved.current = { ...saved.current, ...diff };
-        onStatus('saved');
+        queue.current = queue.current.then(async () => {
+            const res = await updateManufacturer(b.id, { [k]: v } as any);
+            if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
+            onStatus('saved');
+            if (k === 'name') router.refresh();
+        });
     };
-    const persistRef = useRef(persist);
-    persistRef.current = persist;
-
-    const set = (k: Key, v: any) => {
-        setData(prev => ({ ...prev, [k]: v }));
-        setErrors(prev => ({ ...prev, [k]: undefined }));
-        onStatus('dirty');
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => { void persistRef.current(); }, 1000);
-    };
-
-    useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); void persistRef.current(); } }, []);
-    useEffect(() => {
-        const h = (e: BeforeUnloadEvent) => { if (save.state === 'dirty' || save.state === 'saving') e.preventDefault(); };
-        window.addEventListener('beforeunload', h);
-        return () => window.removeEventListener('beforeunload', h);
-    }, [save.state]);
 
     const saveSlug = async () => {
         const s = slugDraft.trim();
@@ -103,11 +84,11 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
         if (res.nextSlug && res.nextSlug !== b.slug) router.push(`/admin/fabricators/${res.nextSlug}`);
         else onStatus('saved', 'Checked. Nothing left to check.');
     };
-    const uncheck = async () => {
+    const toggleChecked = async () => {
         setBusy(true);
-        const res = await setChecked('brand', b.id, false);
+        const res: any = await setChecked('brand', b.id, !checkedAt);
         setBusy(false);
-        if (!res.ok) onStatus('error', res.message); else setCheckedAt(null);
+        if (!res?.ok) onStatus('error', res?.message); else setCheckedAt(checkedAt ? null : (res.checked_at ?? new Date().toISOString()));
     };
     const remove = async () => {
         if (!window.confirm(`Delete the brand "${b.name}"? This cannot be undone.`)) return;
@@ -116,146 +97,135 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
         else onStatus('error', res.message || 'Could not delete');
     };
 
-    const grid = focus ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4';
-    const count = (keys: Key[]) => ({ filled: keys.filter(k => isFilled(data[k])).length, total: keys.length });
-    const toggle = (id: string) => setOpen(p => ({ ...p, [id]: !p[id] }));
-    const err = (k: Key | 'slug') => errors[k] ? <p className={adminErrorClass}>{errors[k]}</p> : null;
-    const field = (k: Key, label: string, opts: { type?: string; placeholder?: string; note?: string } = {}) => (
-        <div>
-            <label className={adminLabelClass} htmlFor={`b-${k}`}>{label}</label>
-            <input id={`b-${k}`} type={opts.type || 'text'} autoComplete="off" data-1p-ignore data-lpignore="true"
-                className={`${adminInputClass} ${errors[k] ? '!border-status-error' : ''}`} value={data[k] ?? ''} placeholder={opts.placeholder}
-                onChange={(e) => set(k, e.target.value || null)} />
-            {opts.note && <p className={adminNoteClass}>{opts.note}</p>}
-            {err(k)}
-        </div>
-    );
+    const count = (keys: Key[]) => ({ filled: keys.filter(k => filled(data[k])).length, total: keys.length });
+    const sec = (id: string) => ({ id: `b-${id}`, narrow: focus, open: !!open[id], onToggle: () => setOpen(p => ({ ...p, [id]: !p[id] })) });
     const published = consoles.filter(c => c.status === 'published').length;
+    const colour = /^#[0-9a-fA-F]{6}$/.test(String(data.brand_color || '')) ? data.brand_color : null;
 
     return (
-        <AdminPage>
-            <div className={focus ? '' : 'max-w-[1200px]'}>
-                {!focus && <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Brands', href: '/admin/fabricators' }, { label: b.name }]} />}
-                <AdminTitle
-                    small={focus}
-                    sub={
-                        <span className="flex flex-wrap items-center gap-2">
+        <div className="px-4 md:px-8 pt-6 min-h-full flex flex-col">
+            <div className={`flex-1 w-full ${focus ? '' : 'max-w-[1200px]'}`}>
+                {!focus && (
+                    <nav className="mb-3 text-ds-caption text-fg-muted flex gap-1.5" aria-label="Breadcrumb">
+                        <Link href="/admin" className="hover:text-fg">Hub</Link><span>/</span>
+                        <Link href="/admin/fabricators" className="hover:text-fg">Brands</Link><span>/</span>
+                        <span className="text-fg-secondary truncate">{b.name}</span>
+                    </nav>
+                )}
+                <header className="flex flex-wrap items-start justify-between gap-4 mb-5">
+                    <div className="min-w-0">
+                        <h1 className={`font-pixel leading-tight ${focus ? 'text-[16px]' : 'text-[20px] md:text-[24px]'}`}>
+                            {data.name || b.name}<span className="ds-cursor text-page">_</span>
+                        </h1>
+                        <p className="mt-3 flex flex-wrap items-center gap-2 text-ds-label font-normal text-fg-secondary">
                             <span>{consoles.length} console{consoles.length === 1 ? '' : 's'}, {published} live</span>
                             {published === 0 && <span className="text-status-warning">No public page until a console is published</span>}
                             <span className="text-fg-muted">·</span>
-                            <span className={checkedAt ? 'text-status-success' : 'text-fg-muted'}>
-                                {checkedAt ? `Checked ${new Date(checkedAt).toLocaleDateString()}` : 'Not checked yet'}
-                            </span>
-                        </span>
-                    }
-                    actions={
-                        <>
-                            <button type="button" className={outlineBtn} onClick={() => setFocus(!focus)}>{focus ? 'Exit focus' : 'Focus'}</button>
-                            {published > 0 && <a className={outlineBtn} href={`/fabricators/${b.slug}`} target="_blank" rel="noreferrer">View live ↗</a>}
-                        </>
-                    }
-                >
-                    {data.name || b.name}
-                </AdminTitle>
-
-                <EditorSection id="b-basics" title="Basics" {...count(['name', 'country', 'founded_year', 'website', 'brand_color'])}
-                    open={!!open.basics} onToggle={() => toggle('basics')}>
-                    <div className={grid}>
-                        {field('name', 'Brand name')}
-                        <div>
-                            <label className={adminLabelClass} htmlFor="b-slug">Page address</label>
-                            <div className="flex gap-2">
-                                <span className="hidden sm:flex items-center text-ds-label text-fg-muted font-mono">/fabricators/</span>
-                                <input id="b-slug" className={`${adminInputClass} font-mono`} value={slugDraft}
-                                    onChange={(e) => { setSlugDraft(e.target.value.toLowerCase()); setErrors(p => ({ ...p, slug: undefined })); }} />
-                                {slugDraft !== b.slug && <button type="button" className={outlineBtn} onClick={saveSlug}>Change</button>}
-                            </div>
-                            <p className={adminNoteClass}>Not autosaved: changing it moves the page.</p>
-                            {err('slug')}
-                        </div>
-                        {field('country', 'Country', { placeholder: 'e.g. China' })}
-                        {field('founded_year', 'Founded', { placeholder: 'YYYY' })}
-                        {field('website', 'Website', { type: 'url', placeholder: 'https://' })}
-                        <div>
-                            <label className={adminLabelClass} htmlFor="b-brand_color">Brand colour</label>
-                            <div className="flex gap-2">
-                                <span className="relative w-10 h-10 shrink-0 border border-line-strong" style={{ backgroundColor: data.brand_color || '#000000' }}>
-                                    <input type="color" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" tabIndex={-1} aria-hidden="true"
-                                        value={data.brand_color || '#000000'} onChange={(e) => set('brand_color', e.target.value)} />
+                            <button type="button" role="checkbox" aria-checked={!!checkedAt} disabled={busy} onClick={toggleChecked}
+                                title="Tick once you have checked this brand's details yourself"
+                                className={`inline-flex items-center gap-2 h-6 px-2 border ${checkedAt ? 'border-status-success text-status-success' : 'border-line-strong text-fg-secondary hover:text-fg hover:border-fg-muted'}`}>
+                                <span className={`w-3.5 h-3.5 border flex items-center justify-center ${checkedAt ? 'bg-status-success border-status-success' : 'border-fg-muted'}`}>
+                                    {checkedAt && <Check size={11} strokeWidth={3} className="text-surface-page" />}
                                 </span>
-                                <input id="b-brand_color" className={`${adminInputClass} font-mono`} value={data.brand_color ?? ''} placeholder="#RRGGBB" maxLength={7}
-                                    onChange={(e) => set('brand_color', e.target.value || null)} />
-                            </div>
-                            {err('brand_color')}
-                        </div>
+                                {checkedAt ? `Checked by hand · ${new Date(checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Checked by hand'}
+                            </button>
+                        </p>
                     </div>
-                </EditorSection>
-
-                <EditorSection id="b-logo" title="Logo" {...count(['image_url'])} open={!!open.logo} onToggle={() => toggle('logo')}>
-                    <ImageUpload value={data.image_url} onChange={(url) => set('image_url', url || null)} />
-                </EditorSection>
-
-                <EditorSection id="b-words" title="About the brand" {...count(['tagline', 'description', 'who_its_for', 'known_for', 'key_franchises'])}
-                    open={!!open.words} onToggle={() => toggle('words')}>
-                    <div className="space-y-4">
-                        {field('tagline', 'Tagline', { note: 'One short line under the brand name, up to 120 characters.' })}
-                        <div>
-                            <label className={adminLabelClass} htmlFor="b-description">Description</label>
-                            <textarea id="b-description" rows={5} className={adminTextareaClass} value={data.description ?? ''}
-                                onChange={(e) => set('description', e.target.value || null)} />
-                        </div>
-                        <div>
-                            <label className={adminLabelClass} htmlFor="b-who">Who it is for</label>
-                            <textarea id="b-who" className={adminTextareaClass} value={data.who_its_for ?? ''}
-                                onChange={(e) => set('who_its_for', e.target.value || null)} />
-                        </div>
-                        <div className={grid}>
-                            <div>
-                                <label className={adminLabelClass} htmlFor="b-known">Known for, one per line</label>
-                                <textarea id="b-known" className={adminTextareaClass} value={knownText}
-                                    onChange={(e) => { setKnownText(e.target.value); set('known_for', toLines(e.target.value)); }} />
-                            </div>
-                            {field('key_franchises', 'Key product lines', { placeholder: 'e.g. RG35XX, RG Cube', note: 'Comma separated.' })}
-                        </div>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" className={buttonClass('outline')} onClick={() => setFocus(!focus)}>{focus ? 'Exit focus' : 'Focus'}</button>
+                        {published > 0 && <a className={buttonClass('outline')} href={`/fabricators/${b.slug}`} target="_blank" rel="noreferrer">View live ↗</a>}
                     </div>
-                </EditorSection>
+                </header>
 
-                <EditorSection id="b-consoles" title={`Consoles (${consoles.length})`} open={!!open.consoles} onToggle={() => toggle('consoles')}>
-                    {consoles.length === 0 ? (
-                        <p className="text-ds-label font-normal text-fg-muted">No consoles yet.</p>
-                    ) : (
-                        <ul className="divide-y divide-line border border-line">
-                            {consoles.map(c => (
-                                <li key={c.id}>
-                                    <Link href={`/admin/consoles/${c.slug}`} className="flex items-center gap-3 px-3 h-11 hover:bg-surface-raised">
-                                        <span className="text-ds-body text-fg truncate">{c.name}</span>
-                                        {c.checked_at && <span className="text-status-success" aria-label="Checked">✓</span>}
-                                        {!c.image_url && <span className="text-ds-caption text-status-warning">No photo</span>}
-                                        <span className="ml-auto"><StatusChip status={c.status} /></span>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </EditorSection>
+                <Section title="Basics" {...sec('basics')} {...count(['name', 'country', 'founded_year', 'website', 'brand_color'])}>
+                    <TextInput label="Brand name" value={data.name} onCommit={set('name')} error={errors.name} />
+                    <Field label="Page address" error={errors.slug} hint={errors.slug ? undefined : 'Not saved on its own: changing it moves the page.'}>
+                        <div className="flex gap-2">
+                            <div className="flex flex-1 min-w-0 h-10 bg-surface-raised border border-line focus-within:border-fg-secondary">
+                                <span className="flex items-center pl-3 font-mono text-ds-label text-fg-muted">/fabricators/</span>
+                                <input type="search" {...noAutofill} aria-label="Page address" value={slugDraft}
+                                    onChange={(e) => { setSlugDraft(e.target.value.toLowerCase()); setErrors(p => ({ ...p, slug: undefined })); }}
+                                    className="flex-1 min-w-0 bg-transparent pr-3 font-mono text-ds-body text-fg focus:outline-none" />
+                            </div>
+                            {slugDraft !== b.slug && (
+                                <button type="button" onClick={saveSlug} className="h-10 px-4 border border-fg-muted text-ds-label text-fg hover:bg-fg hover:text-surface-page">Change</button>
+                            )}
+                        </div>
+                    </Field>
+                    <TextInput label="Country" value={data.country} onCommit={set('country')} placeholder="e.g. China" />
+                    <NumberInput label="Founded" value={data.founded_year} onCommit={set('founded_year')} integer placeholder="YYYY" error={errors.founded_year} />
+                    <TextInput label="Website" type="url" value={data.website} onCommit={set('website')} placeholder="https://" />
+                    <Field label="Brand colour" error={errors.brand_color}>
+                        <div className="flex gap-2">
+                            <span className="relative w-10 h-10 shrink-0 border border-line-strong" style={{ backgroundColor: colour || 'transparent' }}>
+                                <input type="color" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Pick a colour"
+                                    value={colour || '#000000'} onChange={(e) => set('brand_color')(e.target.value)} />
+                            </span>
+                            <input type="search" {...noAutofill} aria-label="Brand colour as hex" placeholder="#RRGGBB"
+                                key={data.brand_color ?? ''} defaultValue={data.brand_color ?? ''}
+                                onBlur={(e) => { const v = e.target.value.trim() || null; if (v !== data.brand_color) set('brand_color')(v); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                                className="h-10 flex-1 min-w-0 bg-surface-raised border border-line px-3 font-mono text-ds-body text-fg placeholder:text-fg-muted hover:border-line-strong focus:outline-none focus:border-fg-secondary" />
+                        </div>
+                    </Field>
+                </Section>
+
+                <Section title="Logo" {...sec('logo')} {...count(['image_url'])}>
+                    <ImageField label="Logo" value={data.image_url} onCommit={set('image_url')} aspect="aspect-[3/2]"
+                        hint="Shown on the brand page and brand cards." />
+                </Section>
+
+                <Section title="About the brand" {...sec('words')} {...count(['tagline', 'description', 'who_its_for', 'known_for', 'key_franchises'])}>
+                    <TextInput label="Tagline" value={data.tagline} onCommit={set('tagline')} wide error={errors.tagline}
+                        hint="One short line under the brand name, up to 120 characters." />
+                    <TextArea label="Description" value={data.description} onCommit={set('description')} rows={6} />
+                    <TextArea label="Who it is for" value={data.who_its_for} onCommit={set('who_its_for')} rows={3} />
+                    <TextArea label="Known for" wide={false} rows={4} placeholder="One per line"
+                        value={Array.isArray(data.known_for) ? data.known_for.join('\n') : ''} onCommit={(v) => set('known_for')(toLines(v))} />
+                    <TextInput label="Key product lines" value={data.key_franchises} onCommit={set('key_franchises')}
+                        placeholder="e.g. RG35XX, RG Cube" hint="Comma separated." />
+                </Section>
+
+                <Section title={`Consoles (${consoles.length})`} {...sec('consoles')}>
+                    <div className="col-span-full">
+                        {consoles.length === 0 ? (
+                            <p className="text-ds-label font-normal text-fg-muted">No consoles yet.</p>
+                        ) : (
+                            <ul className="divide-y divide-line border border-line">
+                                {consoles.map(c => (
+                                    <li key={c.id}>
+                                        <Link href={`/admin/consoles/${c.slug}`} className="flex items-center gap-3 px-3 h-11 hover:bg-surface-raised">
+                                            <span className="text-ds-body text-fg truncate">{c.name}</span>
+                                            {c.checked_at && <span className="text-status-success" aria-label="Checked">✓</span>}
+                                            {!c.image_url && <span className="text-ds-caption text-status-warning">No photo</span>}
+                                            <span className="ml-auto"><StatusChip status={c.status} /></span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </Section>
 
                 {consoles.length === 0 && (
-                    <button type="button" onClick={remove}
-                        className="mt-4 inline-flex h-10 items-center px-4 border border-rose-400/40 text-status-error text-ds-label hover:bg-status-error hover:text-surface-page">
-                        Delete this brand
-                    </button>
-                )}
-
-                <SaveBar>
-                    <SaveIndicator state={save.state} message={save.message} />
-                    <span className="ml-auto flex flex-wrap gap-2">
-                        {checkedAt && <button type="button" className={outlineBtn} onClick={uncheck} disabled={busy}>Mark unchecked</button>}
-                        <button type="button" className={mainBtn} onClick={checkAndNext} disabled={busy || save.state === 'dirty' || save.state === 'saving'}>
-                            {busy ? 'Working…' : 'Mark as checked, next unchecked →'}
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                        <button type="button" onClick={remove}
+                            className="h-10 px-4 border border-status-error text-status-error text-ds-label hover:bg-status-error hover:text-surface-page">
+                            Delete this brand
                         </button>
-                    </span>
-                </SaveBar>
+                        <span className="text-ds-caption text-fg-muted">Only brands with no consoles can be deleted.</span>
+                    </div>
+                )}
             </div>
-        </AdminPage>
+
+            <div className="sticky bottom-0 z-10 -mx-4 md:-mx-8 mt-8 px-4 md:px-8 h-14 flex items-center gap-3 bg-surface-page border-t border-line">
+                <SaveStatus state={save.state} message={save.message} />
+                <span className="ml-auto flex gap-2 shrink-0">
+                    <button type="button" className={buttonClass('main')} onClick={checkAndNext} disabled={busy || save.state === 'saving'}>
+                        {busy ? 'Working…' : 'Mark as checked, next →'}
+                    </button>
+                </span>
+            </div>
+        </div>
     );
 }

@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { timeAgo } from '@/lib/utils/date-formatter';
 import NewConsoleDialog from './NewConsoleDialog';
 import { AdminPage, AdminTitle, Crumbs, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
+import { SelectControl, noAutofill } from './kit/fields';
 import { Manufacturer } from '@/lib/types';
 import { deleteConsole } from '@/app/actions';
 
@@ -256,7 +257,6 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
 
     const chip = (on: boolean) =>
         `h-8 px-3 border text-ds-label font-normal whitespace-nowrap ${on ? 'bg-fg text-surface-page border-fg' : 'border-line-strong text-fg-secondary hover:border-fg-muted hover:text-fg'}`;
-    const smallSelect = `${adminInputClass} h-8 w-auto text-ds-label`;
     const STATUS_LABEL: Record<string, string> = { ALL: 'All', DRAFT: 'Drafts', REVIEW: 'Review', PUBLISHED: 'Published', ARCHIVED: 'Archived' };
 
     return (
@@ -280,6 +280,7 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
                 </div>
                 <input
                     type="search"
+                    {...noAutofill}
                     placeholder="Search name, address or brand"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -306,24 +307,12 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
                     ))}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                    <select aria-label="Filter by brand" value={brand} onChange={(e) => setBrand(e.target.value)} className={smallSelect}>
-                        <option value="ALL">All brands</option>
-                        {brands.map((b) => <option key={b} value={b}>{b}</option>)}
-                    </select>
-                    <select aria-label="Filter by release status" value={release} onChange={(e) => setRelease(e.target.value)} className={smallSelect}>
-                        <option value="ALL">Any release state</option>
-                        <option value="released">Released</option>
-                        <option value="upcoming">Upcoming</option>
-                        <option value="rumoured">Rumoured</option>
-                        <option value="discontinued">Discontinued</option>
-                    </select>
-                    <select aria-label="Sort order" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={smallSelect}>
-                        <option value="NAME">Name A to Z</option>
-                        <option value="UPDATED">Recently edited</option>
-                        <option value="BRAND">Brand</option>
-                        <option value="READINESS">Least complete</option>
-                        <option value="YEAR">Newest first</option>
-                    </select>
+                    <SelectControl ariaLabel="Filter by brand" className="min-w-[160px]" clearable={false} value={brand} onCommit={(v) => setBrand(v || 'ALL')}
+                        options={[{ value: 'ALL', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
+                    <SelectControl ariaLabel="Filter by release status" className="min-w-[170px]" clearable={false} value={release} onCommit={(v) => setRelease(v || 'ALL')}
+                        options={[{ value: 'ALL', label: 'Any release state' }, { value: 'released', label: 'Released' }, { value: 'upcoming', label: 'Upcoming' }, { value: 'rumoured', label: 'Rumoured' }, { value: 'discontinued', label: 'Discontinued' }]} />
+                    <SelectControl ariaLabel="Sort order" className="min-w-[160px]" clearable={false} value={sort} onCommit={(v) => setSort((v || 'NAME') as SortKey)}
+                        options={[{ value: 'NAME', label: 'Name A to Z' }, { value: 'UPDATED', label: 'Recently edited' }, { value: 'BRAND', label: 'Brand' }, { value: 'READINESS', label: 'Least complete' }, { value: 'YEAR', label: 'Newest first' }]} />
                 </div>
             </div>
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ConsoleDetails, Manufacturer, ConsoleVariant } from '@/lib/types';
 import { deleteConsoleVariant, addConsoleVariant } from '@/app/actions';
@@ -74,6 +75,13 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
         setCheckedAt(new Date().toISOString());
         if (res.nextSlug && res.nextSlug !== c.slug) router.push(`/admin/consoles/${res.nextSlug}`);
         else onStatus('saved', 'Checked. Nothing left to check.');
+    };
+    const check = async () => {
+        setBusy(true);
+        const res: any = await setChecked('console', c.id, true);
+        setBusy(false);
+        if (!res?.ok) onStatus('error', res?.message);
+        else setCheckedAt(res.checked_at ?? new Date().toISOString());
     };
     const uncheck = async () => {
         setBusy(true);
@@ -194,10 +202,15 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
                             <StatusChip status={c.status} />
                             {brand?.slug && <Link href={`/admin/fabricators/${brand.slug}`} className="hover:text-fg">{brand.name}</Link>}
                             <span className="text-fg-muted">·</span>
-                            <span className={checkedAt ? 'text-status-success' : 'text-fg-muted'}>
-                                {checkedAt ? `Checked ${new Date(checkedAt).toLocaleDateString()}` : 'Not checked yet'}
-                            </span>
-                            {checkedAt && <button type="button" onClick={uncheck} disabled={busy} className="text-fg-muted hover:text-fg underline-offset-2 hover:underline">Undo</button>}
+                            <button type="button" role="checkbox" aria-checked={!!checkedAt} disabled={busy}
+                                onClick={() => (checkedAt ? uncheck() : check())}
+                                title="Tick once you have checked this console's data yourself"
+                                className={`inline-flex items-center gap-2 h-6 px-2 border ${checkedAt ? 'border-status-success text-status-success' : 'border-line-strong text-fg-secondary hover:text-fg hover:border-fg-muted'}`}>
+                                <span className={`w-3.5 h-3.5 border flex items-center justify-center ${checkedAt ? 'bg-status-success border-status-success' : 'border-fg-muted'}`}>
+                                    {checkedAt && <Check size={11} strokeWidth={3} className="text-surface-page" />}
+                                </span>
+                                {checkedAt ? `Checked by hand · ${new Date(checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Checked by hand'}
+                            </button>
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">

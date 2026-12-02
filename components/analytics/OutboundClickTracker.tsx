@@ -57,6 +57,8 @@ export function OutboundClickTracker() {
       const host = goAmazon ? "amazon" : url.hostname.replace(/^www\./, "");
       const isShop = goAmazon || /\bsponsored\b/i.test(anchor.rel) || SHOP_HOSTS.test(host);
       const placement = anchor.closest("[data-placement]")?.getAttribute("data-placement") ?? null;
+      // The device the button is for (data-product), so search links count per console too.
+      const product = anchor.closest("[data-product]")?.getAttribute("data-product") ?? null;
 
       try {
         void fetch(`${SUPABASE_URL}/rest/v1/outbound_clicks`, {
@@ -74,6 +76,7 @@ export function OutboundClickTracker() {
             to_path: url.pathname.slice(0, 300),
             is_shop: isShop,
             placement: placement ? placement.slice(0, 50) : null,
+            product: product ? product.slice(0, 120) : null,
             device: deviceType(),
           }),
         }).catch(() => {});

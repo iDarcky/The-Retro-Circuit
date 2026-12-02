@@ -8,6 +8,7 @@ import { addManufacturer } from '@/app/actions';
 import {
     AdminPage, AdminTitle, Crumbs, adminInputClass, adminLabelClass, adminNoteClass, adminErrorClass, mainBtn, outlineBtn,
 } from './shell/ui';
+import { noAutofill } from './kit/fields';
 
 interface FabricatorClientProps {
     initialManufacturers: Manufacturer[];
@@ -63,7 +64,7 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
                         </button>
                     ))}
                 </div>
-                <input type="search" aria-label="Search brands" placeholder="Search name or country" value={search}
+                <input type="search" {...noAutofill} aria-label="Search brands" placeholder="Search name or country" value={search}
                     onChange={(e) => setSearch(e.target.value)} className={`${adminInputClass} md:w-64`} />
             </div>
 
@@ -148,7 +149,7 @@ function NewBrandDialog({ onClose }: { onClose: () => void }) {
                 <h2 id="new-brand-title" className="font-pixel text-[14px] text-fg">New brand</h2>
                 <div>
                     <label className={adminLabelClass} htmlFor="nb-name">Name</label>
-                    <input id="nb-name" ref={ref} className={adminInputClass} value={name} autoComplete="off" data-1p-ignore data-lpignore="true"
+                    <input id="nb-name" ref={ref} type="search" {...noAutofill} className={adminInputClass} value={name}
                         onChange={(e) => setName(e.target.value)} placeholder="e.g. Anbernic" />
                     {name && <p className={`${adminNoteClass} font-mono`}>/fabricators/{slugify(name)}</p>}
                 </div>

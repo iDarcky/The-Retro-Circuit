@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { markConsoleReleased, type AdminDashboard } from '../../app/actions/dashboard';
 import type { HubExtras } from '../../app/actions/admin-hub';
+import HubClicks from './HubClicks';
 import { AdminPage, AdminTitle, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
 
 /**
@@ -152,7 +153,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                 <section className="border border-line bg-surface-card p-5">
                     <div className="flex items-center justify-between mb-2">
                         <h2 className="text-ds-body font-semibold">Money</h2>
-                        <Link href="/admin/revenue" className="text-ds-caption text-fg-secondary hover:text-fg">Buy links →</Link>
+                        <a href="#hub-clicks" className="text-ds-caption text-fg-secondary hover:text-fg">Details ↓</a>
                     </div>
                     {clicks === null ? (
                         <p className="text-ds-label font-normal text-fg-muted">Couldn’t read the click counter right now.</p>
@@ -222,6 +223,8 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                     )}
                 </section>
             </div>
+
+            {clicks && <HubClicks clicks={clicks} />}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
                 <section className="lg:col-span-2 border border-line bg-surface-card p-5">

@@ -33,6 +33,7 @@ export default function AffiliateLink({
         <a
             href={href}
             data-placement={placement}
+            data-product={productName}
             target="_blank"
             rel="noopener noreferrer sponsored"
             className={className}

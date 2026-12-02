@@ -14,6 +14,12 @@ export interface HubClicks {
     previousWeek: number;
     byShop: { host: string; count: number }[];
     topPages: { path: string; count: number }[];
+    /** The last 30 days, oldest first, every day present. */
+    daily: { day: string; byShop: Record<string, number> }[];
+    /** Last 30 days, most clicked first. */
+    byConsole: { name: string; slug: string | null; total: number; byShop: Record<string, number> }[];
+    byButton: { button: string; count: number }[];
+    monthTotal: number;
 }
 
 export interface HubRecent {
@@ -51,35 +57,96 @@ function shopName(host: string): string {
     return h.replace(/^www\./, '');
 }
 
+/** Button names people recognise, from data-placement. */
+const BUTTONS: Record<string, string> = {
+    console_buy: 'Console page, buy button',
+    console_sticky: 'Console page, sticky bar',
+    console_also_at: 'Console page, "also at"',
+    console_detail: 'Console page (old)',
+    console_links: 'Console page, links',
+    finder_winner: 'Finder, top pick',
+    finder_alternative: 'Finder, alternatives',
+    best_of: 'Buying guides',
+    arena_a: 'VS, left',
+    arena_b: 'VS, right',
+    article: 'Articles',
+};
+
 async function fetchClicks(): Promise<HubClicks | null> {
     // outbound_clicks is insert-only for the public and has no read policy, so the
     // count goes through the service client, and only after the admin check above.
     try {
         const admin = createAdminClient();
-        const since = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
-        const { data, error } = await admin
-            .from('outbound_clicks')
-            .select('created_at, from_path, to_host, is_shop')
-            .gte('created_at', since)
-            .eq('is_shop', true)
-            .limit(20000);
+        const DAY = 24 * 3600 * 1000;
+        const since = new Date(Date.now() - 30 * DAY).toISOString();
+        const [{ data, error }, consoles, asins] = await Promise.all([
+            admin.from('outbound_clicks')
+                .select('created_at, from_path, to_host, to_path, placement, product')
+                .gte('created_at', since).eq('is_shop', true).limit(50000),
+            admin.from('consoles').select('name, slug'),
+            admin.from('console_variants').select('amazon_asin, consoles(name, slug)').not('amazon_asin', 'is', null),
+        ]);
         if (error) throw error;
-        const weekStart = Date.now() - 7 * 24 * 3600 * 1000;
-        const thisWeek = (data || []).filter(r => new Date(r.created_at).getTime() >= weekStart);
+        const rows = data || [];
+
+        // Which console a click was for: the button says so (newer clicks), or the page
+        // was that console's page, or the link was that console's Amazon listing.
+        const bySlug = new Map((consoles.data || []).map((c: any) => [c.slug, c]));
+        const byName = new Map((consoles.data || []).map((c: any) => [c.name.toLowerCase(), c]));
+        const byAsin = new Map((asins.data || []).map((v: any) => {
+            const c = Array.isArray(v.consoles) ? v.consoles[0] : v.consoles;
+            return [String(v.amazon_asin).toUpperCase(), c];
+        }));
+        const consoleOf = (r: any): { name: string; slug: string | null } => {
+            if (r.product) { const c: any = byName.get(String(r.product).toLowerCase()); return { name: c?.name ?? r.product, slug: c?.slug ?? null }; }
+            const m = /^\/consoles\/([^/]+)/.exec(r.from_path || '');
+            if (m && bySlug.has(m[1])) { const c: any = bySlug.get(m[1]); return { name: c.name, slug: c.slug }; }
+            const a = /\/dp\/([A-Z0-9]{10})/i.exec(r.to_path || '');
+            if (a && byAsin.has(a[1].toUpperCase())) { const c: any = byAsin.get(a[1].toUpperCase()); return { name: c.name, slug: c.slug }; }
+            return { name: 'Unknown (older click)', slug: null };
+        };
+
+        const weekStart = Date.now() - 7 * DAY;
+        const prevStart = Date.now() - 14 * DAY;
         const shops = new Map<string, number>();
         const pages = new Map<string, number>();
-        for (const r of thisWeek) {
-            const s = shopName(r.to_host || '');
-            shops.set(s, (shops.get(s) || 0) + 1);
-            const p = r.from_path || '/';
-            pages.set(p, (pages.get(p) || 0) + 1);
+        const buttons = new Map<string, number>();
+        const perConsole = new Map<string, { name: string; slug: string | null; total: number; byShop: Record<string, number> }>();
+        const days = new Map<string, Record<string, number>>();
+        for (let i = 29; i >= 0; i--) days.set(new Date(Date.now() - i * DAY).toISOString().slice(0, 10), {});
+        let week = 0, previousWeek = 0;
+
+        for (const r of rows) {
+            const t = new Date(r.created_at).getTime();
+            const shop = shopName(r.to_host || '');
+            if (t >= weekStart) {
+                week++;
+                shops.set(shop, (shops.get(shop) || 0) + 1);
+                pages.set(r.from_path || '/', (pages.get(r.from_path || '/') || 0) + 1);
+            } else if (t >= prevStart) previousWeek++;
+
+            const day = days.get(r.created_at.slice(0, 10));
+            if (day) day[shop] = (day[shop] || 0) + 1;
+
+            const b = r.placement ? (BUTTONS[r.placement] ?? r.placement) : 'Not named (older click)';
+            buttons.set(b, (buttons.get(b) || 0) + 1);
+
+            const c = consoleOf(r);
+            const key = c.slug ?? c.name;
+            const e = perConsole.get(key) ?? { ...c, total: 0, byShop: {} };
+            e.total++; e.byShop[shop] = (e.byShop[shop] || 0) + 1;
+            perConsole.set(key, e);
         }
         const sorted = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]);
         return {
-            week: thisWeek.length,
-            previousWeek: (data || []).length - thisWeek.length,
+            week,
+            previousWeek,
             byShop: sorted(shops).map(([host, count]) => ({ host, count })),
             topPages: sorted(pages).slice(0, 5).map(([path, count]) => ({ path, count })),
+            daily: [...days.entries()].map(([day, byShop]) => ({ day, byShop })),
+            byConsole: [...perConsole.values()].sort((a, b) => b.total - a.total),
+            byButton: sorted(buttons).map(([button, count]) => ({ button, count })),
+            monthTotal: rows.length,
         };
     } catch (e: any) {
         console.error('[hub] clicks:', e?.message ?? e);
