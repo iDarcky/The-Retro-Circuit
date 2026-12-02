@@ -44,7 +44,11 @@ export function Field({ label, hint, error, htmlFor, wide = false, children, asi
     return (
         <div className={`min-w-0 ${wide ? 'col-span-full' : ''}`}>
             <div className="flex items-baseline justify-between gap-3 mb-1.5">
-                <label htmlFor={htmlFor} className={`text-ds-label font-normal ${error ? 'text-status-error' : 'text-fg-secondary'}`}>{label}</label>
+                {/* A span tied by aria-labelledby, not a <label for>: Dashlane reads <label> text
+                    ("Console name") to decide a box is a name field, and ignores every opt-out. */}
+                <span id={htmlFor ? `${htmlFor}-label` : undefined}
+                    onClick={() => { if (htmlFor) document.getElementById(htmlFor)?.focus(); }}
+                    className={`text-ds-label font-normal cursor-default ${error ? 'text-status-error' : 'text-fg-secondary'}`}>{label}</span>
                 {aside && <span className="text-ds-caption text-fg-muted">{aside}</span>}
             </div>
             {children}
@@ -81,7 +85,7 @@ export function TextInput({ label, value, onCommit, placeholder, hint, error, wi
         <Field label={label} hint={hint} error={error} htmlFor={id} wide={wide}>
             {/* type=search, not text: Dashlane and Chrome autofill leave search boxes alone,
                 and Dashlane ignored data-form-type on "Console name". */}
-            <input id={id} type={type === 'url' ? 'url' : 'search'} {...noAutofill} className={`${box} px-3 ${mono ? 'font-mono' : ''} ${error ? boxError : ''}`}
+            <input id={id} aria-labelledby={`${id}-label`} type={type === 'url' ? 'url' : 'search'} {...noAutofill} className={`${box} px-3 ${mono ? 'font-mono' : ''} ${error ? boxError : ''}`}
                 value={text} placeholder={placeholder}
                 onFocus={() => { editing.current = true; }}
                 onChange={(e) => setText(e.target.value)}
@@ -103,7 +107,7 @@ export function TextArea({ label, value, onCommit, placeholder, hint, error, row
     };
     return (
         <Field label={label} hint={hint} error={error} htmlFor={id} wide={wide} aside={aside}>
-            <textarea id={id} {...noAutofill} rows={rows}
+            <textarea id={id} aria-labelledby={`${id}-label`} {...noAutofill} rows={rows}
                 className={`${box} h-auto px-3 py-2 leading-relaxed resize-y ${error ? boxError : ''}`}
                 value={text} placeholder={placeholder}
                 onFocus={() => { editing.current = true; }}
@@ -169,7 +173,7 @@ export function NumberInput({ label, value, onCommit, suffix, units, integer = f
     return (
         <Field label={label} hint={hint} error={error ?? localError} htmlFor={id} wide={wide}>
             <div className={`flex ${box} p-0 focus-within:border-fg-secondary ${error || localError ? boxError : ''}`}>
-                <input id={id} type="search" inputMode="decimal" {...noAutofill}
+                <input id={id} aria-labelledby={`${id}-label`} type="search" inputMode="decimal" {...noAutofill}
                     className="flex-1 min-w-0 bg-transparent px-3 text-ds-body text-fg tabular-nums placeholder:text-fg-muted focus:outline-none"
                     value={text} placeholder={placeholder}
                     onFocus={() => { editing.current = true; }}
@@ -198,17 +202,17 @@ const NONE = '__none__';
 
 type SelectControlProps = {
     id?: string; value: string | null | undefined; onCommit: (v: string | null) => void;
-    options: (Option | string)[]; placeholder?: string; clearable?: boolean; error?: boolean; className?: string; disabled?: boolean; ariaLabel?: string;
+    options: (Option | string)[]; placeholder?: string; clearable?: boolean; error?: boolean; className?: string; disabled?: boolean; ariaLabel?: string; ariaLabelledby?: string;
 };
 
 /** The bare dropdown (no label). Shares the site's list (components/ds/Listbox). */
-export function SelectControl({ id, value, onCommit, options, placeholder = 'Not set', clearable = true, error, className = '', disabled, ariaLabel }: SelectControlProps) {
+export function SelectControl({ id, value, onCommit, options, placeholder = 'Not set', clearable = true, error, className = '', disabled, ariaLabel, ariaLabelledby }: SelectControlProps) {
     const opts: Option[] = options.map(o => (typeof o === 'string' ? { value: o, label: o } : o));
     // A stored value outside the list stays visible rather than silently blank.
     if (value && !opts.some(o => o.value === value)) opts.unshift({ value, label: `${value} (not in list)` });
     const list = clearable ? [{ value: NONE, label: placeholder, muted: true }, ...opts] : opts;
     return (
-        <ListboxControl id={id} ariaLabel={ariaLabel} disabled={disabled} placeholder={placeholder}
+        <ListboxControl id={id} ariaLabel={ariaLabel} ariaLabelledby={ariaLabelledby} disabled={disabled} placeholder={placeholder}
             value={value ?? NONE} options={list} onChange={(v) => onCommit(v === NONE ? null : v)}
             className={className}
             triggerClassName={`${box} px-3 aria-expanded:border-fg-secondary ${error ? boxError : ''}`} />
@@ -223,7 +227,7 @@ export function Select({ label, value, onCommit, options, placeholder = 'Not set
     const id = useId();
     return (
         <Field label={label} hint={hint} error={error} htmlFor={id} wide={wide}>
-            <SelectControl id={id} value={value} onCommit={onCommit} options={options} placeholder={placeholder} clearable={clearable} error={!!error} />
+            <SelectControl id={id} ariaLabelledby={`${id}-label`} value={value} onCommit={onCommit} options={options} placeholder={placeholder} clearable={clearable} error={!!error} />
         </Field>
     );
 }
@@ -359,7 +363,7 @@ export function Tags({ label, value, onCommit, placeholder = 'Type and press Ent
                             className="text-fg-muted hover:text-fg"><X size={12} /></button>
                     </span>
                 ))}
-                <input id={id} type="search" {...noAutofill} value={text} placeholder={cur.length ? '' : placeholder}
+                <input id={id} aria-labelledby={`${id}-label`} type="search" {...noAutofill} value={text} placeholder={cur.length ? '' : placeholder}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); }
@@ -415,7 +419,7 @@ export function DateField({ label, date, precision, onCommit, hint, wide }: {
                         </button>
                     ))}
                 </div>
-                <input id={id} type="search" {...noAutofill} inputMode="numeric" maxLength={4} placeholder="Year"
+                <input id={id} aria-labelledby={`${id}-label`} type="search" {...noAutofill} inputMode="numeric" maxLength={4} placeholder="Year"
                     className={`${box} px-3 !w-20 shrink-0 tabular-nums ${err ? boxError : ''}`}
                     value={yearText}
                     onFocus={() => { editing.current = true; }}

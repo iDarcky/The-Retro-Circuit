@@ -3,7 +3,8 @@ import { useState, useEffect, useRef, type FC } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { EmulationProfile } from '../../lib/types';
 import { SYSTEM_TIERS } from '../../lib/config/emulation';
-import { adminInputClass, adminLabelClass, adminTextareaClass, type SaveState } from './shell/ui';
+import { type SaveState } from './shell/ui';
+import { SelectControl, TextArea, TextInput } from './kit/fields';
 
 interface EmulationFormProps {
     variantId: string;
@@ -38,14 +39,14 @@ const adminLabel = (key: string, fallback: string) => ADMIN_LABELS[key] ?? fallb
 
 const RATINGS = ['N/A', 'Unplayable', 'Struggles', 'Playable', 'Great', 'Perfect'];
 
-const ratingTone = (rating?: string) => {
+const ratingDot = (rating?: string) => {
     switch (rating) {
-        case 'Perfect': return 'text-emerald-400';
-        case 'Great': return 'text-sky-400';
-        case 'Playable': return 'text-yellow-300';
-        case 'Struggles': return 'text-orange-400';
-        case 'Unplayable': return 'text-rose-400';
-        default: return 'text-fg-muted';
+        case 'Perfect': return 'bg-emerald-400';
+        case 'Great': return 'bg-sky-400';
+        case 'Playable': return 'bg-yellow-300';
+        case 'Struggles': return 'bg-orange-400';
+        case 'Unplayable': return 'bg-rose-400';
+        default: return 'bg-surface-raised border border-line-strong';
     }
 };
 
@@ -77,6 +78,7 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, nar
         onStatus?.('saving');
         const payload: any = { ...latest.current, variant_id: variantId };
         if (!payload.id) delete payload.id;
+        if (payload.last_verified === '') payload.last_verified = null;
         const { error } = await supabase.from('emulation_profiles').upsert(payload, { onConflict: 'variant_id' });
         if (error) onStatus?.('error', `Emulation: ${error.message}`);
         else { dirty.current = false; onStatus?.('saved'); }
@@ -107,60 +109,34 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, nar
         <div className="space-y-6">
             {SYSTEM_TIERS.map((tier) => (
                 <div key={tier.title}>
-                    <p className="text-ds-caption text-fg-muted border-b border-line pb-1 mb-3">{tierTitle(tier.title)}</p>
-                    <div className={`grid gap-x-5 gap-y-3 ${narrow ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'}`}>
+                    <p className="text-ds-label font-semibold text-fg border-b border-line pb-1.5 mb-3">{tierTitle(tier.title)}</p>
+                    <div className={`grid gap-x-6 gap-y-2.5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
                         {tier.systems.map((sys) => {
                             const current = (profile as any)[sys.key] || 'N/A';
                             return (
-                                <label key={sys.key} className="flex items-center justify-between gap-3">
-                                    <span className="text-ds-label font-normal text-fg-secondary">{adminLabel(sys.key, sys.label)}</span>
-                                    <select
-                                        value={current}
-                                        onChange={(e) => handleChange(sys.key, e.target.value)}
-                                        className={`${adminInputClass} w-36 shrink-0 ${ratingTone(current)}`}
-                                    >
-                                        {RATINGS.map(r => <option key={r} value={r}>{r === 'N/A' ? 'Not graded' : r}</option>)}
-                                    </select>
-                                </label>
+                                <div key={sys.key} className="flex items-center justify-between gap-3 min-w-0">
+                                    <span className="flex items-center gap-2 min-w-0 text-ds-label font-normal text-fg-secondary">
+                                        <span className={`w-2 h-2 shrink-0 rounded-full ${ratingDot(current)}`} aria-hidden="true" />
+                                        <span className="truncate">{adminLabel(sys.key, sys.label)}</span>
+                                    </span>
+                                    <SelectControl className="w-36 shrink-0" ariaLabel={adminLabel(sys.key, sys.label)} clearable={false}
+                                        value={current} onCommit={(v) => handleChange(sys.key, v || 'N/A')}
+                                        options={RATINGS.map(r => ({ value: r, label: r === 'N/A' ? 'Not graded' : r }))} />
+                                </div>
                             );
                         })}
                     </div>
                 </div>
             ))}
 
-            <div>
-                <label className={adminLabelClass} htmlFor={`emu-notes-${variantId}`}>Notes</label>
-                <textarea
-                    id={`emu-notes-${variantId}`}
-                    className={adminTextareaClass}
-                    placeholder="Performance notes"
-                    value={profile.summary_text || ''}
-                    onChange={(e) => handleChange('summary_text', e.target.value)}
-                />
-            </div>
-
-            <div className={`grid gap-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
-                <div>
-                    <label className={adminLabelClass} htmlFor={`emu-src-${variantId}`}>Source</label>
-                    <input
-                        id={`emu-src-${variantId}`}
-                        type="text"
-                        className={adminInputClass}
-                        placeholder="e.g. Retro Dodo review, self-tested"
-                        value={profile.source || ''}
-                        onChange={(e) => handleChange('source', e.target.value)}
-                    />
-                </div>
-                <div>
-                    <label className={adminLabelClass} htmlFor={`emu-date-${variantId}`}>Last checked</label>
-                    <input
-                        id={`emu-date-${variantId}`}
-                        type="date"
-                        className={adminInputClass}
-                        value={profile.last_verified instanceof Date ? profile.last_verified.toISOString().split('T')[0] : (profile.last_verified || '')}
-                        onChange={(e) => handleChange('last_verified', e.target.value)}
-                    />
-                </div>
+            <div className={`grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
+                <TextArea label="Notes" value={profile.summary_text || ''} onCommit={(v) => handleChange('summary_text', v ?? '')}
+                    placeholder="Performance notes" rows={3} />
+                <TextInput label="Source" value={profile.source || ''} onCommit={(v) => handleChange('source', v ?? '')}
+                    placeholder="e.g. Retro Dodo review, self-tested" />
+                <TextInput label="Last checked" value={(profile.last_verified as any) || ''} placeholder="YYYY-MM-DD"
+                    onCommit={(v) => handleChange('last_verified', v ?? '')}
+                    hint="The day the grades were last checked." />
             </div>
         </div>
     );

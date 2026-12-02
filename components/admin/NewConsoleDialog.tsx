@@ -61,8 +61,8 @@ export default function NewConsoleDialog({ manufacturers, onClose }: { manufactu
                 className="w-full max-w-[480px] bg-surface-card border border-line-strong p-5 space-y-4">
                 <h2 id="new-console-title" className="font-pixel text-[14px] text-fg">New console</h2>
                 <div>
-                    <label className={adminLabelClass} htmlFor="nc-name">Name</label>
-                    <input id="nc-name" ref={nameRef} className={adminInputClass} value={name} type="search" {...noAutofill}
+                    <span id="nc-name-label" className={adminLabelClass}>Name</span>
+                    <input id="nc-name" aria-labelledby="nc-name-label" ref={nameRef} className={adminInputClass} value={name} type="search" {...noAutofill}
                         onChange={(e) => setName(e.target.value)} placeholder="e.g. RG35XX Pro" />
                     {name && <p className={`${adminNoteClass} font-mono`}>/consoles/{slugify(name)}</p>}
                 </div>

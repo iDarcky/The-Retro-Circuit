@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ConsoleDetails, Manufacturer, ConsoleVariant } from '@/lib/types';
-import { deleteConsoleVariant } from '@/app/actions';
+import { deleteConsoleVariant, addConsoleVariant } from '@/app/actions';
 import { markCheckedAndNext } from '@/app/actions/admin-hub';
 import { setChecked } from '@/app/actions/checked';
-import { VariantForm } from '@/components/admin/VariantForm';
+import VariantEditor from '@/components/admin/VariantEditor';
+import { ConsoleVariantSchema, VariantInputProfileSchema } from '@/lib/types';
 import ConsoleDetailsEditor from './ConsoleDetailsEditor';
 import { useAdminFocus } from './shell/AdminShell';
 import { StatusChip } from './shell/ui';
@@ -35,8 +36,8 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
     const variants = useMemo(() => (c.variants ?? []) as ConsoleVariant[], [c.variants]);
 
     const [level, setLevel] = useState<'console' | 'variant'>(params.get('v') ? 'variant' : 'console');
-    const [variantId, setVariantId] = useState<string | 'new'>(
-        () => params.get('v') || variants.find(v => v.is_default)?.id || variants[0]?.id || 'new');
+    const [variantId, setVariantId] = useState<string>(
+        () => params.get('v') || variants.find(v => v.is_default)?.id || variants[0]?.id || '');
     const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
     const [checkedAt, setCheckedAt] = useState<string | null>(initialCheckedAt ?? null);
     const [busy, setBusy] = useState(false);
@@ -46,14 +47,14 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
     // Keep the open variant in the address so a refresh or a shared link lands on it.
     useEffect(() => {
         const url = new URL(window.location.href);
-        if (level === 'variant' && variantId !== 'new') url.searchParams.set('v', variantId);
+        if (level === 'variant' && variantId) url.searchParams.set('v', variantId);
         else url.searchParams.delete('v');
         window.history.replaceState(null, '', url.toString());
     }, [level, variantId]);
 
     // A variant that was deleted, or a stale ?v=, falls back to the first one.
     useEffect(() => {
-        if (variantId !== 'new' && !variants.some(v => v.id === variantId)) setVariantId(variants[0]?.id || 'new');
+        if (!variants.some(v => v.id === variantId)) setVariantId(variants.find(v => v.is_default)?.id || variants[0]?.id || '');
     }, [variants, variantId]);
 
     // Warn before leaving with an unsaved change still waiting for its timer.
@@ -87,7 +88,40 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
         const res = await deleteConsoleVariant(v.id);
         if (!res.success) { onStatus('error', res.message || 'Could not delete'); return; }
         onStatus('saved', res.message);
-        setVariantId(variants.find(x => x.id !== v.id)?.id || 'new');
+        setVariantId(variants.find(x => x.id !== v.id)?.id || '');
+        router.refresh();
+    };
+
+    /** A new variant: blank, or a copy of the open one (specs, input and emulation grades; name and slug left for you). */
+    const addVariant = async (copyFrom: ConsoleVariant | null) => {
+        setBusy(true);
+        let payload: any = { console_id: c.id, variant_name: 'New variant', is_default: false };
+        if (copyFrom) {
+            let profile: any = (copyFrom as any).variant_input_profile;
+            if (Array.isArray(profile)) profile = profile[0];
+            const parsed = ConsoleVariantSchema.safeParse({ ...copyFrom, ...(profile || {}) });
+            if (parsed.success) {
+                const data: any = { ...parsed.data };
+                const inputKeys = Object.keys(VariantInputProfileSchema.shape);
+                const input: any = {};
+                for (const k of inputKeys) { if (k in data) { input[k] = data[k] === '' ? null : data[k]; delete data[k]; } }
+                input.input_confidence = input.input_confidence || 'unknown';
+                delete data.id;
+                const emu: any = (copyFrom as any).emulation_profile
+                    ?? (Array.isArray((copyFrom as any).emulation_profiles) ? (copyFrom as any).emulation_profiles[0] : (copyFrom as any).emulation_profiles);
+                payload = {
+                    ...data, console_id: c.id, is_default: false, slug: null,
+                    variant_name: `${copyFrom.variant_name || 'Variant'} copy`,
+                    variant_input_profile: input,
+                    ...(emu ? { emulation_profile: { ...emu, variant_id: undefined } } : {}),
+                };
+            }
+        }
+        const res = await addConsoleVariant(payload);
+        setBusy(false);
+        if (!res.success) { onStatus('error', res.message || 'Could not add the variant'); return; }
+        onStatus('saved', copyFrom ? 'Copied. Rename it in Variant basics.' : 'Variant added. Name it in Variant basics.');
+        if (res.id) setVariantId(res.id);
         router.refresh();
     };
 
@@ -123,10 +157,16 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
                     </button>
                 );
             })}
-            <button type="button" onClick={() => setVariantId('new')} aria-pressed={variantId === 'new'}
-                className={`h-9 px-3 border border-dashed text-ds-label font-normal ${variantId === 'new' ? 'border-fg text-fg' : 'border-line-strong text-fg-muted hover:text-fg'}`}>
+            <button type="button" onClick={() => addVariant(null)} disabled={busy}
+                className="h-9 px-3 border border-dashed border-line-strong text-ds-label font-normal text-fg-muted hover:text-fg hover:border-fg-muted">
                 + Add variant
             </button>
+            {current && (
+                <button type="button" onClick={() => addVariant(current)} disabled={busy}
+                    className="h-9 px-3 text-ds-label font-normal text-fg-muted hover:text-fg">
+                    Duplicate this one
+                </button>
+            )}
             {current && variants.length > 1 && (
                 <button type="button" onClick={() => removeVariant(current)} className="ml-auto text-ds-label font-normal text-fg-muted hover:text-status-error">
                     Delete this variant
@@ -183,31 +223,9 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
                 {level === 'variant' && (
                     <div>
                         {variantTabs}
-                        {variantId === 'new' ? (
-                            <VariantForm
-                                key="new"
-                                consoleList={[{ name: c.name, id: c.id }]}
-                                preSelectedConsoleId={c.id}
-                                initialData={null}
-                                narrow={focus}
-                                onStatus={onStatus}
-                                onSuccess={(m) => onStatus('saved', m)}
-                                onError={(m) => onStatus('error', m)}
-                                onCreated={(id) => { if (id) setVariantId(id); router.refresh(); }}
-                            />
-                        ) : current ? (
-                            <VariantForm
-                                key={current.id}
-                                consoleList={[{ name: c.name, id: c.id }]}
-                                preSelectedConsoleId={c.id}
-                                initialData={current}
-                                autosave
-                                narrow={focus}
-                                onStatus={onStatus}
-                                onSuccess={(m) => onStatus('saved', m)}
-                                onError={(m) => onStatus('error', m)}
-                            />
-                        ) : null}
+                        {current
+                            ? <VariantEditor key={current.id} variant={current} onStatus={onStatus} narrow={focus} />
+                            : <p className="text-ds-body text-fg-muted">No variant yet. Add one above.</p>}
                     </div>
                 )}
             </div>
