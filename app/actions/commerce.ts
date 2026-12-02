@@ -151,7 +151,7 @@ export const addConsoleVendorLink = async (
     consoleId: string,
     url: string,
     label: string
-): Promise<{ success: boolean; message?: string }> => {
+): Promise<{ success: boolean; message?: string; link?: LinkReviewRow }> => {
     const clean = url.trim();
     if (!/^https?:\/\/\S+$/i.test(clean)) {
         return { success: false, message: 'Enter a full http(s) URL.' };
@@ -176,7 +176,7 @@ export const addConsoleVendorLink = async (
             .limit(1)
             .maybeSingle();
 
-        const { error } = await supabase.from('console_links').insert([{
+        const { data: row, error } = await supabase.from('console_links').insert([{
             console_id: consoleId,
             kind: 'vendor',
             url: clean,
@@ -186,7 +186,7 @@ export const addConsoleVendorLink = async (
             // spreadsheet import lands unapproved.
             approved: true,
             approved_at: new Date().toISOString(),
-        }]);
+        }]).select('id, kind, url, label, approved').single();
         if (error) return { success: false, message: error.message };
 
         const { data: c } = await supabase
@@ -200,7 +200,7 @@ export const addConsoleVendorLink = async (
             revalidatePath(`/consoles/${c.slug}`);
             revalidateCatalogueCollections();
         }
-        return { success: true };
+        return { success: true, link: row ? { ...row, domain: domainOf(row.url) } as LinkReviewRow : undefined };
     } catch (e: any) {
         return { success: false, message: e.message };
     }

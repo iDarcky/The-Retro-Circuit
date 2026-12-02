@@ -1,44 +1,37 @@
 /**
- * Every screen the admin can reach, grouped by the job it serves rather than by the
- * table it writes to — that is how the work arrives ("this console needs a buy path",
- * not "I need the console_links table").
+ * Every screen the admin can reach, as the sidebar lists them.
  *
- * One definition, two consumers: the persistent bar in `AdminNav` and the directory at
- * the bottom of the hub. They were separate copies for about ten minutes, which is
- * exactly long enough for a new screen to be added to one and not the other.
+ * Main items are the daily jobs (consoles, brands, reports, buy links). Everything used
+ * now and then sits under "More" so the sidebar stays short. One definition, read by the
+ * sidebar and by anything else that lists the admin screens.
  */
-export type AdminNavItem = { href: string; label: string; hint: string };
-export type AdminNavGroup = { group: string; items: AdminNavItem[] };
+import { LayoutDashboard, Gamepad2, Factory, Flag, ShoppingCart, FileText, Star, Newspaper, Radio, Megaphone, Palette, Blocks, type LucideIcon } from 'lucide-react';
 
-export const ADMIN_NAV: AdminNavGroup[] = [
-    {
-        group: 'Catalogue',
-        items: [
-            { href: '/admin/consoles', label: 'Consoles', hint: 'Index & editor' },
-            { href: '/admin/fabricators', label: 'Brands', hint: 'Brands & profiles' },
-            { href: '/admin/reports', label: 'Reports', hint: 'Suggested fixes from visitors' },
-        ],
-    },
-    {
-        group: 'Revenue',
-        items: [
-            { href: '/admin/revenue', label: 'Buy paths', hint: 'ASINs, links, triage' },
-        ],
-    },
-    {
-        group: 'Editorial',
-        items: [
-            { href: '/admin/reviews', label: 'Reviews', hint: 'Written verdicts' },
-            { href: '/admin/news', label: 'News', hint: 'Posts' },
-            { href: '/admin/signals', label: 'Signals', hint: 'Short updates' },
-        ],
-    },
-    {
-        group: 'Product',
-        items: [
-            { href: '/admin/roadmap', label: 'Roadmap', hint: 'Features & releases' },
-            { href: '/admin/broadcast', label: 'Broadcast', hint: 'Subscriber email' },
-            { href: '/design', label: 'Design', hint: 'Tokens & components' },
-        ],
-    },
+export type AdminNavItem = {
+    href: string;
+    label: string;
+    /** Shown beside the label, and alone when the sidebar is collapsed. */
+    icon: LucideIcon;
+    /** Placeholder for a screen that does not exist yet. Rendered, not linked. */
+    soon?: boolean;
+    /** Prefixes that also light this item up (the editor pages under a list). */
+    match?: string[];
+};
+
+export const ADMIN_MAIN: AdminNavItem[] = [
+    { href: '/admin', label: 'Hub', icon: LayoutDashboard },
+    { href: '/admin/consoles', label: 'Consoles', icon: Gamepad2 },
+    { href: '/admin/fabricators', label: 'Brands', icon: Factory },
+    { href: '/admin/reports', label: 'Reports', icon: Flag },
+    { href: '/admin/revenue', label: 'Buy clicks', icon: ShoppingCart },
+    { href: '/admin/articles', label: 'Articles', icon: FileText, soon: true },
+];
+
+export const ADMIN_MORE: AdminNavItem[] = [
+    { href: '/admin/reviews', label: 'Reviews', icon: Star },
+    { href: '/admin/news', label: 'News', icon: Newspaper },
+    { href: '/admin/signals', label: 'Signals', icon: Radio },
+    { href: '/admin/broadcast', label: 'Broadcast', icon: Megaphone },
+    { href: '/admin/kit', label: 'Parts kit', icon: Blocks },
+    { href: '/design', label: 'Design system', icon: Palette },
 ];

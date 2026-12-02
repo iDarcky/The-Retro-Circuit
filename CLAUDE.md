@@ -29,7 +29,9 @@ pnpm lint     # ESLint
 
 The live reference is the `/design` page. Tokens live in `app/globals.css` and
 `tailwind.config.js`, shared pieces in `components/ds`. Every public page uses these.
-**Admin pages (`/admin/*`) keep the old Swiss style on purpose; do not restyle them.**
+**The admin (`/admin/*`) moved to the design system in Dec 2026** (owner's call): shared pieces in
+`components/admin/shell` (`AdminShell` sidebar + focus mode, `ui.tsx` inputs, sections, save bar).
+Reports, buy links, reviews, news, signals and broadcast still carry the old Swiss look until restyled.
 
 ### Working rules (from the owner)
 - **Change only what was asked.** No unrequested redesigns or "while I was there" tweaks.
@@ -87,8 +89,8 @@ small accents. It is not the button colour.
 ### Components (`components/ds`)
 `PageHeader`, `SectionTitle`, `Button` / `buttonClass`, `Box`, `Chip`, `Tag`, `Tabs`,
 `Input` / `Select`, `Dropdown`, `SpecGroup`. Reach for these before writing new markup.
-Admin keeps `SwissButton`, `SwissDropdown`, `SwissModal` (pass `fullScreen` for long
-data-entry forms; it also disables backdrop-click close) and `AdminInput`.
+Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand
+editors autosave (about a second after a change) and only send changed fields.
 
 ---
 

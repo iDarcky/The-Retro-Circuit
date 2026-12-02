@@ -1,100 +1,86 @@
 'use client';
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
-import ImageUpload from '../ui/ImageUpload';
-import SwissButton from '../console/swiss/SwissButton';
-import { type ConsoleImage } from '../../app/actions/images';
-import { fetchConsoleImagesAdmin, addConsoleImage, deleteConsoleImage } from '../../app/actions/images';
+import { Trash2 } from 'lucide-react';
+import { type ConsoleImage, fetchConsoleImagesAdmin, addConsoleImage, deleteConsoleImage } from '../../app/actions/images';
+import { ImageField } from './kit/ImageField';
+import { SelectControl, noAutofill } from './kit/fields';
 
-const KINDS = ['front', 'back', 'side', 'ports', 'in_hand', 'screen', 'detail', 'other'];
+const KINDS = [
+    { value: 'front', label: 'Front' }, { value: 'back', label: 'Back' }, { value: 'side', label: 'Side' },
+    { value: 'ports', label: 'Ports' }, { value: 'in_hand', label: 'In hand' }, { value: 'screen', label: 'Screen' },
+    { value: 'detail', label: 'Detail' }, { value: 'other', label: 'Other' },
+];
+const kindLabel = (k: string | null) => KINDS.find(x => x.value === k)?.label ?? 'Other';
 
 /**
- * Gallery CRUD for one console. Images are stored in console_images; the cover shot on
- * the console record itself is managed separately by ConsoleForm.
+ * Extra photos for one console (console_images). The main photo lives on the console row
+ * and is edited beside this. Adding a photo saves it straight away; alt text and kind can
+ * be set before or after.
  */
 export default function ConsoleGalleryManager({ consoleId }: { consoleId: string }) {
     const [images, setImages] = useState<ConsoleImage[]>([]);
-    const [url, setUrl] = useState('');
-    const [altText, setAltText] = useState('');
+    const [alt, setAlt] = useState('');
     const [kind, setKind] = useState('front');
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
 
-    const reload = useCallback(() => {
-        if (consoleId) fetchConsoleImagesAdmin(consoleId).then(setImages);
-    }, [consoleId]);
+    const reload = useCallback(() => { fetchConsoleImagesAdmin(consoleId).then(setImages); }, [consoleId]);
     useEffect(() => { reload(); }, [reload]);
 
-    const add = () => {
+    const add = (url: string | null) => {
         if (!url) return;
         setError(null);
         startTransition(async () => {
-            const res = await addConsoleImage(consoleId, url, altText, kind);
-            if (!res.success) { setError(res.message || 'Failed to add image'); return; }
-            setUrl(''); setAltText(''); setKind('front');
+            const res = await addConsoleImage(consoleId, url, alt.trim(), kind);
+            if (!res.success) { setError(res.message || 'Could not add the photo'); return; }
+            setAlt('');
             reload();
         });
     };
-
-    const remove = (id: string) => {
-        setError(null);
+    const remove = (img: ConsoleImage) => {
+        if (!window.confirm('Remove this photo from the gallery?')) return;
         startTransition(async () => {
-            const res = await deleteConsoleImage(id);
-            if (!res.success) { setError(res.message || 'Failed to delete image'); return; }
+            const res = await deleteConsoleImage(img.id);
+            if (!res.success) { setError(res.message || 'Could not remove the photo'); return; }
             reload();
         });
     };
-
-    if (!consoleId) {
-        return <p className="font-mono text-xs text-gray-500">Save the console first to add gallery images.</p>;
-    }
 
     return (
-        <div className="space-y-6">
-            {error && <p className="font-mono text-xs text-rose-500">{error}</p>}
-
+        <div className="col-span-full space-y-4">
             {images.length > 0 && (
-                <ul className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {images.map((img) => (
-                        <li key={img.id} className="border border-white/10 p-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={img.url} alt={img.alt_text || ''} className="w-full aspect-[4/3] object-contain" />
-                            <p className="font-mono text-[10px] uppercase text-gray-500 mt-2">{img.kind}</p>
-                            <p className="font-mono text-[10px] text-gray-400 truncate" title={img.alt_text || ''}>
-                                {img.alt_text || <span className="text-orange-500">no alt text</span>}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => remove(img.id)}
-                                disabled={pending}
-                                className="mt-2 font-mono text-[10px] uppercase text-rose-500 hover:bg-rose-500 hover:text-black px-1 disabled:opacity-40"
-                            >
-                                Delete
-                            </button>
+                <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 pl-px pt-px">
+                    {images.map(img => (
+                        <li key={img.id} className="-ml-px -mt-px border border-line bg-surface-page">
+                            <div className="aspect-[4/3] flex items-center justify-center p-2">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={img.url} alt={img.alt_text || ''} className="max-w-full max-h-full object-contain" />
+                            </div>
+                            <div className="flex items-center gap-2 px-2.5 h-9 border-t border-line">
+                                <span className="text-ds-caption text-fg-secondary shrink-0">{kindLabel(img.kind)}</span>
+                                <span className={`text-ds-caption truncate ${img.alt_text ? 'text-fg-muted' : 'text-status-warning'}`} title={img.alt_text || ''}>
+                                    {img.alt_text || 'No alt text'}
+                                </span>
+                                <button type="button" onClick={() => remove(img)} disabled={pending} aria-label="Remove photo"
+                                    className="ml-auto shrink-0 text-fg-muted hover:text-status-error disabled:opacity-40">
+                                    <Trash2 size={14} strokeWidth={1.5} />
+                                </button>
+                            </div>
                         </li>
                     ))}
                 </ul>
             )}
 
-            <div className="border border-white/10 p-4 space-y-3">
-                <ImageUpload value={url} onChange={setUrl} />
-                <input
-                    value={altText}
-                    onChange={(e) => setAltText(e.target.value)}
-                    placeholder="Alt text — describe the shot (this is what ranks in image search)"
-                    className="w-full bg-transparent border border-white/10 px-3 py-2 font-mono text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-violet-500"
-                />
-                <select
-                    value={kind}
-                    onChange={(e) => setKind(e.target.value)}
-                    className="w-full bg-black border border-white/10 px-3 py-2 font-mono text-sm text-white focus:outline-none focus:border-violet-500"
-                >
-                    {KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
-                </select>
-                <SwissButton type="button" onClick={add} disabled={!url || pending}>
-                    {pending ? 'SAVING…' : 'ADD IMAGE'}
-                </SwissButton>
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_160px]">
+                <input type="search" {...noAutofill} value={alt} onChange={(e) => setAlt(e.target.value)} aria-label="Alt text for the next photo"
+                    placeholder="Alt text for the next photo, e.g. Retroid Pocket 5 from the back"
+                    className="h-10 w-full min-w-0 bg-surface-raised border border-line px-3 text-ds-body text-fg placeholder:text-fg-muted hover:border-line-strong focus:outline-none focus:border-fg-secondary" />
+                <SelectControl value={kind} onCommit={(v) => setKind(v || 'front')} options={KINDS} clearable={false} ariaLabel="Kind of shot" />
             </div>
+            <ImageField label={pending ? 'Adding…' : 'Add a gallery photo'} value={null} onCommit={add}
+                hint="Alt text is what ranks in image search, so describe the shot." />
+            {error && <p className="text-ds-caption text-status-error">{error}</p>}
         </div>
     );
 }

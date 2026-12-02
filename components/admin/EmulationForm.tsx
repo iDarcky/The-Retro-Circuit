@@ -1,23 +1,25 @@
-
 'use client';
-
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, useRef, type FC } from 'react';
 import { supabase } from '../../lib/supabase/client';
 import { EmulationProfile } from '../../lib/types';
-import SwissButton from '../console/swiss/SwissButton';
-import { SwissDropdown } from '../ui/SwissDropdown';
 import { SYSTEM_TIERS } from '../../lib/config/emulation';
+import { type SaveState } from './shell/ui';
+import { SelectControl, TextArea, TextInput } from './kit/fields';
 
 interface EmulationFormProps {
     variantId: string;
-    onSave?: () => void;
+    /** Reports autosave progress to the editor's save bar. */
+    onStatus?: (state: SaveState, message?: string) => void;
+    narrow?: boolean;
 }
 
 /**
- * The admin editor spells a few systems out more fully than the public grid does
- * ("Genesis / Mega Drive" rather than "Genesis"). Only those differences live here —
- * the set of systems and their order come from SYSTEM_TIERS, so adding a console
- * generation cannot leave the data-entry form one system behind the site.
+ * Emulation grades for one variant. Saves itself a moment after each change, like the
+ * rest of the editor.
+ *
+ * The admin spells a few systems out more fully than the public grid does ("Genesis /
+ * Mega Drive" rather than "Genesis"). The set of systems and their order come from
+ * SYSTEM_TIERS, so adding a console generation cannot leave this form behind the site.
  */
 const ADMIN_LABELS: Record<string, string> = {
     master_system: 'Sega Master System',
@@ -33,86 +35,93 @@ const ADMIN_LABELS: Record<string, string> = {
     ps3_state: 'PlayStation 3',
     switch_state: 'Nintendo Switch',
 };
-
 const adminLabel = (key: string, fallback: string) => ADMIN_LABELS[key] ?? fallback;
+
 const RATINGS = ['N/A', 'Unplayable', 'Struggles', 'Playable', 'Great', 'Perfect'];
 
-const getColorForRating = (rating?: string) => {
-    switch(rating) {
-        case 'Perfect': return 'text-green-400 font-bold';
-        case 'Great': return 'text-blue-400 font-bold';
-        case 'Playable': return 'text-yellow-400';
-        case 'Struggles': return 'text-orange-400';
-        case 'Unplayable': return 'text-accent';
-        default: return 'text-gray-500';
+const ratingDot = (rating?: string) => {
+    switch (rating) {
+        case 'Perfect': return 'bg-emerald-400';
+        case 'Great': return 'bg-sky-400';
+        case 'Playable': return 'bg-yellow-300';
+        case 'Struggles': return 'bg-orange-400';
+        case 'Unplayable': return 'bg-rose-400';
+        default: return 'bg-surface-raised border border-line-strong';
     }
 };
 
-export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onSave }) => {
+const tierTitle = (t: string) => t.charAt(0) + t.slice(1).toLowerCase().replace(/: (\w)/, (_, c) => `: ${c.toUpperCase()}`);
+
+export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, narrow = false }) => {
     const [profile, setProfile] = useState<Partial<EmulationProfile>>({});
     const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState<string | null>(null);
+    const dirty = useRef(false);
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const latest = useRef<Partial<EmulationProfile>>({});
 
     useEffect(() => {
         const fetchProfile = async () => {
             setLoading(true);
-            const { data } = await supabase.from('emulation_profiles').select('*').eq('variant_id', variantId).single();
+            const { data } = await supabase.from('emulation_profiles').select('*').eq('variant_id', variantId).maybeSingle();
             if (data) {
-                if (data.last_verified) {
-                    data.last_verified = new Date(data.last_verified).toISOString().split('T')[0];
-                }
+                if (data.last_verified) data.last_verified = new Date(data.last_verified).toISOString().split('T')[0];
                 setProfile(data);
             } else {
-                setProfile({ variant_id: variantId, last_verified: new Date().toISOString().split('T')[0] });
+                setProfile({ variant_id: variantId });
             }
             setLoading(false);
         };
         if (variantId) fetchProfile();
     }, [variantId]);
 
-    const handleChange = (key: string, value: string) => {
-        setProfile(prev => ({ ...prev, [key]: value }));
-    };
-
-    const handleSave = async () => {
-        setSaving(true);
-        setMessage(null);
-        const payload = { ...profile, variant_id: variantId };
-        if (!payload.id) delete (payload as any).id;
+    const save = async () => {
+        onStatus?.('saving');
+        const payload: any = { ...latest.current, variant_id: variantId };
+        if (!payload.id) delete payload.id;
+        if (payload.last_verified === '') payload.last_verified = null;
         const { error } = await supabase.from('emulation_profiles').upsert(payload, { onConflict: 'variant_id' });
-        if (error) {
-            setMessage("ERROR: " + error.message);
-        } else {
-            setMessage("PROFILE SAVED.");
-            if (onSave) onSave();
-        }
-        setSaving(false);
+        if (error) onStatus?.('error', `Emulation: ${error.message}`);
+        else { dirty.current = false; onStatus?.('saved'); }
     };
 
-    if (loading) return <div className="p-8 text-center font-mono text-secondary animate-pulse">LOADING PROFILE...</div>;
+    const handleChange = (key: string, value: string) => {
+        setProfile(prev => {
+            const next = { ...prev, [key]: value };
+            latest.current = next;
+            return next;
+        });
+        dirty.current = true;
+        onStatus?.('dirty');
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(save, 900);
+    };
+
+    // Save anything pending when the section closes or the variant changes.
+    useEffect(() => () => {
+        if (timer.current) clearTimeout(timer.current);
+        if (dirty.current) void save();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    if (loading) return <p className="text-ds-label font-normal text-fg-muted">Loading grades…</p>;
 
     return (
-        <div className="bg-black/80 border border-border-normal p-6 animate-fadeIn">
-            {message && <div className={`mb-4 p-2 text-xs font-mono border ${message.includes('ERROR') ? 'border-accent text-accent' : 'border-secondary text-secondary'}`}>{message}</div>}
-
+        <div className="space-y-6">
             {SYSTEM_TIERS.map((tier) => (
-                <div key={tier.title} className="mb-8">
-                    <h4 className="font-pixel text-primary text-sm mb-4 border-b border-border-normal/50 pb-2">{tier.title}</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div key={tier.title}>
+                    <p className="text-ds-label font-semibold text-fg border-b border-line pb-1.5 mb-3">{tierTitle(tier.title)}</p>
+                    <div className={`grid gap-x-6 gap-y-2.5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
                         {tier.systems.map((sys) => {
-                            const currentValue = (profile as any)[sys.key] || 'N/A';
+                            const current = (profile as any)[sys.key] || 'N/A';
                             return (
-                                <div key={sys.key}>
-                                    <label className="block text-[10px] font-mono text-gray-500 uppercase mb-1">{adminLabel(sys.key, sys.label)}</label>
-                                    <SwissDropdown
-                                    className="w-full"
-                                    buttonClassName={`bg-black border border-gray-700 p-2 text-xs font-mono outline-none focus:border-secondary h-[34px] flex justify-between items-center ${getColorForRating(currentValue)}`}
-                                    value={currentValue}
-                                    onChange={(val) => handleChange(sys.key, val as string)}
-                                    options={RATINGS.map(r => ({ label: r, value: r }))}
-                                    labelPrefix="" inverted={false}
-                                />
+                                <div key={sys.key} className="flex items-center justify-between gap-3 min-w-0">
+                                    <span className="flex items-center gap-2 min-w-0 text-ds-label font-normal text-fg-secondary">
+                                        <span className={`w-2 h-2 shrink-0 rounded-full ${ratingDot(current)}`} aria-hidden="true" />
+                                        <span className="truncate">{adminLabel(sys.key, sys.label)}</span>
+                                    </span>
+                                    <SelectControl className="w-36 shrink-0" ariaLabel={adminLabel(sys.key, sys.label)} clearable={false}
+                                        value={current} onCommit={(v) => handleChange(sys.key, v || 'N/A')}
+                                        options={RATINGS.map(r => ({ value: r, label: r === 'N/A' ? 'Not graded' : r }))} />
                                 </div>
                             );
                         })}
@@ -120,44 +129,14 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onSave }) => 
                 </div>
             ))}
 
-            <div className="mb-6">
-                <label className="block text-[10px] font-mono text-gray-500 uppercase mb-1">ANALYST SUMMARY / NOTES</label>
-                <textarea
-                    className="w-full bg-black border border-gray-700 p-3 text-xs font-mono text-white outline-none focus:border-secondary min-h-[100px]"
-                    placeholder="Enter performance notes..."
-                    value={profile.summary_text || ''}
-                    onChange={(e) => handleChange('summary_text', e.target.value)}
-                />
-            </div>
-
-            {/* ---- VERIFICATION SECTION ---- */}
-            <div className="border-t border-border-normal/50 pt-6 mt-6">
-                 <h4 className="font-pixel text-secondary text-sm mb-4">Verification</h4>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                         <label className="block text-[10px] font-mono text-gray-500 uppercase mb-1">Data Source / Reviewer</label>
-                         <input
-                            type="text"
-                            className="w-full bg-black border border-gray-700 p-2 text-xs font-mono text-white outline-none focus:border-secondary"
-                            placeholder="e.g., Retro Dodo Review, Self-tested"
-                            value={profile.source || ''}
-                            onChange={(e) => handleChange('source', e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-[10px] font-mono text-gray-500 uppercase mb-1">Last Verified Date</label>
-                        <input
-                            type="date"
-                            className="w-full bg-black border border-gray-700 p-2 text-xs font-mono text-white outline-none focus:border-secondary"
-                            value={profile.last_verified instanceof Date ? profile.last_verified.toISOString().split('T')[0] : (profile.last_verified || '')}
-                            onChange={(e) => handleChange('last_verified', e.target.value)}
-                        />
-                    </div>
-                 </div>
-            </div>
-
-            <div className="flex justify-end mt-8">
-                <SwissButton onClick={handleSave} isLoading={saving} variant="primary">SAVE PROFILE</SwissButton>
+            <div className={`grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
+                <TextArea label="Notes" value={profile.summary_text || ''} onCommit={(v) => handleChange('summary_text', v ?? '')}
+                    placeholder="Performance notes" rows={3} />
+                <TextInput label="Source" value={profile.source || ''} onCommit={(v) => handleChange('source', v ?? '')}
+                    placeholder="e.g. Retro Dodo review, self-tested" />
+                <TextInput label="Last checked" value={(profile.last_verified as any) || ''} placeholder="YYYY-MM-DD"
+                    onCommit={(v) => handleChange('last_verified', v ?? '')}
+                    hint="The day the grades were last checked." />
             </div>
         </div>
     );

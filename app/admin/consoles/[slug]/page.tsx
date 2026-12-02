@@ -35,14 +35,15 @@ export default async function AdminConsoleEditPage(props: Props) {
         return notFound();
     }
 
-    // Sequential rather than in the Promise.all above: the links are keyed by console id,
-    // which only exists once the console has been resolved from its slug.
-    const links = await fetchConsoleLinks(consoleRes.data.id);
-    const { data: checkRow } = await supabase.from('consoles').select('checked_at').eq('id', consoleRes.data.id).single();
+    // Keyed by console id, so they wait for the console; the two run side by side.
+    const [links, { data: checkRow }] = await Promise.all([
+        fetchConsoleLinks(consoleRes.data.id),
+        supabase.from('consoles').select('checked_at').eq('id', consoleRes.data.id).single(),
+    ]);
 
     // 3. Render Client Editor
     return (
-        <Suspense fallback={<div className="p-8 text-center text-secondary font-mono animate-pulse">LOADING EDITOR...</div>}>
+        <Suspense fallback={<div className="p-8 text-ds-body text-fg-muted">Loading editor…</div>}>
             <AdminConsoleEditorClient
                 initialConsole={consoleRes.data}
                 initialManufacturers={manufacturers}

@@ -1,313 +1,134 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { ConsoleDetails, ConsoleVariant } from '../../lib/types';
+import { ExternalLink, Search } from 'lucide-react';
+import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import { setVariantAsin, addConsoleVendorLink, setLinkApproval, type LinkReviewRow } from '../../app/actions/commerce';
 import { amazonComSearchUrl } from '../../lib/affiliate';
-import SwissButton from '../console/swiss/SwissButton';
+import { Group } from './kit/layout';
+import { noAutofill } from './kit/fields';
 
 /**
- * The buy path for one console, inside that console's editor.
- *
- * ASINs and vendor links were always attached to consoles in the database —
- * `console_variants.amazon_asin` and `console_links.console_id`. What was missing was
- * anywhere to see or set them while editing a console: the three commerce screens are
- * catalogue-wide queues built to sweep a 1,333-row import, so the only route to a buy
- * path was to leave the editor, pick a different screen, and find the console again in
- * a list of 462.
- *
- * The two live at different levels on purpose, and the layout says so: an Amazon listing
- * is per storage configuration, so the ASIN sits on the variant; a vendor product page
- * is usually one per device, so links sit on the console.
+ * The buy path for one console. An Amazon listing is per storage configuration, so the
+ * ASIN sits on each variant; a shop or review page is usually one per device, so links
+ * sit on the console. Only approved links show on the site.
  */
 
-type Props = {
-    console: ConsoleDetails;
-    initialLinks: LinkReviewRow[];
-};
+const input = 'h-10 min-w-0 bg-surface-raised border border-line px-3 text-ds-body text-fg placeholder:text-fg-muted hover:border-line-strong focus:outline-none focus:border-fg-secondary';
+const KIND_LABEL: Record<string, string> = { vendor: 'Shop', review: 'Review', video: 'Video' };
 
-const KIND_TONE: Record<string, string> = {
-    vendor: 'text-orange-500 border-orange-500/40',
-    review: 'text-cyan-500 border-cyan-500/40',
-    video: 'text-violet-500 border-violet-500/40',
-};
-
-export default function ConsoleCommerceSection({ console: consoleData, initialLinks }: Props) {
-    const variants = (consoleData.variants ?? []) as ConsoleVariant[];
+export default function ConsoleCommerceSection({ console: c, initialLinks }: { console: ConsoleDetails; initialLinks: LinkReviewRow[] }) {
+    const variants = (c.variants ?? []) as ConsoleVariant[];
     const [links, setLinks] = useState<LinkReviewRow[]>(initialLinks);
+    const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
     const [pending, startTransition] = useTransition();
-    const [note, setNote] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+    const [url, setUrl] = useState('');
+    const [label, setLabel] = useState('');
 
-    const approvedVendor = links.some(l => l.approved && l.kind === 'vendor');
-    const anyAsin = variants.some(v => Boolean((v as any).amazon_asin));
-    const hasBuyPath = approvedVendor || anyAsin;
-    /* A discontinued device has nothing to sell. Missing a buy path is the correct state
-     * for it, not an outstanding task, so it is not flagged as one here or counted as one
-     * in the catalogue-wide queues. */
-    const discontinued = (consoleData as any).release_status === 'discontinued';
+    const discontinued = (c as any).release_status === 'discontinued';
+    const hasBuyPath = links.some(l => l.approved && l.kind === 'vendor') || variants.some(v => Boolean((v as any).amazon_asin));
+
+    const addLink = () => startTransition(async () => {
+        const res = await addConsoleVendorLink(c.id, url.trim(), label.trim());
+        if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not add the link' }); return; }
+        if (res.link) setLinks(p => [...p, res.link!]);
+        setUrl(''); setLabel('');
+        setNote({ ok: true, text: 'Link added. It shows on the site.' });
+    });
+    const toggle = (l: LinkReviewRow) => startTransition(async () => {
+        const res = await setLinkApproval(l.id, !l.approved);
+        if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not change it' }); return; }
+        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved } : x));
+    });
 
     return (
-        <section className="mt-8">
-            <div className="flex flex-wrap justify-between items-center gap-4 mb-2">
-                <h3 className="font-pixel text-lg text-white">BUY PATH</h3>
-                <span
-                    className={`font-mono text-[9px] uppercase tracking-widest border px-2 py-1 ${
-                        hasBuyPath
-                            ? 'text-emerald-500 border-emerald-500/40'
-                            : discontinued
-                              ? 'text-gray-500 border-gray-700'
-                              : 'text-orange-500 border-orange-500/40'
-                    }`}
-                >
-                    {hasBuyPath ? 'Has a buy path' : discontinued ? 'Discontinued — none needed' : 'No buy path'}
-                </span>
-            </div>
-            <p className="font-mono text-[10px] text-gray-500 mb-6 max-w-[70ch] leading-relaxed">
-                {'//'} {discontinued
-                    ? 'This device is discontinued, so it needs no buy path — the page shows the successor instead. Anything set here still renders.'
-                    : 'With neither an ASIN nor an approved vendor link, the buy button falls back to an Amazon search for a device Amazon often does not stock.'}
-                {' '}Paste plain product URLs — the site applies its own affiliate tag, and a pasted one
-                would pay whoever owns it.
+        <div className="col-span-full space-y-5">
+            <p className="flex items-center gap-2 text-ds-label font-normal">
+                <span className={`w-2 h-2 rounded-full ${hasBuyPath ? 'bg-status-success' : discontinued ? 'bg-fg-muted' : 'bg-status-warning'}`} aria-hidden="true" />
+                <span className="text-fg">{hasBuyPath ? 'Has a buy path' : discontinued ? 'Discontinued, no buy path needed' : 'No buy path yet'}</span>
+                <span className="text-fg-muted text-ds-caption">Paste plain product links. The site adds its own affiliate tag.</span>
             </p>
+            {note && <p className={`text-ds-caption ${note.ok ? 'text-status-success' : 'text-status-error'}`}>{note.text}</p>}
 
-            {note && (
-                <div
-                    className={`mb-4 px-3 py-2 font-mono text-[10px] uppercase tracking-widest border ${
-                        note.tone === 'ok'
-                            ? 'text-emerald-500 border-emerald-500/40'
-                            : 'text-rose-500 border-rose-500/40'
-                    }`}
-                >
-                    {note.text}
+            <Group title="Amazon ID, one per variant" />
+            {variants.length === 0 ? (
+                <p className="text-ds-caption text-fg-muted">Add a variant first. An Amazon listing belongs to one configuration.</p>
+            ) : (
+                <div className="border border-line divide-y divide-line">
+                    {variants.map(v => <AsinRow key={v.id} variant={v} query={[(c.manufacturer as any)?.name, c.name, v.variant_name].filter(Boolean).join(' ')}
+                        onNote={(ok, text) => setNote({ ok, text })} />)}
                 </div>
             )}
 
-            {/* ── ASIN, per variant ─────────────────────────────────────── */}
-            <div className="mb-8">
-                <h4 className="font-mono text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-3">
-                    Amazon ASIN — one per configuration
-                </h4>
-                {variants.length === 0 ? (
-                    <div className="p-6 border border-dashed border-gray-800 text-gray-600 font-mono text-xs">
-                        NO VARIANTS YET. ADD ONE IN THE VARIANTS TAB FIRST — AN ASIN BELONGS TO A CONFIGURATION.
-                    </div>
-                ) : (
-                    <div className="border border-border-normal divide-y divide-border-normal">
-                        {variants.map(v => (
-                            <AsinRowEditor
-                                key={v.id}
-                                variant={v}
-                                consoleName={consoleData.name}
-                                brand={(consoleData.manufacturer as any)?.name}
-                                disabled={pending}
-                                onSaved={(msg, ok) => setNote({ tone: ok ? 'ok' : 'bad', text: msg })}
-                            />
-                        ))}
-                    </div>
-                )}
+            <Group title="Shop and review links" />
+            <div className="flex flex-wrap gap-2">
+                <input type="search" {...noAutofill} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://shop.example/product" spellCheck={false}
+                    aria-label="Link" className={`${input} flex-1 basis-64 font-mono`} />
+                <input type="search" {...noAutofill} value={label} onChange={e => setLabel(e.target.value)} placeholder="Label, optional"
+                    aria-label="Label" className={`${input} w-48`} />
+                <button type="button" onClick={addLink} disabled={pending || !url.trim()}
+                    className="h-10 px-4 border border-fg-muted text-ds-label text-fg hover:bg-fg hover:text-surface-page disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg">
+                    Add link
+                </button>
             </div>
-
-            {/* ── Vendor links, per console ──────────────────────────────── */}
-            <div>
-                <h4 className="font-mono text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-3">
-                    Links — only approved ones render on the public page
-                </h4>
-
-                <AddVendorLink
-                    consoleId={consoleData.id}
-                    disabled={pending}
-                    onAdded={(msg, ok) => setNote({ tone: ok ? 'ok' : 'bad', text: msg })}
-                />
-
-                {links.length === 0 ? (
-                    <div className="mt-4 p-6 border border-dashed border-gray-800 text-gray-600 font-mono text-xs">
-                        NO LINKS ON THIS CONSOLE.
-                    </div>
-                ) : (
-                    <div className="mt-4 border border-border-normal divide-y divide-border-normal">
-                        {links.map(l => (
-                            <div
-                                key={l.id}
-                                className="flex flex-wrap items-center gap-3 p-3 hover:bg-white/[0.03] transition-colors"
-                            >
-                                <span
-                                    className={`font-mono text-[9px] uppercase tracking-widest border px-1.5 py-0.5 shrink-0 ${
-                                        KIND_TONE[l.kind] ?? 'text-gray-500 border-gray-700'
-                                    }`}
-                                >
-                                    {l.kind}
+            {links.length === 0 ? (
+                <p className="text-ds-caption text-fg-muted">No links on this console yet.</p>
+            ) : (
+                <ul className="border border-line divide-y divide-line">
+                    {links.map(l => (
+                        <li key={l.id} className="flex items-center gap-3 px-3 h-12">
+                            <span className="w-14 shrink-0 text-ds-caption text-fg-muted">{KIND_LABEL[l.kind] ?? l.kind}</span>
+                            <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}
+                                className="flex-1 min-w-0 truncate text-ds-label font-normal text-fg-secondary hover:text-fg">
+                                {l.label || l.domain}{l.label && <span className="text-fg-muted"> · {l.domain}</span>}
+                            </a>
+                            <button type="button" role="switch" aria-checked={l.approved} onClick={() => toggle(l)} disabled={pending}
+                                className="shrink-0 flex items-center gap-2 text-ds-caption text-fg-secondary disabled:opacity-40">
+                                <span className={`relative w-8 h-4 border ${l.approved ? 'bg-violet-600 border-violet-600' : 'bg-surface-raised border-line-strong'}`}>
+                                    <span className={`absolute top-0.5 w-2.5 h-2.5 bg-fg transition-[left] duration-150 ${l.approved ? 'left-[18px]' : 'left-0.5'}`} />
                                 </span>
-                                <a
-                                    href={l.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="font-mono text-xs text-gray-300 hover:text-white hover:underline truncate flex-1 min-w-[12rem]"
-                                    title={l.url}
-                                >
-                                    {l.label || l.domain}
-                                </a>
-                                <span className="font-mono text-[9px] uppercase tracking-widest text-gray-600 shrink-0">
-                                    {l.domain}
-                                </span>
-                                <button
-                                    type="button"
-                                    disabled={pending}
-                                    onClick={() =>
-                                        startTransition(async () => {
-                                            const next = !l.approved;
-                                            const res = await setLinkApproval(l.id, next);
-                                            if (res.success) {
-                                                setLinks(prev =>
-                                                    prev.map(x => (x.id === l.id ? { ...x, approved: next } : x)),
-                                                );
-                                                setNote({
-                                                    tone: 'ok',
-                                                    text: next ? 'Link approved — it renders now' : 'Link hidden',
-                                                });
-                                            } else {
-                                                setNote({ tone: 'bad', text: res.message ?? 'Could not change approval' });
-                                            }
-                                        })
-                                    }
-                                    className={`shrink-0 font-mono text-[9px] uppercase tracking-widest px-3 py-1.5 border transition-colors disabled:opacity-40 ${
-                                        l.approved
-                                            ? 'text-emerald-500 border-emerald-500/40 hover:bg-emerald-500 hover:text-black hover:border-emerald-500'
-                                            : 'text-gray-500 border-gray-700 hover:border-white hover:text-white'
-                                    }`}
-                                >
-                                    {l.approved ? 'Approved' : 'Hidden'}
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </section>
-    );
-}
-
-/** One variant's ASIN, saved on its own so a slip on one row cannot lose the others. */
-function AsinRowEditor({
-    variant,
-    consoleName,
-    brand,
-    disabled,
-    onSaved,
-}: {
-    variant: ConsoleVariant;
-    consoleName: string;
-    brand?: string;
-    disabled: boolean;
-    onSaved: (message: string, ok: boolean) => void;
-}) {
-    const [value, setValue] = useState(((variant as any).amazon_asin as string) ?? '');
-    const [saved, setSaved] = useState(((variant as any).amazon_asin as string) ?? '');
-    const [pending, startTransition] = useTransition();
-
-    const dirty = value.trim() !== (saved ?? '');
-    const searchUrl = amazonComSearchUrl([brand, consoleName, variant.variant_name].filter(Boolean).join(' '));
-
-    return (
-        <div className="flex flex-wrap items-center gap-3 p-3">
-            <div className="min-w-[10rem] flex-1">
-                <div className="font-mono text-xs text-white">
-                    {variant.variant_name}
-                    {variant.is_default && (
-                        <span className="ml-2 text-[9px] bg-secondary text-black px-1.5 py-0.5 font-mono">DEFAULT</span>
-                    )}
-                </div>
-                <a
-                    href={searchUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-[9px] uppercase tracking-widest text-gray-600 hover:text-white hover:underline"
-                >
-                    Find on Amazon →
-                </a>
-            </div>
-
-            <input
-                value={value}
-                onChange={e => setValue(e.target.value.toUpperCase())}
-                placeholder="B0XXXXXXXX"
-                spellCheck={false}
-                maxLength={10}
-                className="w-[11rem] bg-black border border-white/20 px-3 py-2 font-mono text-xs text-white placeholder:text-gray-700 focus:border-orange-500 focus:outline-none"
-            />
-
-            <SwissButton
-                variant="secondary"
-                className="text-xs shrink-0"
-                disabled={disabled || pending || !dirty}
-                isLoading={pending}
-                onClick={() =>
-                    startTransition(async () => {
-                        const next = value.trim() || null;
-                        const res = await setVariantAsin(variant.id, next);
-                        if (res.success) {
-                            setSaved(next ?? '');
-                            onSaved(`ASIN saved for ${variant.variant_name}`, true);
-                        } else {
-                            onSaved(res.message ?? 'Could not save the ASIN', false);
-                        }
-                    })
-                }
-            >
-                {dirty ? 'Save' : 'Saved'}
-            </SwissButton>
+                                <span className="w-16 text-left">{l.approved ? 'On the site' : 'Hidden'}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }
 
-/** Add a vendor link. Typed in by hand, so the action approves it on the way in. */
-function AddVendorLink({
-    consoleId,
-    disabled,
-    onAdded,
-}: {
-    consoleId: string;
-    disabled: boolean;
-    onAdded: (message: string, ok: boolean) => void;
-}) {
-    const [url, setUrl] = useState('');
-    const [label, setLabel] = useState('');
-    const [pending, startTransition] = useTransition();
+/** One variant's ASIN. Saves when you leave the box, on its own, so one slip cannot lose the others. */
+function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: string; onNote: (ok: boolean, text: string) => void }) {
+    const initial = ((variant as any).amazon_asin as string) ?? '';
+    const [value, setValue] = useState(initial);
+    const [saved, setSaved] = useState(initial);
+    const [busy, setBusy] = useState(false);
+
+    const commit = async () => {
+        const next = value.trim().toUpperCase();
+        if (next === saved) return;
+        if (next && !/^[A-Z0-9]{10}$/.test(next)) { onNote(false, 'An Amazon ID is 10 letters and numbers, like B0CXYZ1234.'); return; }
+        setBusy(true);
+        const res = await setVariantAsin(variant.id, next || null);
+        setBusy(false);
+        if (!res.success) { onNote(false, res.message ?? 'Could not save the Amazon ID'); return; }
+        setSaved(next);
+        onNote(true, `Amazon ID saved for ${variant.variant_name}`);
+    };
 
     return (
-        <div className="flex flex-wrap gap-3">
-            <input
-                value={url}
-                onChange={e => setUrl(e.target.value)}
-                placeholder="https://vendor.example/product/…"
-                spellCheck={false}
-                className="flex-1 min-w-[16rem] bg-black border border-white/20 px-3 py-2 font-mono text-xs text-white placeholder:text-gray-700 focus:border-orange-500 focus:outline-none"
-            />
-            <input
-                value={label}
-                onChange={e => setLabel(e.target.value)}
-                placeholder="Label (optional)"
-                className="w-[12rem] bg-black border border-white/20 px-3 py-2 font-mono text-xs text-white placeholder:text-gray-700 focus:border-orange-500 focus:outline-none"
-            />
-            <SwissButton
-                variant="orange"
-                className="text-xs shrink-0"
-                disabled={disabled || pending || !url.trim()}
-                isLoading={pending}
-                onClick={() =>
-                    startTransition(async () => {
-                        const res = await addConsoleVendorLink(consoleId, url.trim(), label.trim());
-                        if (res.success) {
-                            setUrl('');
-                            setLabel('');
-                            onAdded('Vendor link added and approved — reload to see it listed', true);
-                        } else {
-                            onAdded(res.message ?? 'Could not add the link', false);
-                        }
-                    })
-                }
-            >
-                Add link
-            </SwissButton>
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2">
+            <span className="flex-1 min-w-[10rem] text-ds-label font-normal text-fg truncate">
+                {variant.variant_name || 'Unnamed'}{variant.is_default && <span className="text-fg-muted"> · default</span>}
+            </span>
+            <a href={amazonComSearchUrl(query)} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-ds-caption text-fg-muted hover:text-fg">
+                <Search size={12} /> Find on Amazon <ExternalLink size={11} />
+            </a>
+            <input type="search" {...noAutofill} value={value} onChange={e => setValue(e.target.value.toUpperCase())}
+                onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                placeholder="B0XXXXXXXX" spellCheck={false} maxLength={10} aria-label={`Amazon ID for ${variant.variant_name}`}
+                className={`${input} w-40 font-mono ${busy ? 'opacity-60' : ''}`} />
         </div>
     );
 }

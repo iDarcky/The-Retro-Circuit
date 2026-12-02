@@ -41,7 +41,7 @@ export const getVariantsByConsole = async (consoleId: string): Promise<ConsoleVa
     }
 };
 
-export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>): Promise<{ success: boolean, message?: string }> => {
+export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>): Promise<{ success: boolean, message?: string, id?: string }> => {
     try {
         const supabase = await createClient();
         const { variant_input_profile, emulation_profile, ...mainVariantData } = variantData;
@@ -65,7 +65,7 @@ export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>)
 
             if (profileError) {
                 console.error("Input Profile Update Failed:", profileError);
-                return { success: true, message: "Variant saved, but Input Profile update failed: " + profileError.message };
+                return { success: true, id: newVariant.id, message: "Variant saved, but Input Profile update failed: " + profileError.message };
             }
         }
 
@@ -98,7 +98,7 @@ export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>)
             }
         }
 
-        return { success: true };
+        return { success: true, id: newVariant.id };
     } catch (e: any) {
         return { success: false, message: e.message };
     }

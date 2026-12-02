@@ -34,12 +34,12 @@ export default async function AdminConsolesPage() {
 
         if (consolesData.error) {
             console.error("Admin Index Fetch Error:", consolesData.error);
-            return <div className="p-8 text-center font-mono text-accent">SYSTEM ERROR: {consolesData.error.message}</div>;
+            return <div className="p-8 text-ds-body text-status-error">Could not load consoles: {consolesData.error.message}</div>;
         }
         consoles = consolesData.data || [];
         manufacturers = manufacturersData || [];
     } catch (e: any) {
-        return <div className="p-8 text-center font-mono text-accent">SYSTEM ERROR: {e.message}</div>;
+        return <div className="p-8 text-ds-body text-status-error">Could not load consoles: {e.message}</div>;
     }
 
     return <ConsoleIndexClient initialConsoles={consoles} initialManufacturers={manufacturers} />;

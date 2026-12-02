@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import AdminNav from '../../components/admin/AdminNav';
+import AdminShell from '../../components/admin/shell/AdminShell';
 
 export const metadata: Metadata = {
   robots: {
@@ -9,16 +9,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * This was a passthrough until now, which is why the admin felt like a maze: ten of the
- * thirteen screens had no link out, so every move between them went through the browser
- * back button. The nav is in the layout rather than repeated per page so a new admin
- * screen is reachable the moment it exists.
+ * Every admin screen sits in the same shell: a collapsible sidebar with the daily jobs
+ * and a "More" group for the rest. The shell also owns focus mode, which drops the
+ * sidebar and the site chrome so an editor fits a half-width window.
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <AdminNav />
-      {children}
-    </>
-  );
+  return <AdminShell>{children}</AdminShell>;
 }

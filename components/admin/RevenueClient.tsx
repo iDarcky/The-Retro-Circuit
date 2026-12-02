@@ -65,34 +65,22 @@ export default function RevenueClient({
 
     return (
         <>
-            <div className="flex flex-wrap border border-border-normal" role="tablist" aria-label="Buy path queues">
+            <div className="grid grid-cols-1 sm:grid-cols-3 pl-px pt-px" role="tablist" aria-label="Buy link queues">
                 {TABS.map(tab => {
                     const on = tab.id === active;
                     return (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={on}
-                            onClick={() => select(tab.id)}
-                            className={`flex-1 min-w-[10rem] flex items-baseline justify-between gap-3 px-4 py-3 border-r border-border-normal last:border-r-0 transition-colors ${
-                                on ? 'bg-white/[0.06] text-white' : 'text-gray-500 hover:text-white hover:bg-white/[0.03]'
-                            }`}
-                        >
-                            <span className="font-mono text-[10px] uppercase tracking-widest">{tab.label}</span>
-                            <span
-                                className={`font-mono text-lg font-bold tabular-nums leading-none ${
-                                    counts[tab.id] === 0 ? 'text-gray-700' : on ? 'text-orange-500' : 'text-gray-400'
-                                }`}
-                            >
-                                {counts[tab.id]}
-                            </span>
+                        <button key={tab.id} type="button" role="tab" aria-selected={on} onClick={() => select(tab.id)}
+                            className={`-ml-px -mt-px flex items-center justify-between gap-3 px-4 h-14 border text-left ${
+                                on ? 'border-fg bg-surface-raised text-fg relative z-10' : 'border-line bg-surface-card text-fg-secondary hover:text-fg hover:bg-surface-raised'
+                            }`}>
+                            <span className="text-ds-label font-normal">{tab.label}</span>
+                            <span className={`text-[22px] font-semibold tabular-nums ${counts[tab.id] === 0 ? 'text-fg-muted' : 'text-fg'}`}>{counts[tab.id]}</span>
                         </button>
                     );
                 })}
             </div>
 
-            <p className="font-sans text-sm text-gray-400 max-w-[70ch]">{current.blurb}</p>
+            <p className="mt-3 mb-4 text-ds-label font-normal text-fg-muted max-w-[70ch]">{current.blurb}</p>
 
             {active === 'no-path' && <BuyLinkWorklistClient rows={buyLinkRows} />}
             {active === 'asins' && <AsinWorklistClient rows={asinRows} />}

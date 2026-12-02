@@ -46,8 +46,8 @@ export default async function AdminFabricatorsPage() {
 
     return (
         <Suspense fallback={
-            <div className="w-full h-screen flex items-center justify-center font-mono text-secondary">
-                <div className="animate-pulse">LOADING FABRICATOR DATABASE...</div>
+            <div className="p-8 text-ds-body text-fg-muted">
+                Loading brands…
             </div>
         }>
             <FabricatorClient initialManufacturers={manufacturers} counts={counts} />

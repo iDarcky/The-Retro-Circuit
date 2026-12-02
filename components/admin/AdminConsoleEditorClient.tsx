@@ -1,16 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ConsoleDetails, Manufacturer, ConsoleVariant } from '@/lib/types';
-import { deleteConsoleVariant } from '@/app/actions';
-import { ConsoleForm } from '@/components/admin/ConsoleForm';
-import { VariantForm } from '@/components/admin/VariantForm';
-import SwissButton from '../console/swiss/SwissButton';
-import SwissModal from '../console/swiss/SwissModal';
-import ConsoleCommerceSection from './ConsoleCommerceSection';
-import CheckedToggle from './CheckedToggle';
+import { Check } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import type { ConsoleDetails, Manufacturer, ConsoleVariant } from '@/lib/types';
+import { deleteConsoleVariant, addConsoleVariant } from '@/app/actions';
+import { markCheckedAndNext } from '@/app/actions/admin-hub';
+import { setChecked } from '@/app/actions/checked';
+import VariantEditor from '@/components/admin/VariantEditor';
+import { ConsoleVariantSchema, VariantInputProfileSchema } from '@/lib/types';
+import ConsoleDetailsEditor from './ConsoleDetailsEditor';
+import { useAdminFocus } from './shell/AdminShell';
+import { StatusChip } from './shell/ui';
+import { SaveStatus, type SaveState } from './kit/layout';
+import { buttonClass } from '../ds/Button';
 import type { LinkReviewRow } from '../../app/actions/commerce';
 
 type EditorClientProps = {
@@ -20,278 +24,234 @@ type EditorClientProps = {
     initialCheckedAt?: string | null;
 };
 
+/**
+ * One console, two levels. "Console" is what every variant shares (name, brand, photo,
+ * words, buy links); "Variant specs" is one configuration's hardware. The split mirrors
+ * the database and the console page, and is the one thing the owner asked to keep.
+ */
 export default function AdminConsoleEditorClient({ initialConsole, initialManufacturers, initialLinks, initialCheckedAt }: EditorClientProps) {
     const router = useRouter();
-    const [consoleData, setConsoleData] = useState<ConsoleDetails>(initialConsole);
-    const [error, _setError] = useState<string | null>(null);
+    const params = useSearchParams();
+    const { focus, setFocus } = useAdminFocus();
+    const c = initialConsole;
+    const variants = useMemo(() => (c.variants ?? []) as ConsoleVariant[], [c.variants]);
 
-    // Variant SwissModal State
-    const [isVariantModalOpen, setIsVariantModalOpen] = useState(false);
-    const [editingVariant, setEditingVariant] = useState<ConsoleVariant | null>(null);
-    const [variantError, setVariantError] = useState<string | null>(null);
+    const [level, setLevel] = useState<'console' | 'variant'>(params.get('v') ? 'variant' : 'console');
+    const [variantId, setVariantId] = useState<string>(
+        () => params.get('v') || variants.find(v => v.is_default)?.id || variants[0]?.id || '');
+    const [save, setSave] = useState<{ state: SaveState; message?: string }>({ state: 'idle' });
+    const [checkedAt, setCheckedAt] = useState<string | null>(initialCheckedAt ?? null);
+    const [busy, setBusy] = useState(false);
 
+    const onStatus = useCallback((state: SaveState, message?: string) => setSave({ state, message }), []);
+
+    // Keep the open variant in the address so a refresh or a shared link lands on it.
     useEffect(() => {
-        setConsoleData(initialConsole);
-    }, [initialConsole]);
+        const url = new URL(window.location.href);
+        if (level === 'variant' && variantId) url.searchParams.set('v', variantId);
+        else url.searchParams.delete('v');
+        window.history.replaceState(null, '', url.toString());
+    }, [level, variantId]);
 
-    const handleOpenCreateVariant = () => {
-        setEditingVariant(null);
-        setVariantError(null);
-        setIsVariantModalOpen(true);
+    // A variant that was deleted, or a stale ?v=, falls back to the first one.
+    useEffect(() => {
+        if (!variants.some(v => v.id === variantId)) setVariantId(variants.find(v => v.is_default)?.id || variants[0]?.id || '');
+    }, [variants, variantId]);
+
+    // Warn before leaving with an unsaved change still waiting for its timer.
+    useEffect(() => {
+        const h = (e: BeforeUnloadEvent) => { if (save.state === 'dirty' || save.state === 'saving') e.preventDefault(); };
+        window.addEventListener('beforeunload', h);
+        return () => window.removeEventListener('beforeunload', h);
+    }, [save.state]);
+
+    const current = variants.find(v => v.id === variantId) || null;
+
+    const checkAndNext = async () => {
+        setBusy(true);
+        const res = await markCheckedAndNext(c.id);
+        setBusy(false);
+        if (!res.ok) { onStatus('error', res.message); return; }
+        setCheckedAt(new Date().toISOString());
+        if (res.nextSlug && res.nextSlug !== c.slug) router.push(`/admin/consoles/${res.nextSlug}`);
+        else onStatus('saved', 'Checked. Nothing left to check.');
+    };
+    const check = async () => {
+        setBusy(true);
+        const res: any = await setChecked('console', c.id, true);
+        setBusy(false);
+        if (!res?.ok) onStatus('error', res?.message);
+        else setCheckedAt(res.checked_at ?? new Date().toISOString());
+    };
+    const uncheck = async () => {
+        setBusy(true);
+        const res: any = await setChecked('console', c.id, false);
+        setBusy(false);
+        if (!res?.ok) onStatus('error', res?.message);
+        else setCheckedAt(null);
     };
 
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-
-    /* The editor grew past a screenful once the buy path joined the console fields and
-     * the variant list. Tabs keep each job to one view; the publish-readiness bar stays
-     * above them, because a blocker you cannot see is a blocker you forget. */
-    const [tab, setTab] = useState<'details' | 'variants' | 'commerce'>('details');
-
-    const handleDeleteVariant = async (variant: ConsoleVariant) => {
-        const name = variant.variant_name || 'this variant';
-        if (!window.confirm(`Delete "${name}"? Its specs, input profile and emulation grades go with it. This cannot be undone.`)) return;
-        setDeletingId(variant.id);
-        setVariantError(null);
-        const res = await deleteConsoleVariant(variant.id);
-        setDeletingId(null);
-        if (res.success) router.refresh();
-        else setVariantError(res.message || 'Delete failed.');
-    };
-
-    const handleOpenEditVariant = (variant: ConsoleVariant) => {
-        setEditingVariant(variant);
-        setVariantError(null);
-        setIsVariantModalOpen(true);
-    };
-
-    const handleVariantSuccess = (_msg: string) => {
-        setIsVariantModalOpen(false);
+    const removeVariant = async (v: ConsoleVariant) => {
+        if (!window.confirm(`Delete "${v.variant_name || 'this variant'}"? Its specs and emulation grades go with it. This cannot be undone.`)) return;
+        const res = await deleteConsoleVariant(v.id);
+        if (!res.success) { onStatus('error', res.message || 'Could not delete'); return; }
+        onStatus('saved', res.message);
+        setVariantId(variants.find(x => x.id !== v.id)?.id || '');
         router.refresh();
-        // Optional: Show toast or success message
     };
+
+    /** A new variant: blank, or a copy of the open one (specs, input and emulation grades; name and slug left for you). */
+    const addVariant = async (copyFrom: ConsoleVariant | null) => {
+        setBusy(true);
+        let payload: any = { console_id: c.id, variant_name: 'New variant', is_default: false };
+        if (copyFrom) {
+            let profile: any = (copyFrom as any).variant_input_profile;
+            if (Array.isArray(profile)) profile = profile[0];
+            const parsed = ConsoleVariantSchema.safeParse({ ...copyFrom, ...(profile || {}) });
+            if (parsed.success) {
+                const data: any = { ...parsed.data };
+                const inputKeys = Object.keys(VariantInputProfileSchema.shape);
+                const input: any = {};
+                for (const k of inputKeys) { if (k in data) { input[k] = data[k] === '' ? null : data[k]; delete data[k]; } }
+                input.input_confidence = input.input_confidence || 'unknown';
+                delete data.id;
+                const emu: any = (copyFrom as any).emulation_profile
+                    ?? (Array.isArray((copyFrom as any).emulation_profiles) ? (copyFrom as any).emulation_profiles[0] : (copyFrom as any).emulation_profiles);
+                payload = {
+                    ...data, console_id: c.id, is_default: false, slug: null,
+                    variant_name: `${copyFrom.variant_name || 'Variant'} copy`,
+                    variant_input_profile: input,
+                    ...(emu ? { emulation_profile: { ...emu, variant_id: undefined } } : {}),
+                };
+            }
+        }
+        const res = await addConsoleVariant(payload);
+        setBusy(false);
+        if (!res.success) { onStatus('error', res.message || 'Could not add the variant'); return; }
+        onStatus('saved', copyFrom ? 'Copied. Rename it in Variant basics.' : 'Variant added. Name it in Variant basics.');
+        if (res.id) setVariantId(res.id);
+        router.refresh();
+    };
+
+    const brand: any = (c as any).manufacturer;
+    const previewHref = `/admin/preview/consoles/${c.slug}`;
+
+    const levelTabs = (
+        <div className="flex border-b border-line mb-5" role="tablist" aria-label="Editing level">
+            {([
+                ['console', 'Console', 'shared by all variants'],
+                ['variant', `Variant specs (${variants.length})`, 'one configuration'],
+            ] as const).map(([id, label, sub]) => {
+                const on = level === id;
+                return (
+                    <button key={id} type="button" role="tab" aria-selected={on} onClick={() => setLevel(id)}
+                        className={`relative -mb-px h-12 px-4 flex items-baseline gap-2 text-left border-b-2 ${on ? 'border-page text-fg' : 'border-transparent text-fg-secondary hover:text-fg'}`}>
+                        <span className="text-ds-body font-semibold">{label}</span>
+                        <span className="hidden sm:inline text-ds-caption text-fg-muted">{sub}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+
+    const variantTabs = (
+        <div className="flex flex-wrap items-center gap-1.5 mb-4">
+            {variants.map(v => {
+                const on = v.id === variantId;
+                return (
+                    <button key={v.id} type="button" onClick={() => setVariantId(v.id)} aria-pressed={on}
+                        className={`h-9 px-3 border text-ds-label font-normal ${on ? 'bg-fg text-surface-page border-fg' : 'border-line-strong text-fg-secondary hover:border-fg-muted'}`}>
+                        {v.variant_name || 'Unnamed'}{v.is_default ? ' · default' : ''}
+                    </button>
+                );
+            })}
+            <button type="button" onClick={() => addVariant(null)} disabled={busy}
+                className="h-9 px-3 border border-dashed border-line-strong text-ds-label font-normal text-fg-muted hover:text-fg hover:border-fg-muted">
+                + Add variant
+            </button>
+            {current && (
+                <button type="button" onClick={() => addVariant(current)} disabled={busy}
+                    className="h-9 px-3 text-ds-label font-normal text-fg-muted hover:text-fg">
+                    Duplicate this one
+                </button>
+            )}
+            {current && variants.length > 1 && (
+                <button type="button" onClick={() => removeVariant(current)} className="ml-auto text-ds-label font-normal text-fg-muted hover:text-status-error">
+                    Delete this variant
+                </button>
+            )}
+        </div>
+    );
 
     return (
-        <div className="w-full max-w-[1600px] mx-auto p-4 animate-fadeIn">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-end mb-8 border-b-2 border-border-normal pb-6 gap-4">
-                <div>
-                    <h1 className="text-3xl md:text-5xl font-pixel text-secondary mb-2 drop-shadow-[0_0_10px_rgba(0,255,157,0.5)]">
-                        EDIT CONSOLE
-                    </h1>
-                    <div className="flex gap-4 items-center">
-                        <Link href="/admin/consoles" className="font-mono text-xs text-gray-500 hover:text-white hover:underline">
-                            &lt; BACK TO INDEX
-                        </Link>
-                        <span className="font-mono text-xs text-gray-700">|</span>
-                        <p className="font-mono text-xs text-secondary tracking-widest uppercase">
-                            TARGET: {consoleData.name}
+        <div className="px-4 md:px-8 pt-6 min-h-full flex flex-col">
+            <div className={`flex-1 w-full ${focus ? '' : 'max-w-[1200px]'}`}>
+                {!focus && (
+                    <nav className="mb-3 text-ds-caption text-fg-muted flex gap-1.5" aria-label="Breadcrumb">
+                        <Link href="/admin" className="hover:text-fg">Hub</Link><span>/</span>
+                        <Link href="/admin/consoles" className="hover:text-fg">Consoles</Link><span>/</span>
+                        <span className="text-fg-secondary truncate">{c.name}</span>
+                    </nav>
+                )}
+                <header className="flex flex-wrap items-start justify-between gap-4 mb-5">
+                    <div className="min-w-0">
+                        <h1 className={`font-pixel leading-tight ${focus ? 'text-[16px]' : 'text-[20px] md:text-[24px]'}`}>
+                            {c.name}<span className="ds-cursor text-page">_</span>
+                        </h1>
+                        <p className="mt-3 flex flex-wrap items-center gap-2 text-ds-label font-normal text-fg-secondary">
+                            <StatusChip status={c.status} />
+                            {brand?.slug && <Link href={`/admin/fabricators/${brand.slug}`} className="hover:text-fg">{brand.name}</Link>}
+                            <span className="text-fg-muted">·</span>
+                            <button type="button" role="checkbox" aria-checked={!!checkedAt} disabled={busy}
+                                onClick={() => (checkedAt ? uncheck() : check())}
+                                title="Tick once you have checked this console's data yourself"
+                                className={`inline-flex items-center gap-2 h-6 px-2 border ${checkedAt ? 'border-status-success text-status-success' : 'border-line-strong text-fg-secondary hover:text-fg hover:border-fg-muted'}`}>
+                                <span className={`w-3.5 h-3.5 border flex items-center justify-center ${checkedAt ? 'bg-status-success border-status-success' : 'border-fg-muted'}`}>
+                                    {checkedAt && <Check size={11} strokeWidth={3} className="text-surface-page" />}
+                                </span>
+                                {checkedAt ? `Checked by hand · ${new Date(checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Checked by hand'}
+                            </button>
                         </p>
                     </div>
-                </div>
-
-                <div className="flex gap-2 items-center">
-                    <CheckedToggle kind="console" id={consoleData.id} checkedAt={initialCheckedAt} />
-                    {/* UPDATED LINK: Points to new Admin Preview Route */}
-                    <Link href={`/admin/preview/consoles/${consoleData.slug}`} target="_blank">
-                        <SwissButton variant="secondary" className="text-xs border border-gray-700 text-gray-400">
-                             PREVIEW [↗]
-                        </SwissButton>
-                    </Link>
-                </div>
-            </div>
-
-            {error && (
-                <div className="p-4 mb-4 border border-accent bg-accent/10 text-accent font-mono">
-                    ERROR: {error}
-                </div>
-            )}
-
-            {/* What stands between this draft and published, stated rather than inferred. */}
-            {consoleData.status !== 'published' && (() => {
-                const variants = consoleData.variants || [];
-                const hasImage = Boolean(consoleData.image_url) || variants.some((v: any) => v.image_url);
-                const hasPrice = variants.some((v: any) => (v.price_launch_usd ?? 0) > 0 || (v.price_avg_usd ?? 0) > 0);
-                const blockers = [
-                    !hasImage && 'No image',
-                    variants.length === 0 && 'No variant',
-                    variants.length > 0 && !hasPrice && 'No price',
-                ].filter(Boolean) as string[];
-
-                return (
-                    <div className={`flex flex-wrap items-center gap-4 p-4 mb-6 border-l-[3px] ${
-                        blockers.length === 0
-                            ? 'border-l-secondary bg-secondary/[0.06]'
-                            : 'border-l-primary bg-primary/[0.07]'
-                    }`}>
-                        <span className={`font-mono text-[10px] uppercase tracking-widest font-bold ${
-                            blockers.length === 0 ? 'text-secondary' : 'text-primary'
-                        }`}>
-                            {blockers.length === 0 ? 'Ready to publish' : 'Blocking publish'}
-                        </span>
-                        <span className="flex flex-wrap gap-2">
-                            {blockers.length === 0 ? (
-                                <span className="font-mono text-[10px] uppercase tracking-widest text-gray-400">
-                                    Set status to Published above
-                                </span>
-                            ) : blockers.map(b => (
-                                <span key={b} className="font-mono text-[9px] uppercase tracking-widest border border-primary/50 text-primary px-2 py-1">
-                                    {b}
-                                </span>
-                            ))}
-                        </span>
-                        <span className="ml-auto font-mono text-[9px] uppercase tracking-widest text-gray-600">
-                            {variants.length} variant{variants.length === 1 ? '' : 's'}
-                        </span>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" className={buttonClass('outline')} onClick={() => setFocus(!focus)} title="One narrow column, for working next to a maker's site. Esc leaves it.">
+                            {focus ? 'Exit focus' : 'Focus'}
+                        </button>
+                        {c.status === 'published' && <a className={buttonClass('outline')} href={`/consoles/${c.slug}`} target="_blank" rel="noreferrer">View live ↗</a>}
                     </div>
-                );
-            })()}
+                </header>
 
-            {(() => {
-                const variants = consoleData.variants ?? [];
-                const hasBuyPath =
-                    variants.some((v: any) => v.amazon_asin) || initialLinks.some(l => l.approved);
-                const TABS = [
-                    { id: 'details' as const, label: 'Details', note: '' },
-                    { id: 'variants' as const, label: 'Variants', note: String(variants.length) },
-                    { id: 'commerce' as const, label: 'Buy path', note: hasBuyPath ? '✓' : '—' },
-                ];
-                return (
-                    <div className="flex border border-border-normal mb-8" role="tablist" aria-label="Console editor sections">
-                        {TABS.map(t => {
-                            const on = tab === t.id;
-                            return (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={on}
-                                    onClick={() => setTab(t.id)}
-                                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 border-r border-border-normal last:border-r-0 font-mono text-[10px] uppercase tracking-widest transition-colors ${
-                                        on ? 'bg-white/[0.06] text-white' : 'text-gray-500 hover:text-white hover:bg-white/[0.03]'
-                                    }`}
-                                >
-                                    {t.label}
-                                    {t.note && (
-                                        <span className={`tabular-nums ${on ? 'text-gray-400' : 'text-gray-700'}`}>
-                                            {t.note}
-                                        </span>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                );
-            })()}
+                {levelTabs}
 
-            {/* Editor Area */}
-            <div className={`bg-bg-primary border border-border-normal p-6 relative mb-12 ${tab === 'details' ? '' : 'hidden'}`}>
-                 <div className="relative z-10">
-                    <ConsoleForm
-                        initialData={consoleData}
+                <div className={level === 'console' ? '' : 'hidden'}>
+                    <ConsoleDetailsEditor
+                        initialConsole={c}
                         manufacturers={initialManufacturers}
+                        initialLinks={initialLinks}
+                        onStatus={onStatus}
+                        narrow={focus}
                     />
-                 </div>
-            </div>
+                </div>
 
-            {/* Variants. Kept mounted rather than unmounted so the delete-in-flight state
-                and any open row survive a tab switch. */}
-            <div className={`mt-8 ${tab === 'variants' ? '' : 'hidden'}`}>
-                 <div className="flex justify-between items-center mb-6">
-                     <h3 className="font-pixel text-lg text-white">HARDWARE VARIANTS</h3>
-                     <SwissButton variant="secondary" className="text-xs" onClick={handleOpenCreateVariant}>
-                        + ADD NEW VARIANT
-                     </SwissButton>
-                 </div>
-
-                 <div className="grid grid-cols-1 gap-4">
-                     {consoleData.variants && consoleData.variants.length > 0 ? (
-                         consoleData.variants.map((variant) => (
-                             <div key={variant.id} className="bg-black/40 border border-border-normal p-4 flex justify-between items-center hover:border-secondary transition-colors">
-                                 <div>
-                                     <div className="font-bold text-white mb-1">
-                                         {variant.variant_name}
-                                         {variant.is_default && <span className="ml-2 text-[10px] bg-secondary text-black px-1.5 py-0.5 font-mono">DEFAULT</span>}
-                                     </div>
-                                     <div className="text-xs font-mono text-gray-500 flex flex-wrap items-center gap-3">
-                                         <span>Released: {variant.release_date || 'TBA'}</span>
-                                         {(() => {
-                                             const v = variant as any;
-                                             const checks = [
-                                                 Boolean(v.soc_name || v.soc || v.cpu_model),
-                                                 Boolean(v.ram_mb),
-                                                 Boolean(v.screen_size_inch),
-                                                 (v.price_launch_usd ?? 0) > 0 || (v.price_avg_usd ?? 0) > 0,
-                                                 Boolean(v.emulation_profile || v.emulation_profiles),
-                                             ];
-                                             const done = checks.filter(Boolean).length;
-                                             return (
-                                                 <span className="flex items-center gap-2" title={`${done} of ${checks.length} spec groups filled`}>
-                                                     <span className="flex gap-0.5" aria-hidden="true">
-                                                         {checks.map((ok, i) => (
-                                                             <span key={i} className={`w-2 h-2 ${
-                                                                 ok ? (done === checks.length ? 'bg-secondary' : 'bg-amber-500') : 'bg-gray-800'
-                                                             }`} />
-                                                         ))}
-                                                     </span>
-                                                     <span className="tabular-nums text-gray-600">{done}/{checks.length}</span>
-                                                 </span>
-                                             );
-                                         })()}
-                                     </div>
-                                 </div>
-                                 <div className="flex items-center gap-2 shrink-0">
-                                     <SwissButton
-                                        variant="secondary"
-                                        className="text-xs border-gray-600 text-gray-400 hover:border-white hover:text-white"
-                                        onClick={() => handleOpenEditVariant(variant)}
-                                     >
-                                         EDIT SPECS
-                                     </SwissButton>
-                                     <button
-                                        type="button"
-                                        disabled={deletingId === variant.id}
-                                        onClick={() => handleDeleteVariant(variant)}
-                                        title="Delete this variant"
-                                        className="px-3 py-2 border border-rose-500/30 text-rose-400 font-mono text-xs uppercase tracking-wider hover:bg-rose-500 hover:text-black hover:border-rose-500 transition-colors disabled:opacity-40"
-                                     >
-                                         {deletingId === variant.id ? '...' : 'DELETE'}
-                                     </button>
-                                 </div>
-                             </div>
-                         ))
-                     ) : (
-                         <div className="p-8 text-center border border-dashed border-gray-800 text-gray-600 font-mono text-xs">
-                             NO VARIANTS DEFINED. ADD ONE TO DISPLAY SPECS.
-                         </div>
-                     )}
-                 </div>
-            </div>
-
-            <div className={tab === 'commerce' ? '' : 'hidden'}>
-                <ConsoleCommerceSection console={consoleData} initialLinks={initialLinks} />
-            </div>
-
-            {/* Variant editor — full screen: the spec form is long and benefits from the
-                extra width/height, and a stray backdrop click can't discard the form. */}
-            <SwissModal
-                isOpen={isVariantModalOpen}
-                onClose={() => setIsVariantModalOpen(false)}
-                fullScreen
-                title={editingVariant ? `EDIT SPECS: ${editingVariant.variant_name}` : "DEFINE NEW HARDWARE SPECS"}
-            >
-                <VariantForm
-                    consoleList={[{ name: consoleData.name, id: consoleData.id }]}
-                    preSelectedConsoleId={consoleData.id}
-                    initialData={editingVariant}
-                    onSuccess={handleVariantSuccess}
-                    onError={setVariantError}
-                />
-                 {variantError && (
-                    <div className="mt-4 p-3 bg-accent/10 border border-accent text-accent font-mono text-xs">
-                        ERROR: {variantError}
+                {level === 'variant' && (
+                    <div>
+                        {variantTabs}
+                        {current
+                            ? <VariantEditor key={current.id} variant={current} onStatus={onStatus} narrow={focus} />
+                            : <p className="text-ds-body text-fg-muted">No variant yet. Add one above.</p>}
                     </div>
                 )}
-            </SwissModal>
+            </div>
+
+            <div className="sticky bottom-0 z-10 -mx-4 md:-mx-8 mt-8 px-4 md:px-8 h-14 flex items-center gap-3 bg-surface-page border-t border-line">
+                <SaveStatus state={save.state} message={save.message} />
+                <span className="ml-auto flex gap-2 shrink-0">
+                    <a className={buttonClass('outline')} href={previewHref} target="_blank" rel="noreferrer">Preview ↗</a>
+                    <button type="button" className={buttonClass('main')} onClick={checkAndNext} disabled={busy || save.state === 'saving' || save.state === 'dirty'}>
+                        {busy ? 'Working…' : 'Mark as checked, next →'}
+                    </button>
+                </span>
+            </div>
         </div>
     );
 }

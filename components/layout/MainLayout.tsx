@@ -7,6 +7,7 @@ import MobileBottomNav from './MobileBottomNav';
 import MobileTopBar from './MobileTopBar';
 import DesktopHeader from './DesktopHeader';
 import { MobileSidebar } from './MobileSidebar';
+import { isAdminTakeover } from './SiteChromeOnly';
 
 // --- MAIN LAYOUT ---
 
@@ -29,6 +30,15 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
       if (window.location.hash) return;
       scrollRoot.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname]);
+
+  // The admin takes over the whole window: no site header, menus or bottom dock.
+  if (isAdminTakeover(pathname)) {
+    return (
+      <div className="h-screen flex flex-col overflow-hidden bg-surface-page">
+        <div ref={scrollRoot} data-scroll-root className="flex-1 min-h-0 flex flex-col [&>*]:min-h-0">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen flex flex-col relative overflow-hidden bg-bg-primary">

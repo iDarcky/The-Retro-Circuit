@@ -1,247 +1,237 @@
 'use client';
 
+import { useMemo, useRef, useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { markConsoleReleased, type AdminDashboard, type WorklistRow } from '../../app/actions/dashboard';
-import { ADMIN_NAV } from '../../lib/config/admin-nav';
+import { markConsoleReleased, type AdminDashboard } from '../../app/actions/dashboard';
+import type { HubExtras } from '../../app/actions/admin-hub';
+import { DailyClicks, ShopLegend } from './HubClicks';
+import { StatRow, StatTile, Change as Delta, Spark, Panel } from './kit/stats';
+import { AdminPage, AdminTitle, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
 
-/* The hub leads with what is missing, not with where to go.
+/**
+ * The admin home, laid out as a dashboard: four headline numbers, the 30-day buy click
+ * chart beside the to-do list, then recent work, top consoles, traffic and releases.
  *
- * Every counter is a link into the console index pre-filtered to that gap, so the
- * number and the work it names are one click apart. The old navigation cards moved
- * to a strip at the bottom — still one click, but no longer the whole page. */
+ * Every number is a link into the list it counts, already filtered.
+ */
 
+type JumpItem = { kind: 'console' | 'brand'; name: string; slug: string; status?: string | null };
 
-function Tile({ n, label, sub, href, tone = 'plain' }: {
-    n: number; label: string; sub: string; href: string;
-    tone?: 'plain' | 'blocking' | 'done';
-}) {
-    const quiet = n === 0;
-    const numberColor =
-        quiet ? 'text-gray-600'
-        : tone === 'blocking' ? 'text-primary'
-        : tone === 'done' ? 'text-emerald-500'
-        : 'text-white';
-    const edge = quiet ? 'border-l-transparent'
-        : tone === 'blocking' ? 'border-l-primary'
-        : tone === 'done' ? 'border-l-emerald-500'
-        : 'border-l-transparent';
-
+function TodoRow({ n, title, sub, href }: { n: number; title: string; sub: string; href: string }) {
     return (
-        <Link
-            href={href}
-            className={`block p-5 border-r border-b border-border-subtle border-l-[3px] ${edge}
-                        hover:bg-white/[0.04] transition-colors group ${quiet ? 'opacity-50' : ''}`}
-        >
-            <div className={`font-mono font-bold text-3xl leading-none tabular-nums mb-2.5 ${numberColor}`}>{n}</div>
-            <div className="font-mono text-[9.5px] tracking-[0.14em] uppercase text-gray-400 group-hover:text-white transition-colors">
-                {label}
-            </div>
-            <div className="font-mono text-[9px] tracking-[0.08em] uppercase text-gray-600 mt-1.5">{sub}</div>
+        <Link href={href} className="group flex items-center gap-4 py-3 border-t border-line first:border-t-0">
+            <span className={`w-16 shrink-0 text-right text-[26px] font-bold tabular-nums ${n > 0 ? 'text-fg' : 'text-fg-muted'}`}>{n}</span>
+            <span className="min-w-0">
+                <span className="block text-ds-body font-medium text-fg group-hover:text-page-2">{title}</span>
+                <span className="block text-ds-caption text-fg-muted">{sub}</span>
+            </span>
+            <span className="ml-auto text-fg-muted group-hover:text-fg" aria-hidden="true">→</span>
         </Link>
     );
 }
 
-function RowLink({ row, right }: { row: WorklistRow; right?: React.ReactNode }) {
+function Bars({ rows, color }: { rows: { label: string; count: number }[]; color: string }) {
+    const max = Math.max(1, ...rows.map(r => r.count));
     return (
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-b-0 hover:bg-white/[0.04] transition-colors">
-            <Link href={`/admin/consoles/${row.slug}`} className="flex-1 min-w-0 group">
-                <div className="font-mono text-xs text-white truncate group-hover:underline">{row.name}</div>
-                {row.brand && (
-                    <div className="font-mono text-[9px] uppercase tracking-wider text-gray-600 mt-0.5">{row.brand}</div>
-                )}
-            </Link>
-            {right}
-        </div>
+        <ul className="mt-2">
+            {rows.map(r => (
+                <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_44px] gap-3 items-center py-1.5">
+                    <span className="min-w-0">
+                        <span className="block truncate font-mono text-ds-caption text-fg-secondary" title={r.label}>{r.label}</span>
+                        <span className="block h-1.5 mt-1 bg-surface-raised">
+                            <span className="block h-full" style={{ width: `${(r.count / max) * 100}%`, background: color }} />
+                        </span>
+                    </span>
+                    <span className="text-right font-mono text-ds-caption text-fg tabular-nums">{r.count}</span>
+                </li>
+            ))}
+        </ul>
     );
 }
 
-function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
-    return (
-        <div className="border border-border-subtle">
-            <div className="flex justify-between items-center px-4 py-3 border-b border-border-subtle">
-                <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-gray-500">{title}</span>
-                {typeof count === 'number' && (
-                    <span className="font-mono text-[10px] text-gray-600 tabular-nums">{count}</span>
-                )}
-            </div>
-            {children}
-        </div>
-    );
-}
-
-export default function AdminHubClient({ data }: { data: AdminDashboard }) {
+export default function AdminHubClient({ data, extras, jump }: { data: AdminDashboard; extras: HubExtras; jump: JumpItem[] }) {
     const router = useRouter();
-    const [pending, startTransition] = useTransition();
+    const { totals, gaps, releasePassed } = data;
+    const [pending, start] = useTransition();
     const [busyId, setBusyId] = useState<string | null>(null);
-    const { totals, gaps, revenue, ready, imageOnly, releasePassed } = data;
 
     const release = (id: string) => {
         setBusyId(id);
-        startTransition(async () => {
+        start(async () => {
             await markConsoleReleased(id);
-            setBusyId(null);
             router.refresh();
         });
     };
 
-    // Proportions of the whole catalogue, for the one-line status bar.
-    const blocked = Math.max(totals.draft - gaps.READY, 0);
-    const pct = (n: number) => (totals.consoles > 0 ? (n / totals.consoles) * 100 : 0);
+    /* Jump to any console or brand. ⌘K / Ctrl+K focuses it. */
+    const [q, setQ] = useState('');
+    const [active, setActive] = useState(0);
+    const inputRef = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); inputRef.current?.focus(); }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+    const results = useMemo(() => {
+        const s = q.trim().toLowerCase().replace(/\s+/g, '');
+        if (!s) return [];
+        return jump.filter(j => j.name.toLowerCase().replace(/\s+/g, '').includes(s) || j.slug.includes(s)).slice(0, 8);
+    }, [q, jump]);
+    const hrefOf = (j: JumpItem) => (j.kind === 'console' ? `/admin/consoles/${j.slug}` : `/admin/fabricators/${j.slug}`);
+
+    const clicks = extras.clicks;
+    const traffic = extras.traffic;
+    const perDay = clicks ? clicks.daily.map(d => Object.values(d.byShop).reduce((a, b) => a + b, 0)) : [];
+    const todoTotal = extras.newReports + extras.uncheckedPublished + gaps.READY + gaps.RELEASE_PASSED;
 
     return (
-        <div className="w-full max-w-[1600px] mx-auto p-4 animate-fadeIn min-h-screen">
+        <AdminPage>
+            <AdminTitle sub="What needs you, what earned and who visited.">Hub</AdminTitle>
 
-            <header className="pt-8 pb-6 mb-10 border-b-2 border-border-normal">
-                <div className="flex flex-wrap justify-between items-end gap-4">
-                    <div>
-                        <h1 className="text-3xl md:text-5xl font-pixel text-white leading-none tracking-tighter">
-                            ADMIN_HUB
-                        </h1>
-                        <p className="font-mono text-[10px] md:text-xs text-gray-500 mt-3 tracking-widest uppercase">
-                            {totals.consoles} consoles &middot; {totals.published} published &middot; {totals.draft} draft &middot; {totals.variants} variants
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/consoles"
-                        className="font-mono text-[10px] uppercase tracking-widest border border-white px-4 py-2
-                                   text-white hover:bg-white hover:text-black transition-colors"
-                    >
-                        Console index
-                    </Link>
-                </div>
-            </header>
-
-            {/* Catalogue at a glance ------------------------------------------------ */}
-            <div className="mb-10">
-                <div className="flex h-6 border border-border-normal" role="img"
-                    aria-label={`${totals.consoles} consoles: ${totals.published} published, ${gaps.READY} ready to publish, ${blocked} blocked`}>
-                    <span className="bg-emerald-500" style={{ width: `${pct(totals.published)}%` }} />
-                    <span className="bg-white" style={{ width: `${pct(gaps.READY)}%` }} />
-                    <span className="bg-primary" style={{ width: `${pct(blocked)}%` }} />
-                </div>
-                <div className="flex flex-wrap gap-x-6 gap-y-1 mt-2.5 font-mono text-[9px] uppercase tracking-[0.1em] text-gray-600">
-                    <span><i className="inline-block w-2 h-2 mr-2 bg-emerald-500" />{totals.published} published</span>
-                    <span><i className="inline-block w-2 h-2 mr-2 bg-white" />{gaps.READY} ready</span>
-                    <span><i className="inline-block w-2 h-2 mr-2 bg-primary" />{blocked} blocked</span>
-                </div>
-            </div>
-
-            {/* Gap counters --------------------------------------------------------- */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 border-t border-l border-border-subtle mb-10">
-                <Tile n={gaps.NO_IMAGE} label="No image" sub="Blocks publish" tone="blocking"
-                    href="/admin/consoles?status=DRAFT&gap=NO_IMAGE" />
-                <Tile n={revenue.variantsTotal - revenue.variantsWithAsin} label="No ASIN" sub="Search-link fallback"
-                    href="/admin/revenue?tab=asins" />
-                <Tile n={gaps.NO_PRICE} label="No price" sub="Drafts"
-                    href="/admin/consoles?status=DRAFT&gap=NO_PRICE" />
-                <Tile n={gaps.NO_VARIANT} label="No variant" sub="Drafts"
-                    href="/admin/consoles?status=DRAFT&gap=NO_VARIANT" />
-                <Tile n={gaps.RELEASE_PASSED} label="Release passed" sub={gaps.RELEASE_PASSED === 0 ? 'Nothing waiting' : 'Still marked upcoming'}
-                    href="/admin#release-passed" tone="blocking" />
-            </div>
-
-            {/* Sections — the whole admin, one click away ---------------------------- */}
-            <div className="mb-12">
-                <div className="font-mono text-[10px] tracking-[0.2em] uppercase text-gray-600 mb-4">Sections</div>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-                    {ADMIN_NAV.map(g => (
-                        <div key={g.group}>
-                            <div className="font-mono text-[9px] tracking-[0.18em] uppercase text-primary pb-2 mb-3 border-b border-border-subtle">
-                                {g.group}
-                            </div>
-                            <div className="grid gap-px bg-border-subtle border border-border-subtle">
-                                {g.items.map(item => (
-                                    <Link key={item.href} href={item.href}
-                                        className="bg-bg-primary px-4 py-3 hover:bg-white/[0.04] transition-colors group">
-                                        <div className="font-mono text-xs text-gray-200 group-hover:text-white transition-colors">
-                                            {item.label}
-                                        </div>
-                                        <div className="font-mono text-[9px] uppercase tracking-widest text-gray-600 mt-1">{item.hint}</div>
+            <div className="flex flex-wrap gap-3 items-start">
+                <div className="relative flex-1 min-w-[260px]">
+                    <label htmlFor="hub-jump" className="sr-only">Jump to a console or brand</label>
+                    <input
+                        id="hub-jump"
+                        ref={inputRef}
+                        value={q}
+                        onChange={e => { setQ(e.target.value); setActive(0); }}
+                        onKeyDown={e => {
+                            if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => Math.min(a + 1, results.length - 1)); }
+                            if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => Math.max(a - 1, 0)); }
+                            if (e.key === 'Enter' && results[active]) router.push(hrefOf(results[active]));
+                            if (e.key === 'Escape') setQ('');
+                        }}
+                        placeholder="Jump to any console or brand…  (⌘K)"
+                        className={`${adminInputClass} h-11`}
+                        autoComplete="off"
+                    />
+                    {results.length > 0 && (
+                        <ul className="absolute z-30 left-0 right-0 top-full border border-line-strong border-t-0 bg-surface-raised" role="listbox">
+                            {results.map((r, i) => (
+                                <li key={r.kind + r.slug} role="option" aria-selected={i === active}>
+                                    <Link href={hrefOf(r)} className={`flex items-center gap-3 px-3 h-10 ${i === active ? 'bg-surface-card text-fg' : 'text-fg-secondary'} hover:bg-surface-card hover:text-fg`}>
+                                        <span className="truncate">{r.name}</span>
+                                        <span className="ml-auto text-ds-caption text-fg-muted">{r.kind === 'brand' ? 'Brand' : (r.status || 'draft')}</span>
                                     </Link>
-                                ))}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+                <Link href="/admin/consoles?new=1" className={mainBtn}>+ New console</Link>
+                <Link href="/admin/fabricators?new=1" className={outlineBtn}>+ New brand</Link>
+            </div>
+
+            {/* The numbers that matter, at a glance. */}
+            <div className="mt-5">
+                <StatRow>
+                    <StatTile label="Buy clicks, 7 days" href="/admin/revenue"
+                        value={clicks ? clicks.week : '-'}
+                        sub={clicks ? <Delta now={clicks.week} before={clicks.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Counter unavailable</span>}
+                        foot={clicks && <Spark values={perDay.slice(-14)} label="Buy clicks per day, last 14 days" />} />
+                    <StatTile label="Visits, 7 days" href={traffic ? undefined : '#traffic'}
+                        value={traffic ? traffic.week.toLocaleString('en-US') : '-'}
+                        tone={traffic ? undefined : 'muted'}
+                        sub={traffic ? <Delta now={traffic.week} before={traffic.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Needs the GoatCounter key</span>}
+                        foot={traffic && traffic.daily.length > 0 && <Spark values={traffic.daily.map(d => d.count)} colour="#22d3ee" label="Visits per day" />} />
+                    <StatTile label="Published consoles" href="/admin/consoles?status=PUBLISHED" value={totals.published}
+                        sub={<span className="text-ds-caption text-fg-muted">{totals.draft} drafts, {extras.brands} brands</span>}
+                        foot={<span className="block h-1.5 bg-surface-raised"><span className="block h-full bg-status-success" style={{ width: `${(totals.published / Math.max(1, totals.published + totals.draft)) * 100}%` }} /></span>} />
+                    <StatTile label="Waiting on you" href="#todo"
+                        value={todoTotal} tone={todoTotal > 0 ? 'warning' : 'success'}
+                        sub={<span className="text-ds-caption text-fg-muted">{extras.newReports} report{extras.newReports === 1 ? '' : 's'}, {extras.uncheckedPublished} to check, {gaps.READY} ready to publish</span>} />
+                </StatRow>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+                <Panel title="Buy clicks, last 30 days" className="lg:col-span-2"
+                    action={<Link href="/admin/revenue" className="hover:text-fg">All buy clicks →</Link>}>
+                    {clicks === null ? (
+                        <p className="text-ds-label font-normal text-fg-muted">Couldn’t read the click counter right now.</p>
+                    ) : (
+                        <>
+                            <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+                                <span className="text-ds-label font-normal text-fg-secondary"><span className="text-fg font-semibold tabular-nums">{clicks.monthTotal}</span> clicks to shops</span>
+                                <ShopLegend clicks={clicks} />
                             </div>
+                            <DailyClicks clicks={clicks} height="h-56" />
+                        </>
+                    )}
+                </Panel>
+
+                <Panel title="To do" id="todo">
+                    <TodoRow n={extras.newReports} title="New visitor reports" sub="From the “Suggest a fix” form" href="/admin/reports" />
+                    <TodoRow n={extras.uncheckedPublished} title="Consoles to check" sub="Published, never marked as checked" href="/admin/consoles?status=PUBLISHED&gap=UNCHECKED" />
+                    <TodoRow n={gaps.READY} title="Ready to publish" sub="Drafts with photo, variant and price" href="/admin/consoles?status=DRAFT&gap=READY" />
+                    <TodoRow n={gaps.NO_IMAGE} title="Drafts missing a photo" sub="The main thing blocking publishing" href="/admin/consoles?status=DRAFT&gap=NO_IMAGE" />
+                    <TodoRow n={gaps.RELEASE_PASSED} title="Release date passed" sub="Still marked upcoming" href="#release-passed" />
+                </Panel>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+                <Panel title="Pick up where you left off" className="lg:col-span-2"
+                    action={<Link href="/admin/consoles?sort=UPDATED" className="hover:text-fg">All consoles →</Link>}>
+                    <div className="-my-2.5">
+                        {extras.recent.map(r => (
+                            <Link key={r.id} href={`/admin/consoles/${r.slug}`} className="group flex items-center gap-3 py-2.5 border-t border-line first:border-t-0">
+                                <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised overflow-hidden">
+                                    {r.image_url && <img src={r.image_url} alt="" className="w-full h-full object-contain" loading="lazy" />}
+                                </span>
+                                <span className="min-w-0">
+                                    <span className="block truncate text-ds-body text-fg group-hover:text-page-2">{r.name}</span>
+                                    <span className="block text-ds-caption text-fg-muted">
+                                        {r.updated_at ? `Edited ${new Date(r.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Never edited'}
+                                        {r.checked_at ? ' · checked' : ''}
+                                    </span>
+                                </span>
+                                <span className="ml-auto"><StatusChip status={r.status} /></span>
+                            </Link>
+                        ))}
+                    </div>
+                </Panel>
+
+                <Panel title="Most clicked consoles" action={<Link href="/admin/revenue" className="hover:text-fg">Details →</Link>}>
+                    {!clicks || clicks.byConsole.length === 0 ? (
+                        <p className="text-ds-label font-normal text-fg-muted">No clicks in the last 30 days.</p>
+                    ) : (
+                        <Bars rows={clicks.byConsole.slice(0, 6).map(c => ({ label: c.name, count: c.total }))} color="var(--page)" />
+                    )}
+                </Panel>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+                <Panel title="Traffic" id="traffic" className="lg:col-span-2"
+                    action={<a href="https://theretrocircuit.goatcounter.com" target="_blank" rel="noreferrer" className="hover:text-fg">GoatCounter ↗</a>}>
+                    {traffic === null ? (
+                        <p className="text-ds-label font-normal text-fg-muted max-w-[70ch]">
+                            Visitor numbers need a GoatCounter API key. Create one in GoatCounter (Settings, then API, read only)
+                            and add it in Vercel as <code className="font-mono text-fg-secondary">GOATCOUNTER_API_TOKEN</code>.
+                        </p>
+                    ) : (
+                        <>
+                            <p className="text-ds-caption text-fg-muted">Top pages, last 7 days{traffic.excluded ? `, ${traffic.excluded} visits from Romania left out` : ''}</p>
+                            <Bars rows={traffic.topPages.map(p => ({ label: p.path, count: p.count }))} color="#22d3ee" />
+                        </>
+                    )}
+                </Panel>
+
+                <Panel title="Release date passed" id="release-passed">
+                    {releasePassed.length === 0 ? (
+                        <p className="text-ds-label font-normal text-fg-muted">No console marked upcoming has shipped yet.</p>
+                    ) : releasePassed.map(r => (
+                        <div key={r.id} className="flex items-center gap-3 py-2 border-t border-line first:border-t-0">
+                            <Link href={`/admin/consoles/${r.slug}`} className="min-w-0 truncate text-ds-label font-normal text-fg hover:text-page-2">{r.name}</Link>
+                            <button type="button" onClick={() => release(r.id)} disabled={pending && busyId === r.id} className={`${outlineBtn} ml-auto h-8 px-3`}>
+                                {pending && busyId === r.id ? 'Saving…' : 'Mark released'}
+                            </button>
                         </div>
                     ))}
-                </div>
+                </Panel>
             </div>
-
-            {/* Worklists ------------------------------------------------------------ */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-12">
-                <div className="lg:col-span-2 space-y-6">
-                    <Panel title="Ready to publish" count={gaps.READY}>
-                        {ready.length === 0 ? (
-                            <div className="px-4 py-6 font-mono text-[11px] text-gray-600">
-                                Nothing is fully ready. The list below is one step away.
-                            </div>
-                        ) : ready.map(r => (
-                            <RowLink key={r.id} row={r} right={
-                                <Link href={`/admin/consoles/${r.slug}`}
-                                    className="font-mono text-[9px] uppercase tracking-widest border border-white bg-white text-black px-3 py-1.5 hover:bg-transparent hover:text-white transition-colors">
-                                    Open
-                                </Link>
-                            } />
-                        ))}
-                    </Panel>
-
-                    <Panel title="Closest to ready — image only" count={gaps.NO_IMAGE}>
-                        {imageOnly.length === 0 ? (
-                            <div className="px-4 py-6 font-mono text-[11px] text-gray-600">No consoles blocked on an image alone.</div>
-                        ) : imageOnly.map(r => (
-                            <RowLink key={r.id} row={r} right={
-                                <>
-                                    <span className="font-mono text-[9px] uppercase tracking-widest border border-primary text-primary px-2 py-1">
-                                        Needs image
-                                    </span>
-                                    <Link href={`/admin/consoles/${r.slug}`}
-                                        className="font-mono text-[9px] uppercase tracking-widest border border-border-normal text-gray-400 px-3 py-1.5 hover:border-white hover:text-white transition-colors">
-                                        Open
-                                    </Link>
-                                </>
-                            } />
-                        ))}
-                    </Panel>
-                </div>
-
-                <div className="space-y-6">
-                    <div id="release-passed">
-                        <Panel title="Release date passed" count={gaps.RELEASE_PASSED}>
-                            {releasePassed.length === 0 ? (
-                                <div className="px-4 py-6 font-mono text-[11px] text-gray-600">
-                                    No console marked Upcoming has shipped yet.
-                                </div>
-                            ) : releasePassed.map(r => (
-                                <RowLink key={r.id} row={r} right={
-                                    <button
-                                        type="button"
-                                        onClick={() => release(r.id)}
-                                        disabled={pending && busyId === r.id}
-                                        className="font-mono text-[9px] uppercase tracking-widest border border-emerald-500 text-emerald-500 px-3 py-1.5
-                                                   hover:bg-emerald-500 hover:text-black transition-colors disabled:opacity-40"
-                                    >
-                                        {pending && busyId === r.id ? 'Saving' : 'Mark released'}
-                                    </button>
-                                } />
-                            ))}
-                        </Panel>
-                    </div>
-
-                    <Panel title="Revenue">
-                        <div className="flex justify-between items-center px-4 py-3 border-b border-border-subtle font-mono text-[11px]">
-                            <span className="text-gray-400">Published pages earning nothing</span>
-                            <span className="text-amber-500 tabular-nums">{revenue.publishedWithoutBuyPath}</span>
-                        </div>
-                        <div className="flex justify-between items-center px-4 py-3 font-mono text-[11px]">
-                            <span className="text-gray-400">Variants with a real ASIN</span>
-                            <span className="text-gray-500 tabular-nums">
-                                {revenue.variantsWithAsin} / {revenue.variantsTotal}
-                            </span>
-                        </div>
-                    </Panel>
-                </div>
-            </div>
-
-        </div>
+        </AdminPage>
     );
 }

@@ -2,8 +2,10 @@ import { redirect } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/server';
 import { fetchErrorReports } from '../../actions/error-reports';
 import ReportsManager from '../../../components/admin/ReportsManager';
+import { AdminPage, AdminTitle, Crumbs } from '../../../components/admin/shell/ui';
 
 export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Reports | Admin' };
 
 export default async function ReportsPage() {
     const supabase = await createClient();
@@ -15,14 +17,10 @@ export default async function ReportsPage() {
     const reports = await fetchErrorReports();
 
     return (
-        <div className="w-full">
-            <div className="max-w-5xl mx-auto px-6 pt-6 mb-6">
-                <h1 className="text-2xl font-pixel text-white">Reports</h1>
-                <p className="mt-2 font-mono text-xs text-gray-500">
-                    What visitors flagged with &ldquo;Suggest a fix&rdquo; on console and brand pages.
-                </p>
-            </div>
+        <AdminPage>
+            <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Reports' }]} />
+            <AdminTitle sub="What visitors flagged with “Suggest a fix” on console and brand pages.">Reports</AdminTitle>
             <ReportsManager reports={reports} />
-        </div>
+        </AdminPage>
     );
 }

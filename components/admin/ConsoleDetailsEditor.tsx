@@ -1,0 +1,242 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { ConsoleDetails, Manufacturer } from '../../lib/types';
+import { updateConsole, deleteConsole } from '../../app/actions/consoles';
+import { buildSummary } from '../../lib/scoring/verdict';
+import ConsoleGalleryManager from './ConsoleGalleryManager';
+import ConsoleCommerceSection from './ConsoleCommerceSection';
+import type { LinkReviewRow } from '../../app/actions/commerce';
+import { TextInput, TextArea, Select, Segmented, Switch, Field, noAutofill } from './kit/fields';
+import { ImageField } from './kit/ImageField';
+import { Section, Group, type SaveState } from './kit/layout';
+
+/**
+ * What every variant of a console shares: name, brand, photos, words, buy links.
+ *
+ * Each field saves on its own when it is committed (leaving a typed box, or clicking a
+ * choice), and only that field is sent. Saves run one after another so two quick changes
+ * cannot overtake each other.
+ */
+
+const CATEGORIES = [
+    { value: 'emulation', label: 'Emulation handheld' },
+    { value: 'pc_gaming', label: 'PC gaming handheld' },
+    { value: 'fpga', label: 'FPGA handheld' },
+    { value: 'legacy', label: 'Original hardware' },
+];
+const STATUSES = [
+    { value: 'draft', label: 'Draft' },
+    { value: 'review', label: 'Review' },
+    { value: 'published', label: 'Published' },
+    { value: 'archived', label: 'Archived' },
+] as const;
+const RELEASE = [
+    { value: 'released', label: 'Released' },
+    { value: 'upcoming', label: 'Upcoming' },
+    { value: 'rumoured', label: 'Rumoured' },
+    { value: 'discontinued', label: 'Discontinued' },
+];
+export const FORM_FACTORS = ['Horizontal', 'Vertical', 'Clamshell', 'Other'];
+const SCORES = ['1', '2', '3', '4', '5'].map(v => ({ value: v, label: v }));
+
+const EDITABLE = [
+    'name', 'manufacturer_id', 'form_factor', 'device_category', 'status', 'release_status', 'is_featured',
+    'image_url', 'description', 'pros', 'cons', 'setup_ease_score', 'community_score',
+    'has_cartridge_slot', 'supported_cartridge_types', 'chassis_features',
+] as const;
+type Key = typeof EDITABLE[number];
+
+const pick = (c: any) => Object.fromEntries(EDITABLE.map(k => [k, c?.[k] ?? null])) as Record<Key, any>;
+const filled = (v: unknown) => !(v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0));
+const toLines = (s: string | null): string[] | null => {
+    const out = (s ?? '').split('\n').map(l => l.trim()).filter(Boolean);
+    return out.length ? out : null;
+};
+
+export const CONSOLE_SECTIONS = [
+    { id: 'cs-basics', title: 'Basics' },
+    { id: 'cs-photos', title: 'Photos' },
+    { id: 'cs-words', title: 'Description and verdict' },
+    { id: 'cs-finder', title: 'Score inputs' },
+    { id: 'cs-extras', title: 'Cartridges and extras' },
+    { id: 'cs-links', title: 'Buy and review links' },
+];
+
+export default function ConsoleDetailsEditor({
+    initialConsole, manufacturers, initialLinks, onStatus, narrow = false,
+}: {
+    initialConsole: ConsoleDetails;
+    manufacturers: Manufacturer[];
+    initialLinks: LinkReviewRow[];
+    onStatus: (state: SaveState, message?: string) => void;
+    narrow?: boolean;
+}) {
+    const router = useRouter();
+    const [data, setData] = useState<Record<Key, any>>(() => pick(initialConsole));
+    const [errors, setErrors] = useState<Partial<Record<Key | 'slug', string>>>({});
+    const [open, setOpen] = useState<Record<string, boolean>>({});
+    const [summaryNote, setSummaryNote] = useState<string | null>(null);
+    const [slugDraft, setSlugDraft] = useState(initialConsole.slug);
+    const [slugBusy, setSlugBusy] = useState(false);
+    const queue = useRef<Promise<void>>(Promise.resolve());
+
+    /** Commit one field: show it at once, then save it after any save still running. */
+    const set = (k: Key) => (v: any) => {
+        if (k === 'name' && !String(v ?? '').trim()) { setErrors(e => ({ ...e, name: 'A console needs a name.' })); return; }
+        if (k === 'manufacturer_id' && !v) { setErrors(e => ({ ...e, manufacturer_id: 'Pick a brand.' })); return; }
+        if (k === 'status' && v === 'published' && !data.image_url) { setErrors(e => ({ ...e, status: 'Add a main photo before publishing.' })); return; }
+        if (k === 'image_url' && !v && data.status === 'published') { setErrors(e => ({ ...e, image_url: 'A published console needs a main photo.' })); return; }
+        setErrors(e => ({ ...e, [k]: undefined }));
+        setData(p => ({ ...p, [k]: v }));
+        onStatus('saving');
+        queue.current = queue.current.then(async () => {
+            const res = await updateConsole(initialConsole.id, { [k]: v } as any);
+            if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
+            onStatus('saved', k === 'status' && v === 'published' ? 'Published' : undefined);
+            if (k === 'status' || k === 'name' || k === 'manufacturer_id') router.refresh();
+        });
+    };
+
+    const saveSlug = async () => {
+        const s = slugDraft.trim();
+        if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)) { setErrors(p => ({ ...p, slug: 'Use a-z, 0-9 and single dashes.' })); return; }
+        if (initialConsole.status === 'published' &&
+            !window.confirm(`This console is live. Changing its address breaks links to /consoles/${initialConsole.slug} unless a redirect is added. Change it anyway?`)) return;
+        setSlugBusy(true);
+        const res = await updateConsole(initialConsole.id, { slug: s } as any);
+        setSlugBusy(false);
+        if (!res.success) { setErrors(p => ({ ...p, slug: res.message })); return; }
+        router.replace(`/admin/consoles/${s}`);
+    };
+
+    const draftSummary = () => {
+        const variants: any[] = (initialConsole as any).variants || [];
+        const def = variants.find((v: any) => v.is_default) || variants[0];
+        if (!def) { setSummaryNote('No variant yet, so there are no specs to summarise.'); return; }
+        const prices = variants.map((v: any) => v.price_avg_usd || v.price_launch_usd || 0).filter((p: number) => p > 0);
+        const profile = def.emulation_profile || (Array.isArray(def.emulation_profiles) ? def.emulation_profiles[0] : def.emulation_profiles);
+        const text = buildSummary({
+            name: data.name || '',
+            brand: (initialConsole as any).manufacturer?.name,
+            deviceCategory: data.device_category || def.device_category,
+            formFactor: data.form_factor,
+            releaseYear: def.release_date ? String(def.release_date).slice(0, 4) : null,
+            socName: def.soc_name, socVendor: def.soc_vendor,
+            cpuClusters: def.cpu_clusters,
+            ramMb: def.ram_mb,
+            screenInch: def.screen_size_inch,
+            screenResX: def.screen_resolution_x, screenResY: def.screen_resolution_y,
+            batteryMah: def.battery_capacity_mah, batteryWh: def.battery_capacity_wh,
+            osFamily: def.os_family,
+            priceLow: prices.length ? Math.min(...prices) : null,
+            priceHigh: prices.length ? Math.max(...prices) : null,
+            variantCount: variants.length,
+            profile,
+        });
+        if (!text) { setSummaryNote('Not enough specs filled in for a useful draft yet.'); return; }
+        set('description')(text);
+        setSummaryNote('Drafted from the specs. Rewrite anything opinionated by hand.');
+    };
+
+    const handleDelete = async () => {
+        if (!window.confirm(`Delete "${initialConsole.name}" and all its variants? This cannot be undone.`)) return;
+        const res = await deleteConsole(initialConsole.id);
+        if (res.success) router.push('/admin/consoles');
+        else onStatus('error', res.message || 'Could not delete');
+    };
+
+    const count = (keys: Key[]) => ({ filled: keys.filter(k => filled(data[k])).length, total: keys.length });
+    const sec = (id: string) => ({ id, open: !!open[id], onToggle: () => setOpen(p => ({ ...p, [id]: !p[id] })), narrow });
+    const words = String(data.description || '').trim();
+    const brandOptions = manufacturers.map(m => ({ value: m.id, label: m.name })).sort((a, b) => a.label.localeCompare(b.label));
+
+    return (
+        <div>
+            <Section title="Basics" {...sec('cs-basics')} {...count(['name', 'manufacturer_id', 'form_factor', 'device_category', 'release_status'])}>
+                <TextInput label="Console name" value={data.name} onCommit={set('name')} error={errors.name} />
+                <Field label="Page address" error={errors.slug} hint={errors.slug ? undefined : 'Not saved on its own: changing it moves the page.'}>
+                    <div className="flex gap-2">
+                        <div className={`flex flex-1 min-w-0 h-10 bg-surface-raised border ${errors.slug ? 'border-status-error' : 'border-line focus-within:border-fg-secondary'}`}>
+                            <span className="flex items-center pl-3 font-mono text-ds-label text-fg-muted">/consoles/</span>
+                            <input type="search" {...noAutofill} aria-label="Page address" value={slugDraft}
+                                onChange={(e) => { setSlugDraft(e.target.value.toLowerCase()); setErrors(p => ({ ...p, slug: undefined })); }}
+                                className="flex-1 min-w-0 bg-transparent pr-3 font-mono text-ds-body text-fg focus:outline-none" />
+                        </div>
+                        {slugDraft !== initialConsole.slug && (
+                            <button type="button" onClick={saveSlug} disabled={slugBusy}
+                                className="h-10 px-4 border border-fg-muted text-ds-label text-fg hover:bg-fg hover:text-surface-page">
+                                {slugBusy ? 'Saving…' : 'Change'}
+                            </button>
+                        )}
+                    </div>
+                </Field>
+                <Select label="Brand" value={data.manufacturer_id} onCommit={set('manufacturer_id')} options={brandOptions} error={errors.manufacturer_id} clearable={false} placeholder="Pick a brand" />
+                <Segmented label="Form factor" value={data.form_factor} onCommit={set('form_factor')} options={FORM_FACTORS.map(f => ({ value: f, label: f }))} />
+                <Select label="Category" value={data.device_category} onCommit={set('device_category')} options={CATEGORIES} clearable={false} />
+                <Select label="Release status" value={data.release_status} onCommit={set('release_status')} options={RELEASE} clearable={false} />
+                <Group title="On the site" />
+                <Segmented label="Visibility" value={data.status} onCommit={(v) => v && set('status')(v)} options={[...STATUSES]}
+                    hint={errors.status ? <span className="text-status-error">{errors.status}</span> : 'Only published consoles show on the site.'} />
+                <div className="md:pt-7">
+                    <Switch label="Featured on the home page" checked={!!data.is_featured} onCommit={set('is_featured')} />
+                </div>
+            </Section>
+
+            <Section title="Photos" {...sec('cs-photos')} {...count(['image_url'])}>
+                <ImageField label="Main photo" value={data.image_url} onCommit={set('image_url')}
+                    hint={errors.image_url ? <span className="text-status-error">{errors.image_url}</span> : 'Needed to publish. Used on cards, the console page and share images.'} />
+                <Group title="Gallery" />
+                <ConsoleGalleryManager consoleId={initialConsole.id} />
+            </Section>
+
+            <Section title="Description and verdict" {...sec('cs-words')} {...count(['description', 'pros', 'cons'])}>
+                <TextArea label="Description" value={data.description} rows={7}
+                    onCommit={(v) => { set('description')(v); setSummaryNote(null); }}
+                    aside={
+                        <span className="flex items-center gap-3">
+                            <span className="tabular-nums">{words ? `${words.split(/\s+/).length} words` : 'Empty'}</span>
+                            <button type="button" onClick={draftSummary} className="text-page hover:text-fg">{words ? 'Redraft from specs' : 'Draft from specs'}</button>
+                        </span>
+                    }
+                    hint={summaryNote || 'Shown at the top of the console page. Unique words here are what search engines index.'} />
+                <TextArea label="Pros" wide={false} rows={5} value={Array.isArray(data.pros) ? data.pros.join('\n') : ''}
+                    onCommit={(v) => set('pros')(toLines(v))} placeholder="One per line" />
+                <TextArea label="Cons" wide={false} rows={5} value={Array.isArray(data.cons) ? data.cons.join('\n') : ''}
+                    onCommit={(v) => set('cons')(toLines(v))} placeholder="One per line" />
+                <p className="col-span-full -mt-2 text-ds-caption text-fg-muted">Pros and cons are saved, but the console page does not show them yet.</p>
+            </Section>
+
+            <Section title="Score inputs" hint="Two hand-set parts of the Circuit Score" {...sec('cs-finder')} {...count(['setup_ease_score', 'community_score'])}>
+                <Segmented label="Setup ease" value={data.setup_ease_score != null ? String(data.setup_ease_score) : null}
+                    onCommit={(v) => set('setup_ease_score')(v ? Number(v) : null)} options={SCORES} hint="1 is fiddly, 5 works out of the box." />
+                <Segmented label="Community" value={data.community_score != null ? String(data.community_score) : null}
+                    onCommit={(v) => set('community_score')(v ? Number(v) : null)} options={SCORES} hint="1 is nobody, 5 is big and active." />
+            </Section>
+
+            <Section title="Cartridges and extras" {...sec('cs-extras')}>
+                <div className="col-span-full">
+                    <Switch label="Has a cartridge slot" checked={!!data.has_cartridge_slot} onCommit={set('has_cartridge_slot')} />
+                </div>
+                {!!data.has_cartridge_slot &&
+                    <TextInput label="Cartridge types" value={data.supported_cartridge_types} onCommit={set('supported_cartridge_types')} placeholder="e.g. Game Boy, GBA" />}
+                <TextInput label="Special chassis features" value={data.chassis_features} onCommit={set('chassis_features')} placeholder="e.g. dual screen, swivel" />
+            </Section>
+
+            <Section title="Buy and review links" hint="Amazon IDs per variant, shop and review links" {...sec('cs-links')}>
+                <ConsoleCommerceSection console={initialConsole} initialLinks={initialLinks} />
+            </Section>
+
+            {initialConsole.status === 'draft' && (
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={handleDelete}
+                        className="h-10 px-4 border border-status-error text-status-error text-ds-label hover:bg-status-error hover:text-surface-page">
+                        Delete this draft
+                    </button>
+                    <span className="text-ds-caption text-fg-muted">Only drafts can be deleted. Its variants go with it.</span>
+                </div>
+            )}
+        </div>
+    );
+}
