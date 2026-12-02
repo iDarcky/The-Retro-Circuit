@@ -1,6 +1,9 @@
+// Only the packages' own folders: each sharp-linux-x64 folder also holds a symlink to
+// libvips (pnpm's node_modules/@img/...), and a symlinked folder inside a function makes
+// Vercel reject the whole deployment ("invalid deployment package").
 const SHARP_NATIVE = [
-  './node_modules/.pnpm/@img+sharp-linux-x64@*/**',
-  './node_modules/.pnpm/@img+sharp-libvips-linux-x64@*/**',
+  './node_modules/.pnpm/@img+sharp-linux-x64@*/node_modules/@img/sharp-linux-x64/**',
+  './node_modules/.pnpm/@img+sharp-libvips-linux-x64@*/node_modules/@img/sharp-libvips-linux-x64/**',
 ];
 
 /** @type {import('next').NextConfig} */
