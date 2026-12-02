@@ -54,8 +54,7 @@ export async function fetchCatalogueStats(): Promise<CatalogueStats> {
         const { data, error } = await supabaseAnon
             .from('console_variants')
             .select(`
-                id, price_launch_usd, price_avg_usd,
-                battery_capacity_mah, battery_capacity_wh,
+                id, price_launch_usd, battery_capacity_mah, battery_capacity_wh,
                 emulation_profiles(*),
                 console:consoles!inner(status, setup_ease_score, community_score)
             `)
@@ -75,7 +74,7 @@ export async function fetchCatalogueStats(): Promise<CatalogueStats> {
             const bucket = stats[cs.reach];
             bucket.scores.push(cs.score);
 
-            const price = row.price_avg_usd ?? row.price_launch_usd ?? null;
+            const price = row.price_launch_usd ?? null;
             if (price && price > 0) {
                 bucket.prices.push(Number(price));
                 const v = scorePerDollar(cs.score, Number(price));

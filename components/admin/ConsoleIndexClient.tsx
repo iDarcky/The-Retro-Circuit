@@ -25,7 +25,7 @@ interface AdminConsoleRow {
     device_category?: string | null;
     release_status?: string | null;
     manufacturer?: { name: string } | null;
-    variants?: { id: string; price_launch_usd?: number | null; price_avg_usd?: number | null; image_url?: string | null; cpu_model?: string | null; soc_name?: string | null; soc?: string | null; release_date?: string | null }[] | null;
+    variants?: { id: string; price_launch_usd?: number | null; image_url?: string | null; cpu_model?: string | null; soc_name?: string | null; release_date?: string | null }[] | null;
 }
 
 interface ConsoleIndexClientProps {
@@ -55,7 +55,7 @@ function getGaps(c: AdminConsoleRow): string[] {
     const hasImage = Boolean(c.image_url) || variants.some((v) => v.image_url);
     if (!hasImage) gaps.push('IMAGE');
     if (variants.length === 0) gaps.push('VARIANT');
-    else if (!variants.some((v) => (v.price_launch_usd ?? 0) > 0 || ((v as any).price_avg_usd ?? 0) > 0)) gaps.push('PRICE');
+    else if (!variants.some((v) => (v.price_launch_usd ?? 0) > 0)) gaps.push('PRICE');
     return gaps;
 }
 
@@ -68,8 +68,8 @@ function completeness(c: AdminConsoleRow): { done: number; total: number } {
     const checks = [
         Boolean(c.name && c.slug),
         variants.length > 0,
-        Boolean(v?.cpu_model || v?.soc_name || v?.soc),
-        (v?.price_launch_usd ?? 0) > 0 || (v?.price_avg_usd ?? 0) > 0,
+        Boolean(v?.cpu_model || v?.soc_name),
+        (v?.price_launch_usd ?? 0) > 0,
         Boolean(c.image_url) || variants.some((x) => x.image_url),
     ];
     return { done: checks.filter(Boolean).length, total: checks.length };

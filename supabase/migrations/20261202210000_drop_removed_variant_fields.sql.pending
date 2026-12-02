@@ -1,0 +1,117 @@
+-- Variant field cleanup, agreed with the owner on 2026-12-02 ("Variant fields: keep or remove" doc).
+-- Run only AFTER the editor/page code that stops reading these columns is deployed.
+-- Backup: schema backup_20261202 holds full copies of console_variants, variant_input_profile
+-- and emulation_profiles taken before any of the data moves.
+--
+-- Data already moved before this drop (2026-12-02):
+--   price_avg_usd     -> price_launch_usd where launch was empty (204 rows)
+--   os (proprietary names) -> ui_skin where ui_skin was empty
+--   soc_gen           -> folded into soc_name ("Snapdragon G3x" + "Gen 2")
+--   biometrics        -> has_fingerprint (68 rows)
+--   gpu_compute_units -> gpu_cores (1 row; the rest held only the word "CU")
+
+-- The new-variant trigger copies these columns from a sibling variant. Replace it first,
+-- or every new variant would fail once the columns are gone.
+create or replace function public.rc_clone_variant_profiles()
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to 'public', 'pg_temp'
+as $function$
+declare
+  source_variant_id uuid;
+begin
+  select v.id into source_variant_id
+  from public.console_variants v
+  where v.console_id = new.console_id and v.id <> new.id
+  order by v.is_default desc, v.created_at asc
+  limit 1;
+
+  if source_variant_id is not null then
+    insert into public.variant_input_profile (
+      variant_id,
+      dpad_tech, dpad_shape, dpad_placement,
+      face_button_count, face_button_tech, face_label_scheme,
+      stick_count, stick_tech, stick_layout, stick_clicks, stick_cap,
+      bumper_tech, trigger_tech, trigger_type, trigger_layout,
+      back_button_count, has_gyro, has_keyboard,
+      system_buttons_text,
+      touchpad_count, touchpad_clickable,
+      input_confidence, input_notes,
+      created_at, updated_at
+    )
+    select
+      new.id,
+      p.dpad_tech, p.dpad_shape, p.dpad_placement,
+      p.face_button_count, p.face_button_tech, p.face_label_scheme,
+      p.stick_count, p.stick_tech, p.stick_layout, p.stick_clicks, p.stick_cap,
+      p.bumper_tech, p.trigger_tech, p.trigger_type, p.trigger_layout,
+      p.back_button_count, p.has_gyro, p.has_keyboard,
+      p.system_buttons_text,
+      p.touchpad_count, p.touchpad_clickable,
+      p.input_confidence, p.input_notes,
+      timezone('utc', now()), timezone('utc', now())
+    from public.variant_input_profile p
+    where p.variant_id = source_variant_id
+    on conflict (variant_id) do nothing;
+  end if;
+
+  insert into public.variant_input_profile (variant_id) values (new.id) on conflict (variant_id) do nothing;
+
+  if source_variant_id is not null then
+    insert into public.emulation_profiles (
+      variant_id,
+      ps1_state, psp_state, vita_state,
+      gb_state, gbc_state, gba_state,
+      nes_state, snes_state, genesis_state, master_system,
+      saturn_state, dreamcast_state,
+      n64_state, nds_state,
+      gamecube_state, wii_state, wii_u,
+      ps2_state, ps3_state,
+      xbox, xbox_360,
+      x3ds_state, switch_state,
+      updated_at
+    )
+    select
+      new.id,
+      e.ps1_state, e.psp_state, e.vita_state,
+      e.gb_state, e.gbc_state, e.gba_state,
+      e.nes_state, e.snes_state, e.genesis_state, e.master_system,
+      e.saturn_state, e.dreamcast_state,
+      e.n64_state, e.nds_state,
+      e.gamecube_state, e.wii_state, e.wii_u,
+      e.ps2_state, e.ps3_state,
+      e.xbox, e.xbox_360,
+      e.x3ds_state, e.switch_state,
+      timezone('utc', now())
+    from public.emulation_profiles e
+    where e.variant_id = source_variant_id
+    on conflict (variant_id) do nothing;
+  end if;
+
+  insert into public.emulation_profiles (variant_id) values (new.id) on conflict (variant_id) do nothing;
+
+  return new;
+end;
+$function$;
+
+alter table public.console_variants
+  drop column if exists price_avg_usd,
+  drop column if exists os,
+  drop column if exists soc,
+  drop column if exists soc_gen,
+  drop column if exists gpu_driver,
+  drop column if exists benchmark_score,
+  drop column if exists performance_grade,
+  drop column if exists charging_tech,
+  drop column if exists cooling_solution,
+  drop column if exists biometrics,
+  drop column if exists gpu_compute_units;
+
+alter table public.variant_input_profile
+  drop column if exists system_button_set;
+
+alter table public.emulation_profiles
+  drop column if exists summary_text,
+  drop column if exists source,
+  drop column if exists last_verified;

@@ -94,7 +94,7 @@ export async function generateMetadata(props: Props) {
 const OS_LABEL: Record<string, string> = { android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const priceOf = (s: any): number | null => {
-    const p = Number(s?.price_launch_usd || s?.price_avg_usd) || null;
+    const p = Number(s?.price_launch_usd) || null;
     return p && p >= 20 ? Math.round(p) : null;
 };
 /** Count values, most common first: [["Android", 9], ["Linux", 4]]. */
@@ -142,7 +142,7 @@ export default async function FabricatorDetailPage(props: Props) {
             manufacturer:manufacturer(*),
             variants:console_variants(
                 id, variant_name, is_default, image_url, display_type,
-                price_launch_usd, price_avg_usd, release_date, release_date_precision,
+                price_launch_usd, release_date, release_date_precision,
                 os_family, soc_name, screen_size_inch
             )
         `)

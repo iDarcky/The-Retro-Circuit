@@ -70,9 +70,11 @@ const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Ent
 
 /* ---------- Text ---------- */
 
-export function TextInput({ label, value, onCommit, placeholder, hint, error, wide, mono, type = 'text' }: {
+export function TextInput({ label, value, onCommit, placeholder, hint, error, wide, mono, type = 'text', suggestions }: {
     label: string; value: string | null | undefined; onCommit: (v: string | null) => void;
     placeholder?: string; hint?: ReactNode; error?: string | null; wide?: boolean; mono?: boolean; type?: 'text' | 'url';
+    /** A pick list you can still type past: the box suggests these, and anything new is kept as typed. */
+    suggestions?: string[];
 }) {
     const id = useId();
     const { text, setText, editing } = useDraft(value ?? '', v => v);
@@ -86,12 +88,32 @@ export function TextInput({ label, value, onCommit, placeholder, hint, error, wi
             {/* type=search, not text: Dashlane and Chrome autofill leave search boxes alone,
                 and Dashlane ignored data-form-type on "Console name". */}
             <input id={id} aria-labelledby={`${id}-label`} type={type === 'url' ? 'url' : 'search'} {...noAutofill} className={`${box} px-3 ${mono ? 'font-mono' : ''} ${error ? boxError : ''}`}
-                value={text} placeholder={placeholder}
+                value={text} placeholder={placeholder} list={suggestions?.length ? `${id}-list` : undefined}
                 onFocus={() => { editing.current = true; }}
                 onChange={(e) => setText(e.target.value)}
                 onBlur={commit} onKeyDown={blurOnEnter} />
+            {!!suggestions?.length && (
+                <datalist id={`${id}-list`}>{suggestions.map(o => <option key={o} value={o} />)}</datalist>
+            )}
         </Field>
     );
+}
+
+/**
+ * A pick list that takes new values: shows the known values, and anything typed that
+ * is not on the list is saved as typed (and joins the list next time, because the list
+ * is read from what is already in the database).
+ */
+export function ComboInput({ label, value, onCommit, options, placeholder = 'Pick or type', hint, error, wide }: {
+    label: string; value: string | null | undefined; onCommit: (v: string | null) => void;
+    options: string[]; placeholder?: string; hint?: ReactNode; error?: string | null; wide?: boolean;
+}) {
+    // Match a known value regardless of case, so "ips lcd" saves as "IPS LCD".
+    const commit = (v: string | null) => {
+        const known = v ? options.find(o => o.toLowerCase() === v.toLowerCase()) : undefined;
+        onCommit(known ?? v);
+    };
+    return <TextInput label={label} value={value} onCommit={commit} placeholder={placeholder} hint={hint} error={error} wide={wide} suggestions={options} />;
 }
 
 export function TextArea({ label, value, onCommit, placeholder, hint, error, rows = 4, aside, wide = true }: {

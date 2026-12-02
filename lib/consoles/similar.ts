@@ -9,7 +9,7 @@ import type { CardDevice } from '../../components/browse-v2/DeviceCard';
  * release year, so a 2026 device is not paired with one from 2019. */
 
 const priceOf = (s: any): number | null => {
-    const p = Number(s?.price_launch_usd || s?.price_avg_usd) || null;
+    const p = Number(s?.price_launch_usd) || null;
     return p && p >= 20 ? Math.round(p) : null;
 };
 const yearOf = (s: any): number | null => (s?.release_date ? Number(String(s.release_date).slice(0, 4)) || null : null);

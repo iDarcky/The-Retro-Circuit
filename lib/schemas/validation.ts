@@ -118,7 +118,6 @@ export const VariantInputProfileSchema = z.object({
   has_rumble: safeTriBoolean,
   has_keyboard: safeBoolean,
   // keyboard_type: safeString, - Removed
-  system_button_set: safeEnum(['minimal', 'standard', 'extended', 'unknown']),
   system_buttons_text: safeString,
   touchpad_count: safeNumber,
   touchpad_clickable: safeBoolean,
@@ -147,7 +146,6 @@ export const ConsoleVariantSchema = z.object({
   release_date_precision: z.enum(['year', 'month', 'day']).nullable().optional(),
   model_no: safeString,
   price_launch_usd: safeNumber,
-  price_avg_usd: safeNumber,
   amazon_asin: safeString.nullable().optional(),
   image_url: safeString,
 
@@ -163,22 +161,16 @@ export const ConsoleVariantSchema = z.object({
   gpu_model: safeString,
   gpu_architecture: safeString,
   gpu_cores: safeNumber,
-  gpu_compute_units: safeString,
   gpu_clock_mhz: safeNumber,
   gpu_clock_min_mhz: safeNumber,
   gpu_teraflops: safeNumber,
 
-  os: safeString,
   os_family: safeEnum(['android', 'linux', 'steamos', 'windows', 'proprietary', 'other'] as const),
   os_version: safeString,
   os_secondary_family: safeEnum(['android', 'linux', 'steamos', 'windows', 'proprietary', 'other'] as const),
   os_secondary_version: safeString,
-  soc: safeString,
   cpu_arch: safeEnum(['arm64', 'arm32', 'x86_64', 'other'] as const),
   vulkan_support: safeString,
-  gpu_driver: safeString,
-  benchmark_score: safeNumber,
-  performance_grade: safeString,
 
   // Memory
   ram_mb: safeNumber,
@@ -216,7 +208,6 @@ export const ConsoleVariantSchema = z.object({
   // --- Batch B: structured replacements for the imported free text ----------
   soc_vendor: safeString,
   soc_name: safeString,
-  soc_gen: safeString,
   gpu_vendor: safeString,
   gpu_name: safeString,
   cpu_clusters: CpuClusterSchema.array().nullable().optional(),
@@ -257,10 +248,8 @@ export const ConsoleVariantSchema = z.object({
   battery_type: safeString,
   battery_swappable: safeTriBoolean,
   charging_speed_w: safeNumber,
-  charging_tech: safeString,
   tdp_wattage: safeNumber,
   weight_g: safeNumber,
-  cooling_solution: safeString,
   body_material: safeString,
   available_colors: safeString,
 
@@ -271,7 +260,7 @@ export const ConsoleVariantSchema = z.object({
   headphone_jack_position: safeEnum(['top', 'bottom', 'left', 'right', 'back'] as const),
   has_microphone: safeBoolean,
   camera_specs: safeString,
-  biometrics: safeString,
+  has_fingerprint: safeTriBoolean,
   sensors: safeString,
 
   // IO & Connectivity
@@ -292,5 +281,6 @@ export const ConsoleVariantSchema = z.object({
   width_mm: safeNumber,
   height_mm: safeNumber,
   depth_mm: safeNumber,
+  depth_max_mm: safeNumber,
   ui_skin: safeString,
 }).merge(VariantInputProfileSchema.partial()); // Merging the new schema allows the new keys to pass validation

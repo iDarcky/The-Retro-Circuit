@@ -89,8 +89,10 @@ export async function generateMetadata(props: Props) {
       specsParts.push(ff);
     }
 
-    if (defaultVar && defaultVar.os) {
-      specsParts.push(defaultVar.os);
+    if (defaultVar && defaultVar.os_family) {
+      const OS_NAME: Record<string, string> = { android: 'Android', linux: 'Linux', steamos: 'SteamOS', windows: 'Windows' };
+      const fam = OS_NAME[String(defaultVar.os_family)];
+      if (fam) specsParts.push([fam, defaultVar.os_version].filter(Boolean).join(' '));
     }
 
     const mfgName = data.manufacturer?.name ? data.manufacturer.name + ' ' : '';
@@ -190,7 +192,7 @@ export default async function ConsoleSpecsPage(props: Props) {
   let hasAsin = false;
   if (consoleData.variants && Array.isArray(consoleData.variants)) {
     consoleData.variants.forEach((v) => {
-      const price = (v as any).price_avg_usd || v.price_launch_usd || 0;
+      const price = v.price_launch_usd || 0;
       if (price > 0) {
         offerCount += 1;
         if (price < minPrice) minPrice = price;

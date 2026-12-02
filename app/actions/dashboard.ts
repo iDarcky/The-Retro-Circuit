@@ -41,7 +41,6 @@ type Row = {
         id: string;
         image_url: string | null;
         price_launch_usd: number | null;
-        price_avg_usd: number | null;
         amazon_asin: string | null;
         release_date: string | null;
     }[] | null;
@@ -58,7 +57,7 @@ function gapsFor(c: Row): string[] {
     const hasImage = Boolean(c.image_url) || variants.some(v => v.image_url);
     if (!hasImage) gaps.push('IMAGE');
     if (variants.length === 0) gaps.push('VARIANT');
-    else if (!variants.some(v => (v.price_launch_usd ?? 0) > 0 || (v.price_avg_usd ?? 0) > 0)) gaps.push('PRICE');
+    else if (!variants.some(v => (v.price_launch_usd ?? 0) > 0)) gaps.push('PRICE');
     return gaps;
 }
 
@@ -88,7 +87,7 @@ export async function fetchAdminDashboard(): Promise<AdminDashboard> {
             .select(`
                 id, name, slug, status, image_url, release_status,
                 manufacturer:manufacturer(name),
-                variants:console_variants(id, image_url, price_launch_usd, price_avg_usd, amazon_asin, release_date)
+                variants:console_variants(id, image_url, price_launch_usd, amazon_asin, release_date)
             `)
             .order('name');
 

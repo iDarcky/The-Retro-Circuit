@@ -93,10 +93,21 @@ async function writeLinks(supabase: any, consoleId: string, links: InputLink[], 
   if (error) console.error(`  ! links failed for ${slug}: ${error.message}`);
 }
 
+/* Columns dropped in the Dec 2026 field cleanup. The converter still emits some of them;
+ * they are skipped here so an import doesn't fail on a column that no longer exists. */
+const DROPPED_VARIANT = ['price_avg_usd', 'os', 'soc', 'soc_gen', 'gpu_driver', 'benchmark_score', 'performance_grade',
+  'charging_tech', 'cooling_solution', 'biometrics', 'gpu_compute_units'];
+const DROPPED_EMULATION = ['summary_text', 'source', 'last_verified'];
+const without = (o: Record<string, any>, keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+
 /** Insert a console's variants, their emulation profiles and their input profiles. */
 async function writeVariants(supabase: any, consoleId: string, variants: InputVariant[], slug: string) {
-  for (const v of variants) {
-    const { emulation, input_profile, ...variantFields } = v;
+  for (const raw of variants) {
+    const v: any = { ...raw };
+    if (v.price_avg_usd && !v.price_launch_usd) v.price_launch_usd = v.price_avg_usd;
+    const { emulation: emuRaw, input_profile, ...rest } = v;
+    const variantFields = without(rest, DROPPED_VARIANT);
+    const emulation = emuRaw ? without(emuRaw, DROPPED_EMULATION) : emuRaw;
     const { data: newVariant, error: vErr } = await supabase
       .from('console_variants')
       .insert([{ ...variantFields, console_id: consoleId }])

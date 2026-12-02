@@ -234,3 +234,31 @@ export async function fetchBuyClicks(): Promise<HubClicks | null> {
     if (!ctx) return null;
     return fetchClicks();
 }
+
+/** Variant columns that are typed pick lists in the editor. */
+const VARIANT_LIST_COLUMNS = [
+    'display_type', 'second_screen_display_type', 'ram_type', 'storage_type', 'wifi_specs', 'bluetooth_specs',
+    'cellular_connectivity', 'video_out', 'battery_type', 'body_material',
+] as const;
+export type VariantListColumn = typeof VARIANT_LIST_COLUMNS[number];
+
+/**
+ * What has already been typed into each pick-list column, most used first. The editor
+ * merges these with its starter lists, so a new value typed once is offered from then on.
+ */
+export async function fetchVariantValueLists(): Promise<Partial<Record<VariantListColumn, string[]>>> {
+    const ctx = await requireAdmin();
+    if (!ctx) return {};
+    const { data, error } = await ctx.supabase.from('console_variants').select(VARIANT_LIST_COLUMNS.join(', '));
+    if (error || !data) return {};
+    const out: Partial<Record<VariantListColumn, string[]>> = {};
+    for (const col of VARIANT_LIST_COLUMNS) {
+        const counts = new Map<string, number>();
+        for (const row of data as any[]) {
+            const v = typeof row[col] === 'string' ? row[col].trim() : '';
+            if (v && v !== 'false' && v !== 'true') counts.set(v, (counts.get(v) ?? 0) + 1);
+        }
+        out[col] = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+    }
+    return out;
+}

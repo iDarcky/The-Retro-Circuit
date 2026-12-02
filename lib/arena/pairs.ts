@@ -71,7 +71,7 @@ async function buildArenaPairs(): Promise<string[]> {
     try {
         const { data, error } = await supabaseAnon
             .from('consoles')
-            .select('slug, manufacturer:manufacturer(name), variants:console_variants(slug, is_default, price_launch_usd, price_avg_usd, release_date)')
+            .select('slug, manufacturer:manufacturer(name), variants:console_variants(slug, is_default, price_launch_usd, release_date)')
             .eq('status', 'published');
         if (error) throw error;
 
@@ -86,7 +86,7 @@ async function buildArenaPairs(): Promise<string[]> {
                 .filter((v: any) => v.slug)
                 .map((v: any) => ({
                     slug: v.slug,
-                    price: v.price_avg_usd || v.price_launch_usd || 0,
+                    price: v.price_launch_usd || 0,
                 }))
                 .sort((a: any, b: any) => (a.price || Infinity) - (b.price || Infinity));
             if (withSlugs.length < 2) continue;
@@ -103,7 +103,7 @@ async function buildArenaPairs(): Promise<string[]> {
         const rows: PairRow[] = (data || []).map((c: any) => {
             const variants = c.variants || [];
             const prices = variants
-                .map((v: any) => v.price_avg_usd || v.price_launch_usd || 0)
+                .map((v: any) => v.price_launch_usd || 0)
                 .filter((p: number) => p > 0);
             const dates = variants.map((v: any) => v.release_date).filter(Boolean).sort();
             const mfg = Array.isArray(c.manufacturer) ? c.manufacturer[0] : c.manufacturer;

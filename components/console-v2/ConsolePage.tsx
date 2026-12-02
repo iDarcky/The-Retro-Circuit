@@ -43,7 +43,7 @@ const OS_LABEL: Record<string, string> = {
 const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC gaming', fpga: 'FPGA', legacy: 'Classic' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
-    const p = v?.price_avg_usd ?? v?.price_launch_usd ?? null;
+    const p = v?.price_launch_usd ?? null;
     return typeof p === 'number' && p > 0 ? p : null;
 };
 
@@ -155,7 +155,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const year = specs.release_date ? String(specs.release_date).slice(0, 4) : null;
     const os = specs.os_family
         ? [OS_LABEL[specs.os_family] ?? cap(specs.os_family), specs.os_version].filter(Boolean).join(' ')
-        : (specs.os ? String(specs.os) : null);
+        : null;
     const meta = [
         CATEGORY_LABEL[String(c.device_category ?? '')] ?? null,
         c.form_factor ? cap(String(c.form_factor)) : null,
@@ -166,7 +166,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         ? `${specs.width_mm} × ${specs.height_mm} × ${specs.depth_mm} mm` : null;
     const ram = specs.ram_mb ? (specs.ram_mb >= 1024 ? `${parseFloat((specs.ram_mb / 1024).toFixed(1))} GB` : `${specs.ram_mb} MB`) : null;
     const keySpecs = ([
-        ['Chip', specs.soc_name || specs.soc || specs.cpu_model || null, os || specs.soc_vendor || null],
+        ['Chip', specs.soc_name || specs.cpu_model || null, os || specs.soc_vendor || null],
         ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type || null],
         ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
         ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],

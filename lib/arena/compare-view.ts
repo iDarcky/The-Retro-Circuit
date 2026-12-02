@@ -70,7 +70,7 @@ const yesNo = (v: unknown): string | null => (v === true ? 'Yes' : v === false ?
 const fmt = (n: number, unit = '') => `${Number.isInteger(n) ? n : Math.round(n * 10) / 10}${unit}`;
 
 export function chipOf(v: V): string | null {
-    return text(v.soc_name) ?? text(v.soc) ?? text(v.cpu_model);
+    return text(v.soc_name) ?? text(v.cpu_model);
 }
 
 export function ramGb(v: V): number | null {
@@ -87,7 +87,7 @@ export function priceOf(v: V): number | null {
 function osOf(v: V): string | null {
     const fam = text(v.os_family);
     if (fam && v.os_version) return `${fam} ${v.os_version}`;
-    return text(v.os) ?? fam;
+    return fam;
 }
 
 /* ---------- rows ---------- */
