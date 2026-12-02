@@ -35,9 +35,12 @@ export function Section({ id, title, hint, filled, total, open, onToggle, narrow
                 <span className="ml-auto">{typeof filled === 'number' && typeof total === 'number' && <Counter filled={filled} total={total} />}</span>
             </button>
             {open && (
-                <div className={`border-t border-line px-5 py-5 grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
+                // A form only so password managers can be told to stay out: Dashlane reads
+                // data-form-type from the form, not just the field. It never submits.
+                <form data-form-type="other" autoComplete="off" noValidate onSubmit={(e) => e.preventDefault()}
+                    className={`border-t border-line px-5 py-5 grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
                     {children}
-                </div>
+                </form>
             )}
         </section>
     );

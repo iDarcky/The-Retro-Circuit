@@ -88,9 +88,9 @@ export function TextInput({ label, value, onCommit, placeholder, hint, error, wi
     );
 }
 
-export function TextArea({ label, value, onCommit, placeholder, hint, error, rows = 4, aside }: {
+export function TextArea({ label, value, onCommit, placeholder, hint, error, rows = 4, aside, wide = true }: {
     label: string; value: string | null | undefined; onCommit: (v: string | null) => void;
-    placeholder?: string; hint?: ReactNode; error?: string | null; rows?: number; aside?: ReactNode;
+    placeholder?: string; hint?: ReactNode; error?: string | null; rows?: number; aside?: ReactNode; wide?: boolean;
 }) {
     const id = useId();
     const { text, setText, editing } = useDraft(value ?? '', v => v);
@@ -100,7 +100,7 @@ export function TextArea({ label, value, onCommit, placeholder, hint, error, row
         if (next !== (value ?? null)) onCommit(next);
     };
     return (
-        <Field label={label} hint={hint} error={error} htmlFor={id} wide aside={aside}>
+        <Field label={label} hint={hint} error={error} htmlFor={id} wide={wide} aside={aside}>
             <textarea id={id} {...noAutofill} rows={rows}
                 className={`${box} h-auto px-3 py-2 leading-relaxed resize-y ${error ? boxError : ''}`}
                 value={text} placeholder={placeholder}

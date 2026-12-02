@@ -6,6 +6,7 @@ import type { Manufacturer } from '../../lib/types';
 import { addConsole } from '../../app/actions/consoles';
 import { addConsoleVariant } from '../../app/actions/variants';
 import { FORM_FACTORS } from './ConsoleDetailsEditor';
+import { SelectControl, noAutofill } from './kit/fields';
 import { adminInputClass, adminLabelClass, adminNoteClass, adminErrorClass, mainBtn, outlineBtn } from './shell/ui';
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
@@ -55,28 +56,24 @@ export default function NewConsoleDialog({ manufacturers, onClose }: { manufactu
 
     return (
         <div className="fixed inset-0 z-[70] flex items-start justify-center bg-surface-page/90 p-4 pt-[12vh]" onClick={onClose}>
-            <form role="dialog" aria-modal="true" aria-labelledby="new-console-title" onSubmit={create}
+            <form role="dialog" aria-modal="true" aria-labelledby="new-console-title" onSubmit={create} autoComplete="off" data-form-type="other"
                 onClick={(e) => e.stopPropagation()}
                 className="w-full max-w-[480px] bg-surface-card border border-line-strong p-5 space-y-4">
                 <h2 id="new-console-title" className="font-pixel text-[14px] text-fg">New console</h2>
                 <div>
                     <label className={adminLabelClass} htmlFor="nc-name">Name</label>
-                    <input id="nc-name" ref={nameRef} className={adminInputClass} value={name} autoComplete="off" data-1p-ignore data-lpignore="true"
+                    <input id="nc-name" ref={nameRef} className={adminInputClass} value={name} {...noAutofill}
                         onChange={(e) => setName(e.target.value)} placeholder="e.g. RG35XX Pro" />
                     {name && <p className={`${adminNoteClass} font-mono`}>/consoles/{slugify(name)}</p>}
                 </div>
                 <div>
                     <label className={adminLabelClass} htmlFor="nc-brand">Brand</label>
-                    <select id="nc-brand" className={adminInputClass} value={brand} onChange={(e) => setBrand(e.target.value)}>
-                        <option value="">Pick a brand</option>
-                        {sorted.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-                    </select>
+                    <SelectControl id="nc-brand" value={brand || null} onCommit={(v) => setBrand(v ?? '')} clearable={false}
+                        placeholder="Pick a brand" options={sorted.map(m => ({ value: m.id, label: m.name }))} />
                 </div>
                 <div>
                     <label className={adminLabelClass} htmlFor="nc-ff">Form factor</label>
-                    <select id="nc-ff" className={adminInputClass} value={formFactor} onChange={(e) => setFormFactor(e.target.value)}>
-                        {FORM_FACTORS.map(f => <option key={f} value={f}>{f}</option>)}
-                    </select>
+                    <SelectControl id="nc-ff" value={formFactor} onCommit={(v) => setFormFactor(v ?? FORM_FACTORS[0])} clearable={false} options={FORM_FACTORS} />
                 </div>
                 {error && <p className={adminErrorClass}>{error}</p>}
                 <div className="flex gap-2 pt-1">

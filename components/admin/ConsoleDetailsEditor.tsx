@@ -1,23 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ConsoleDetails, Manufacturer } from '../../lib/types';
 import { updateConsole, deleteConsole } from '../../app/actions/consoles';
 import { buildSummary } from '../../lib/scoring/verdict';
-import ImageUpload from '../ui/ImageUpload';
 import ConsoleGalleryManager from './ConsoleGalleryManager';
 import ConsoleCommerceSection from './ConsoleCommerceSection';
 import type { LinkReviewRow } from '../../app/actions/commerce';
-import {
-    adminInputClass, adminTextareaClass, adminLabelClass, adminNoteClass, adminErrorClass,
-    EditorSection, isFilled, outlineBtn, type SaveState,
-} from './shell/ui';
+import { TextInput, TextArea, Select, Segmented, Switch, Field, noAutofill } from './kit/fields';
+import { ImageField } from './kit/ImageField';
+import { Section, Group, type SaveState } from './kit/layout';
 
 /**
- * What every variant of a console shares: name, brand, photo, words, buy links. Saves a
- * moment after each change and sends only the fields that changed, so a status change is
- * one deliberate write and nothing else rides along with it.
+ * What every variant of a console shares: name, brand, photos, words, buy links.
+ *
+ * Each field saves on its own when it is committed (leaving a typed box, or clicking a
+ * choice), and only that field is sent. Saves run one after another so two quick changes
+ * cannot overtake each other.
  */
 
 const CATEGORIES = [
@@ -31,7 +31,7 @@ const STATUSES = [
     { value: 'review', label: 'Review' },
     { value: 'published', label: 'Published' },
     { value: 'archived', label: 'Archived' },
-];
+] as const;
 const RELEASE = [
     { value: 'released', label: 'Released' },
     { value: 'upcoming', label: 'Upcoming' },
@@ -39,8 +39,8 @@ const RELEASE = [
     { value: 'discontinued', label: 'Discontinued' },
 ];
 export const FORM_FACTORS = ['Horizontal', 'Vertical', 'Clamshell', 'Other'];
+const SCORES = ['1', '2', '3', '4', '5'].map(v => ({ value: v, label: v }));
 
-/** Console columns this editor writes. Anything else on the row is left alone. */
 const EDITABLE = [
     'name', 'manufacturer_id', 'form_factor', 'device_category', 'status', 'release_status', 'is_featured',
     'image_url', 'description', 'pros', 'cons', 'setup_ease_score', 'community_score',
@@ -49,9 +49,9 @@ const EDITABLE = [
 type Key = typeof EDITABLE[number];
 
 const pick = (c: any) => Object.fromEntries(EDITABLE.map(k => [k, c?.[k] ?? null])) as Record<Key, any>;
-const linesOf = (v: any): string => (Array.isArray(v) ? v.join('\n') : '');
-const toLines = (s: string): string[] | null => {
-    const out = s.split('\n').map(l => l.trim()).filter(Boolean);
+const filled = (v: unknown) => !(v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0));
+const toLines = (s: string | null): string[] | null => {
+    const out = (s ?? '').split('\n').map(l => l.trim()).filter(Boolean);
     return out.length ? out : null;
 };
 
@@ -59,7 +59,7 @@ export const CONSOLE_SECTIONS = [
     { id: 'cs-basics', title: 'Basics' },
     { id: 'cs-photos', title: 'Photos' },
     { id: 'cs-words', title: 'Description and verdict' },
-    { id: 'cs-finder', title: 'Finder traits' },
+    { id: 'cs-finder', title: 'Score inputs' },
     { id: 'cs-extras', title: 'Cartridges and extras' },
     { id: 'cs-links', title: 'Buy and review links' },
 ];
@@ -77,58 +77,27 @@ export default function ConsoleDetailsEditor({
     const [data, setData] = useState<Record<Key, any>>(() => pick(initialConsole));
     const [errors, setErrors] = useState<Partial<Record<Key | 'slug', string>>>({});
     const [open, setOpen] = useState<Record<string, boolean>>({ 'cs-basics': true, 'cs-photos': true, 'cs-words': true });
-    const [prosText, setProsText] = useState(linesOf((initialConsole as any).pros));
-    const [consText, setConsText] = useState(linesOf((initialConsole as any).cons));
     const [summaryNote, setSummaryNote] = useState<string | null>(null);
-
-    // Changing the slug changes the page address, so it is never autosaved.
     const [slugDraft, setSlugDraft] = useState(initialConsole.slug);
     const [slugBusy, setSlugBusy] = useState(false);
+    const queue = useRef<Promise<void>>(Promise.resolve());
 
-    const saved = useRef<Record<Key, any>>(pick(initialConsole));
-    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const latest = useRef(data);
-    latest.current = data;
-
-    const validate = (d: Record<Key, any>) => {
-        const e: Partial<Record<Key, string>> = {};
-        if (!String(d.name || '').trim()) e.name = 'A console needs a name.';
-        if (!d.manufacturer_id) e.manufacturer_id = 'Pick a brand.';
-        if (d.status === 'published' && !d.image_url) e.status = 'Add a photo before publishing.';
-        return e;
-    };
-
-    const save = async () => {
-        const d = latest.current;
-        const e = validate(d);
-        setErrors(prev => ({ ...e, slug: prev.slug }));
-        if (Object.keys(e).length) { onStatus('error', `Not saved: ${Object.values(e)[0]}`); return; }
-
-        const diff: Record<string, any> = {};
-        for (const k of EDITABLE) if (JSON.stringify(d[k]) !== JSON.stringify(saved.current[k])) diff[k] = d[k];
-        if (!Object.keys(diff).length) { onStatus('saved'); return; }
-
+    /** Commit one field: show it at once, then save it after any save still running. */
+    const set = (k: Key) => (v: any) => {
+        if (k === 'name' && !String(v ?? '').trim()) { setErrors(e => ({ ...e, name: 'A console needs a name.' })); return; }
+        if (k === 'manufacturer_id' && !v) { setErrors(e => ({ ...e, manufacturer_id: 'Pick a brand.' })); return; }
+        if (k === 'status' && v === 'published' && !data.image_url) { setErrors(e => ({ ...e, status: 'Add a main photo before publishing.' })); return; }
+        if (k === 'image_url' && !v && data.status === 'published') { setErrors(e => ({ ...e, image_url: 'A published console needs a main photo.' })); return; }
+        setErrors(e => ({ ...e, [k]: undefined }));
+        setData(p => ({ ...p, [k]: v }));
         onStatus('saving');
-        const res = await updateConsole(initialConsole.id, diff as any);
-        if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
-        saved.current = { ...saved.current, ...diff };
-        onStatus('saved', diff.status === 'published' ? 'Published' : undefined);
-        if ('status' in diff || 'name' in diff || 'manufacturer_id' in diff) router.refresh();
+        queue.current = queue.current.then(async () => {
+            const res = await updateConsole(initialConsole.id, { [k]: v } as any);
+            if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
+            onStatus('saved', k === 'status' && v === 'published' ? 'Published' : undefined);
+            if (k === 'status' || k === 'name' || k === 'manufacturer_id') router.refresh();
+        });
     };
-    const saveRef = useRef(save);
-    saveRef.current = save;
-
-    const set = (k: Key, v: any) => {
-        setData(prev => ({ ...prev, [k]: v }));
-        setErrors(prev => ({ ...prev, [k]: undefined }));
-        onStatus('dirty');
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => { void saveRef.current(); }, 1000);
-    };
-
-    useEffect(() => () => {
-        if (timer.current) { clearTimeout(timer.current); void saveRef.current(); }
-    }, []);
 
     const saveSlug = async () => {
         const s = slugDraft.trim();
@@ -167,7 +136,7 @@ export default function ConsoleDetailsEditor({
             profile,
         });
         if (!text) { setSummaryNote('Not enough specs filled in for a useful draft yet.'); return; }
-        set('description', text);
+        set('description')(text);
         setSummaryNote('Drafted from the specs. Rewrite anything opinionated by hand.');
     };
 
@@ -178,159 +147,94 @@ export default function ConsoleDetailsEditor({
         else onStatus('error', res.message || 'Could not delete');
     };
 
-    const count = (keys: Key[]) => ({ filled: keys.filter(k => isFilled(data[k])).length, total: keys.length });
-    const grid = narrow ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4';
-    const toggle = (id: string) => setOpen(p => ({ ...p, [id]: !p[id] }));
-    const err = (k: Key | 'slug') => errors[k] ? <p className={adminErrorClass}>{errors[k]}</p> : null;
-    const errBorder = (k: Key | 'slug') => errors[k] ? '!border-status-error' : '';
-
-    const select = (k: Key, label: string, options: { value: string; label: string }[], allowEmpty = false) => (
-        <div>
-            <label className={adminLabelClass} htmlFor={`c-${k}`}>{label}</label>
-            <select id={`c-${k}`} className={`${adminInputClass} ${errBorder(k)}`} value={data[k] ?? ''}
-                onChange={(e) => set(k, e.target.value || null)}>
-                {allowEmpty && <option value="">Not set</option>}
-                {data[k] && !options.some(o => o.value === data[k]) && <option value={data[k]}>{data[k]}</option>}
-                {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            {err(k)}
-        </div>
-    );
-    const text = (k: Key, label: string, placeholder?: string, note?: string) => (
-        <div>
-            <label className={adminLabelClass} htmlFor={`c-${k}`}>{label}</label>
-            <input id={`c-${k}`} type="text" autoComplete="off" data-lpignore="true" data-1p-ignore
-                className={`${adminInputClass} ${errBorder(k)}`} value={data[k] ?? ''} placeholder={placeholder}
-                onChange={(e) => set(k, e.target.value || null)} />
-            {note && <p className={adminNoteClass}>{note}</p>}
-            {err(k)}
-        </div>
-    );
-    const check = (k: Key, label: string) => (
-        <label className="flex items-center gap-3 h-10 px-3 border border-line-strong cursor-pointer hover:border-fg-muted text-ds-label font-normal text-fg self-end">
-            <input type="checkbox" checked={!!data[k]} onChange={() => set(k, !data[k])} className="w-4 h-4 accent-violet-500" />
-            {label}
-        </label>
-    );
-    const score = (k: Key, label: string, note: string) => (
-        <div>
-            <label className={adminLabelClass} htmlFor={`c-${k}`}>{label}</label>
-            <select id={`c-${k}`} className={adminInputClass} value={data[k] ?? ''}
-                onChange={(e) => set(k, e.target.value ? Number(e.target.value) : null)}>
-                <option value="">Not set</option>
-                {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
-            </select>
-            <p className={adminNoteClass}>{note}</p>
-        </div>
-    );
+    const count = (keys: Key[]) => ({ filled: keys.filter(k => filled(data[k])).length, total: keys.length });
+    const sec = (id: string) => ({ id, open: !!open[id], onToggle: () => setOpen(p => ({ ...p, [id]: !p[id] })), narrow });
     const words = String(data.description || '').trim();
+    const brandOptions = manufacturers.map(m => ({ value: m.id, label: m.name })).sort((a, b) => a.label.localeCompare(b.label));
 
     return (
         <div>
-            <EditorSection id="cs-basics" title="Basics" {...count(['name', 'manufacturer_id', 'form_factor', 'device_category', 'release_status'])}
-                open={!!open['cs-basics']} onToggle={() => toggle('cs-basics')}>
-                <div className={grid}>
-                    {text('name', 'Console name')}
-                    <div>
-                        <label className={adminLabelClass} htmlFor="c-slug">Page address</label>
-                        <div className="flex gap-2">
-                            <span className="hidden sm:flex items-center text-ds-label text-fg-muted font-mono">/consoles/</span>
-                            <input id="c-slug" type="text" autoComplete="off" className={`${adminInputClass} font-mono ${errBorder('slug')}`}
-                                value={slugDraft} onChange={(e) => { setSlugDraft(e.target.value.toLowerCase()); setErrors(p => ({ ...p, slug: undefined })); }} />
-                            {slugDraft !== initialConsole.slug && (
-                                <button type="button" className={outlineBtn} onClick={saveSlug} disabled={slugBusy}>{slugBusy ? 'Saving…' : 'Change'}</button>
-                            )}
+            <Section title="Basics" {...sec('cs-basics')} {...count(['name', 'manufacturer_id', 'form_factor', 'device_category', 'release_status'])}>
+                <TextInput label="Console name" value={data.name} onCommit={set('name')} error={errors.name} />
+                <Field label="Page address" error={errors.slug} hint={errors.slug ? undefined : 'Not saved on its own: changing it moves the page.'}>
+                    <div className="flex gap-2">
+                        <div className={`flex flex-1 min-w-0 h-10 bg-surface-raised border ${errors.slug ? 'border-status-error' : 'border-line focus-within:border-fg-secondary'}`}>
+                            <span className="flex items-center pl-3 font-mono text-ds-label text-fg-muted">/consoles/</span>
+                            <input {...noAutofill} aria-label="Page address" value={slugDraft}
+                                onChange={(e) => { setSlugDraft(e.target.value.toLowerCase()); setErrors(p => ({ ...p, slug: undefined })); }}
+                                className="flex-1 min-w-0 bg-transparent pr-3 font-mono text-ds-body text-fg focus:outline-none" />
                         </div>
-                        <p className={adminNoteClass}>Not autosaved: changing it moves the page.</p>
-                        {err('slug')}
-                    </div>
-                    {select('manufacturer_id', 'Brand', manufacturers.map(m => ({ value: m.id, label: m.name })), true)}
-                    {select('form_factor', 'Form factor', FORM_FACTORS.map(f => ({ value: f, label: f })), true)}
-                    {select('device_category', 'Category', CATEGORIES)}
-                    {select('release_status', 'Release status', RELEASE)}
-                    {select('status', 'Visibility', STATUSES)}
-                    {check('is_featured', 'Featured on the home page')}
-                </div>
-            </EditorSection>
-
-            <EditorSection id="cs-photos" title="Photos" {...count(['image_url'])}
-                open={!!open['cs-photos']} onToggle={() => toggle('cs-photos')}>
-                <div className="space-y-6">
-                    <div>
-                        <span className={adminLabelClass}>Main photo</span>
-                        <ImageUpload value={data.image_url} onChange={(url) => set('image_url', url || null)} />
-                        <p className={adminNoteClass}>Needed to publish. Used on cards, the console page and share images.</p>
-                        {err('image_url')}
-                    </div>
-                    <div>
-                        <span className={adminLabelClass}>Gallery</span>
-                        <ConsoleGalleryManager consoleId={initialConsole.id} />
-                    </div>
-                </div>
-            </EditorSection>
-
-            <EditorSection id="cs-words" title="Description and verdict" {...count(['description', 'pros', 'cons'])}
-                open={!!open['cs-words']} onToggle={() => toggle('cs-words')}>
-                <div className="space-y-4">
-                    <div>
-                        <div className="flex items-end justify-between gap-3 mb-1.5">
-                            <label className="text-ds-label font-normal text-fg-secondary" htmlFor="c-description">Description</label>
-                            <button type="button" onClick={draftSummary} className="text-ds-label font-normal text-page hover:text-fg">
-                                {words ? 'Redraft from specs' : 'Draft from specs'}
+                        {slugDraft !== initialConsole.slug && (
+                            <button type="button" onClick={saveSlug} disabled={slugBusy}
+                                className="h-10 px-4 border border-fg-muted text-ds-label text-fg hover:bg-fg hover:text-surface-page">
+                                {slugBusy ? 'Saving…' : 'Change'}
                             </button>
-                        </div>
-                        <textarea id="c-description" rows={6} className={adminTextareaClass} value={data.description ?? ''}
-                            onChange={(e) => { set('description', e.target.value || null); setSummaryNote(null); }} />
-                        <p className={`${adminNoteClass} flex justify-between gap-3`}>
-                            <span>{summaryNote || 'Shown at the top of the console page. Unique words here are what search engines index.'}</span>
-                            <span className="tabular-nums shrink-0">{words ? `${words.split(/\s+/).length} words` : 'Empty'}</span>
-                        </p>
+                        )}
                     </div>
-                    <div className={narrow ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 md:grid-cols-2 gap-5'}>
-                        <div>
-                            <label className={adminLabelClass} htmlFor="c-pros">Pros, one per line</label>
-                            <textarea id="c-pros" className={adminTextareaClass} value={prosText}
-                                onChange={(e) => { setProsText(e.target.value); set('pros', toLines(e.target.value)); }} />
-                        </div>
-                        <div>
-                            <label className={adminLabelClass} htmlFor="c-cons">Cons, one per line</label>
-                            <textarea id="c-cons" className={adminTextareaClass} value={consText}
-                                onChange={(e) => { setConsText(e.target.value); set('cons', toLines(e.target.value)); }} />
-                        </div>
-                    </div>
-                    <p className={adminNoteClass}>Pros and cons are saved but the console page does not show them yet.</p>
+                </Field>
+                <Select label="Brand" value={data.manufacturer_id} onCommit={set('manufacturer_id')} options={brandOptions} error={errors.manufacturer_id} clearable={false} placeholder="Pick a brand" />
+                <Segmented label="Form factor" value={data.form_factor} onCommit={set('form_factor')} options={FORM_FACTORS.map(f => ({ value: f, label: f }))} />
+                <Select label="Category" value={data.device_category} onCommit={set('device_category')} options={CATEGORIES} clearable={false} />
+                <Select label="Release status" value={data.release_status} onCommit={set('release_status')} options={RELEASE} clearable={false} />
+                <Group title="On the site" />
+                <Segmented label="Visibility" value={data.status} onCommit={(v) => v && set('status')(v)} options={[...STATUSES]}
+                    hint={errors.status ? <span className="text-status-error">{errors.status}</span> : 'Only published consoles show on the site.'} />
+                <div className="md:pt-7">
+                    <Switch label="Featured on the home page" checked={!!data.is_featured} onCommit={set('is_featured')} />
                 </div>
-            </EditorSection>
+            </Section>
 
-            <EditorSection id="cs-finder" title="Finder traits" {...count(['setup_ease_score', 'community_score'])}
-                open={!!open['cs-finder']} onToggle={() => toggle('cs-finder')}>
-                <div className={grid}>
-                    {score('setup_ease_score', 'Setup ease', '1 is fiddly, 5 works out of the box. Part of the Circuit Score.')}
-                    {score('community_score', 'Community', '1 is nobody, 5 is big and active. Part of the Circuit Score.')}
+            <Section title="Photos" {...sec('cs-photos')} {...count(['image_url'])}>
+                <ImageField label="Main photo" value={data.image_url} onCommit={set('image_url')}
+                    hint={errors.image_url ? <span className="text-status-error">{errors.image_url}</span> : 'Needed to publish. Used on cards, the console page and share images.'} />
+                <Group title="Gallery" />
+                <ConsoleGalleryManager consoleId={initialConsole.id} />
+            </Section>
+
+            <Section title="Description and verdict" {...sec('cs-words')} {...count(['description', 'pros', 'cons'])}>
+                <TextArea label="Description" value={data.description} rows={7}
+                    onCommit={(v) => { set('description')(v); setSummaryNote(null); }}
+                    aside={
+                        <span className="flex items-center gap-3">
+                            <span className="tabular-nums">{words ? `${words.split(/\s+/).length} words` : 'Empty'}</span>
+                            <button type="button" onClick={draftSummary} className="text-page hover:text-fg">{words ? 'Redraft from specs' : 'Draft from specs'}</button>
+                        </span>
+                    }
+                    hint={summaryNote || 'Shown at the top of the console page. Unique words here are what search engines index.'} />
+                <TextArea label="Pros" wide={false} rows={5} value={Array.isArray(data.pros) ? data.pros.join('\n') : ''}
+                    onCommit={(v) => set('pros')(toLines(v))} placeholder="One per line" />
+                <TextArea label="Cons" wide={false} rows={5} value={Array.isArray(data.cons) ? data.cons.join('\n') : ''}
+                    onCommit={(v) => set('cons')(toLines(v))} placeholder="One per line" />
+                <p className="col-span-full -mt-2 text-ds-caption text-fg-muted">Pros and cons are saved, but the console page does not show them yet.</p>
+            </Section>
+
+            <Section title="Score inputs" hint="Two hand-set parts of the Circuit Score" {...sec('cs-finder')} {...count(['setup_ease_score', 'community_score'])}>
+                <Segmented label="Setup ease" value={data.setup_ease_score != null ? String(data.setup_ease_score) : null}
+                    onCommit={(v) => set('setup_ease_score')(v ? Number(v) : null)} options={SCORES} hint="1 is fiddly, 5 works out of the box." />
+                <Segmented label="Community" value={data.community_score != null ? String(data.community_score) : null}
+                    onCommit={(v) => set('community_score')(v ? Number(v) : null)} options={SCORES} hint="1 is nobody, 5 is big and active." />
+            </Section>
+
+            <Section title="Cartridges and extras" {...sec('cs-extras')}>
+                <div className="col-span-full">
+                    <Switch label="Has a cartridge slot" checked={!!data.has_cartridge_slot} onCommit={set('has_cartridge_slot')} />
                 </div>
-            </EditorSection>
+                {!!data.has_cartridge_slot &&
+                    <TextInput label="Cartridge types" value={data.supported_cartridge_types} onCommit={set('supported_cartridge_types')} placeholder="e.g. Game Boy, GBA" />}
+                <TextInput label="Special chassis features" value={data.chassis_features} onCommit={set('chassis_features')} placeholder="e.g. dual screen, swivel" />
+            </Section>
 
-            <EditorSection id="cs-extras" title="Cartridges and extras"
-                open={!!open['cs-extras']} onToggle={() => toggle('cs-extras')}>
-                <div className={grid}>
-                    {check('has_cartridge_slot', 'Has a cartridge slot')}
-                    {data.has_cartridge_slot ? text('supported_cartridge_types', 'Cartridge types', 'e.g. Game Boy, GBA') : <span className="hidden md:block" />}
-                    {text('chassis_features', 'Special chassis features', 'e.g. dual screen, swivel')}
-                </div>
-            </EditorSection>
-
-            <EditorSection id="cs-links" title="Buy and review links" hint="Amazon IDs per variant, shop and review links"
-                open={!!open['cs-links']} onToggle={() => toggle('cs-links')}>
+            <Section title="Buy and review links" hint="Amazon IDs per variant, shop and review links" {...sec('cs-links')}>
                 <ConsoleCommerceSection console={initialConsole} initialLinks={initialLinks} />
-            </EditorSection>
+            </Section>
 
             {initialConsole.status === 'draft' && (
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                     <button type="button" onClick={handleDelete}
-                        className="inline-flex h-10 items-center px-4 border border-rose-400/40 text-status-error text-ds-label hover:bg-status-error hover:text-surface-page">
+                        className="h-10 px-4 border border-status-error text-status-error text-ds-label hover:bg-status-error hover:text-surface-page">
                         Delete this draft
                     </button>
-                    <span className={adminNoteClass}>Only drafts can be deleted.</span>
+                    <span className="text-ds-caption text-fg-muted">Only drafts can be deleted. Its variants go with it.</span>
                 </div>
             )}
         </div>
