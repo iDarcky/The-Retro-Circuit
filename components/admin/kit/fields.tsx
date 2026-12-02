@@ -79,7 +79,9 @@ export function TextInput({ label, value, onCommit, placeholder, hint, error, wi
     };
     return (
         <Field label={label} hint={hint} error={error} htmlFor={id} wide={wide}>
-            <input id={id} type={type} {...noAutofill} className={`${box} px-3 ${mono ? 'font-mono' : ''} ${error ? boxError : ''}`}
+            {/* type=search, not text: Dashlane and Chrome autofill leave search boxes alone,
+                and Dashlane ignored data-form-type on "Console name". */}
+            <input id={id} type={type === 'url' ? 'url' : 'search'} {...noAutofill} className={`${box} px-3 ${mono ? 'font-mono' : ''} ${error ? boxError : ''}`}
                 value={text} placeholder={placeholder}
                 onFocus={() => { editing.current = true; }}
                 onChange={(e) => setText(e.target.value)}
@@ -167,7 +169,7 @@ export function NumberInput({ label, value, onCommit, suffix, units, integer = f
     return (
         <Field label={label} hint={hint} error={error ?? localError} htmlFor={id} wide={wide}>
             <div className={`flex ${box} p-0 focus-within:border-fg-secondary ${error || localError ? boxError : ''}`}>
-                <input id={id} type="text" inputMode="decimal" {...noAutofill}
+                <input id={id} type="search" inputMode="decimal" {...noAutofill}
                     className="flex-1 min-w-0 bg-transparent px-3 text-ds-body text-fg tabular-nums placeholder:text-fg-muted focus:outline-none"
                     value={text} placeholder={placeholder}
                     onFocus={() => { editing.current = true; }}
@@ -357,7 +359,7 @@ export function Tags({ label, value, onCommit, placeholder = 'Type and press Ent
                             className="text-fg-muted hover:text-fg"><X size={12} /></button>
                     </span>
                 ))}
-                <input id={id} {...noAutofill} value={text} placeholder={cur.length ? '' : placeholder}
+                <input id={id} type="search" {...noAutofill} value={text} placeholder={cur.length ? '' : placeholder}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); }
@@ -413,7 +415,7 @@ export function DateField({ label, date, precision, onCommit, hint, wide }: {
                         </button>
                     ))}
                 </div>
-                <input id={id} {...noAutofill} inputMode="numeric" maxLength={4} placeholder="Year"
+                <input id={id} type="search" {...noAutofill} inputMode="numeric" maxLength={4} placeholder="Year"
                     className={`${box} px-3 !w-20 shrink-0 tabular-nums ${err ? boxError : ''}`}
                     value={yearText}
                     onFocus={() => { editing.current = true; }}
@@ -459,13 +461,13 @@ export function Clusters({ label, value, onCommit, hint }: {
                 {draft.map((c, i) => (
                     <div key={i} className="grid grid-cols-[64px_minmax(0,1fr)_96px_80px_36px] gap-2 px-2 py-1.5 border-t border-line items-center"
                         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) commit(draft); }}>
-                        <input {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} cores`} className={cell} placeholder="4"
+                        <input type="search" {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} cores`} className={cell} placeholder="4"
                             value={c.count ?? ''} onChange={(e) => edit(i, 'count', e.target.value)} />
-                        <input {...noAutofill} aria-label={`Cluster ${i + 1} core`} className={cell} placeholder="Cortex-A78"
+                        <input type="search" {...noAutofill} aria-label={`Cluster ${i + 1} core`} className={cell} placeholder="Cortex-A78"
                             value={c.core ?? ''} onChange={(e) => edit(i, 'core', e.target.value)} />
-                        <input {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} clock in MHz`} className={cell} placeholder="2400"
+                        <input type="search" {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} clock in MHz`} className={cell} placeholder="2400"
                             value={c.clock_mhz ?? ''} onChange={(e) => edit(i, 'clock_mhz', e.target.value)} />
-                        <input {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} design year`} className={cell} placeholder="2020"
+                        <input type="search" {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} design year`} className={cell} placeholder="2020"
                             value={c.uarch_year ?? ''} onChange={(e) => edit(i, 'uarch_year', e.target.value)} />
                         <button type="button" aria-label={`Remove cluster ${i + 1}`} onClick={() => commit(draft.filter((_, j) => j !== i))}
                             className="h-9 flex items-center justify-center text-fg-muted hover:text-status-error"><X size={14} /></button>

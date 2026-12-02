@@ -73,7 +73,7 @@ export default function ConsoleGalleryManager({ consoleId }: { consoleId: string
             )}
 
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_160px]">
-                <input {...noAutofill} value={alt} onChange={(e) => setAlt(e.target.value)} aria-label="Alt text for the next photo"
+                <input type="search" {...noAutofill} value={alt} onChange={(e) => setAlt(e.target.value)} aria-label="Alt text for the next photo"
                     placeholder="Alt text for the next photo, e.g. Retroid Pocket 5 from the back"
                     className="h-10 w-full min-w-0 bg-surface-raised border border-line px-3 text-ds-body text-fg placeholder:text-fg-muted hover:border-line-strong focus:outline-none focus:border-fg-secondary" />
                 <SelectControl value={kind} onCommit={(v) => setKind(v || 'front')} options={KINDS} clearable={false} ariaLabel="Kind of shot" />

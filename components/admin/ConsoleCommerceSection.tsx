@@ -62,9 +62,9 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
 
             <Group title="Shop and review links" />
             <div className="flex flex-wrap gap-2">
-                <input {...noAutofill} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://shop.example/product" spellCheck={false}
+                <input type="search" {...noAutofill} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://shop.example/product" spellCheck={false}
                     aria-label="Link" className={`${input} flex-1 basis-64 font-mono`} />
-                <input {...noAutofill} value={label} onChange={e => setLabel(e.target.value)} placeholder="Label, optional"
+                <input type="search" {...noAutofill} value={label} onChange={e => setLabel(e.target.value)} placeholder="Label, optional"
                     aria-label="Label" className={`${input} w-48`} />
                 <button type="button" onClick={addLink} disabled={pending || !url.trim()}
                     className="h-10 px-4 border border-fg-muted text-ds-label text-fg hover:bg-fg hover:text-surface-page disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg">
@@ -125,7 +125,7 @@ function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: s
                 className="inline-flex items-center gap-1 text-ds-caption text-fg-muted hover:text-fg">
                 <Search size={12} /> Find on Amazon <ExternalLink size={11} />
             </a>
-            <input {...noAutofill} value={value} onChange={e => setValue(e.target.value.toUpperCase())}
+            <input type="search" {...noAutofill} value={value} onChange={e => setValue(e.target.value.toUpperCase())}
                 onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                 placeholder="B0XXXXXXXX" spellCheck={false} maxLength={10} aria-label={`Amazon ID for ${variant.variant_name}`}
                 className={`${input} w-40 font-mono ${busy ? 'opacity-60' : ''}`} />

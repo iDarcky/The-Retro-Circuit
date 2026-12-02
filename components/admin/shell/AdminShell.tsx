@@ -79,7 +79,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
     return (
         <FocusContext.Provider value={{ focus: focusOn, setFocus }}>
-            <div data-page="home" className="flex flex-1 min-h-0 bg-surface-page text-fg">
+            <div data-page="home" data-admin className="flex flex-1 min-h-0 bg-surface-page text-fg">
                 {!focusOn && (
                     <aside className={`hidden md:flex flex-col shrink-0 border-r border-line bg-surface-page transition-[width] duration-150 ${collapsed ? 'w-[60px]' : 'w-[232px]'}`}
                         aria-label="Admin">

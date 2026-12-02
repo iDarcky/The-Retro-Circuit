@@ -62,7 +62,7 @@ export default function NewConsoleDialog({ manufacturers, onClose }: { manufactu
                 <h2 id="new-console-title" className="font-pixel text-[14px] text-fg">New console</h2>
                 <div>
                     <label className={adminLabelClass} htmlFor="nc-name">Name</label>
-                    <input id="nc-name" ref={nameRef} className={adminInputClass} value={name} {...noAutofill}
+                    <input id="nc-name" ref={nameRef} className={adminInputClass} value={name} type="search" {...noAutofill}
                         onChange={(e) => setName(e.target.value)} placeholder="e.g. RG35XX Pro" />
                     {name && <p className={`${adminNoteClass} font-mono`}>/consoles/{slugify(name)}</p>}
                 </div>

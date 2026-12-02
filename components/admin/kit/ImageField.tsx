@@ -69,7 +69,7 @@ export function ImageField({ label, value, onCommit, hint, wide = true, aspect =
                 </div>
             ) : pasting ? (
                 <div className="flex gap-2">
-                    <input {...noAutofill} autoFocus value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…"
+                    <input type="search" {...noAutofill} autoFocus value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…"
                         className="h-10 flex-1 min-w-0 bg-surface-raised border border-line px-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary"
                         onKeyDown={(e) => { if (e.key === 'Enter' && link.trim()) { onCommit(link.trim()); setLink(''); setPasting(false); } }} />
                     <button type="button" disabled={!link.trim()} onClick={() => { onCommit(link.trim()); setLink(''); setPasting(false); }}

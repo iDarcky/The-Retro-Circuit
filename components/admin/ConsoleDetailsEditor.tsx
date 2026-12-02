@@ -160,7 +160,7 @@ export default function ConsoleDetailsEditor({
                     <div className="flex gap-2">
                         <div className={`flex flex-1 min-w-0 h-10 bg-surface-raised border ${errors.slug ? 'border-status-error' : 'border-line focus-within:border-fg-secondary'}`}>
                             <span className="flex items-center pl-3 font-mono text-ds-label text-fg-muted">/consoles/</span>
-                            <input {...noAutofill} aria-label="Page address" value={slugDraft}
+                            <input type="search" {...noAutofill} aria-label="Page address" value={slugDraft}
                                 onChange={(e) => { setSlugDraft(e.target.value.toLowerCase()); setErrors(p => ({ ...p, slug: undefined })); }}
                                 className="flex-1 min-w-0 bg-transparent pr-3 font-mono text-ds-body text-fg focus:outline-none" />
                         </div>

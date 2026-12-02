@@ -169,6 +169,18 @@ body {
   --status-warning: #ffb020;
   --status-error: #ff4d5e;
 }
+/* The admin is a work tool read for hours: a notch more contrast on lines and grey text,
+ * and fields raised a step above their cards. Public pages keep the tokens above. */
+[data-admin] {
+  --line: rgba(255, 255, 255, 0.16);
+  --line-strong: rgba(255, 255, 255, 0.32);
+  --fg-secondary: #c4c4cc;
+  --fg-muted: #8e8e98;
+  --surface-raised: #1c1c21;
+}
+/* The kit's text boxes are type=search so password managers skip them; hide the browser's clear button. */
+[data-admin] input[type="search"]::-webkit-search-cancel-button,
+[data-admin] input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 [data-page="home"]        { --page: #8b5cf6; --page-2: #c4b5fd; }
 [data-page="vault"]       { --page: #22d3ee; --page-2: #a5f3fc; }
 [data-page="best"]        { --page: #facc15; --page-2: #fef08a; }
