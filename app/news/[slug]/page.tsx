@@ -3,7 +3,7 @@ import Link from '../../../components/ui/HoverPrefetchLink';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { siteConfig } from '../../../config/site';
-import { getArticle, getArticles, SERIES_LABELS, CATEGORY_LABELS } from '../../../lib/articles';
+import { getArticle, getArticles, SERIES_LABELS, SERIES_MORE, CATEGORY_LABELS } from '../../../lib/articles';
 import { fetchArticleConsoles } from '../../../lib/articles/consoles';
 import PageHeader, { ARTICLE_GRID } from '../../../components/articles/PageHeader';
 import ArticleToc from '../../../components/articles/ArticleToc';
@@ -178,7 +178,7 @@ export default async function ArticlePage(props: Props) {
                     {more.length > 0 && (
                         <section className="mt-14">
                             <h2 className="font-sans font-bold text-[26px] text-fg mb-4">
-                                {article.series && more.some((a) => a.series === article.series) ? 'More holiday guides' : 'Keep reading'}
+                                {article.series && more.some((a) => a.series === article.series) ? (SERIES_MORE[article.series] ?? 'Keep reading') : 'Keep reading'}
                             </h2>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 {more.map((a) => (

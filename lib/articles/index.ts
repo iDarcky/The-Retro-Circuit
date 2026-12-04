@@ -262,4 +262,11 @@ export function getArticle(slug: string): Article | undefined {
 
 export const SERIES_LABELS: Record<string, string> = {
     'holiday-2026': 'Holiday gift guides 2026',
+    'retro-vs-modern': 'Retro vs modern',
+};
+
+/** "Keep reading" heading for articles in the same series. */
+export const SERIES_MORE: Record<string, string> = {
+    'holiday-2026': 'More holiday guides',
+    'retro-vs-modern': 'More retro vs modern',
 };
