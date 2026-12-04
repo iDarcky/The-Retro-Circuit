@@ -1,3 +1,4 @@
+import Newsletter from '../../../components/landing/Newsletter';
 import Link from '../../../components/ui/HoverPrefetchLink';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -166,6 +167,13 @@ export default async function ArticlePage(props: Props) {
                     <ArticleBody article={article} consoles={consoles} />
 
                     {listed.length > 0 && <AffiliateDisclosure className="mt-10" />}
+
+                    <Newsletter
+                        inline
+                        source={`guide:${article.slug}`}
+                        title="Get the deals email"
+                        blurb="Price drops on the handhelds in our guides, plus new releases, once a month. No spam, unsubscribe any time."
+                    />
 
                     {more.length > 0 && (
                         <section className="mt-14">
