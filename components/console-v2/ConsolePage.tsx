@@ -3,7 +3,7 @@
 import SuggestFix from '../ds/SuggestFix';
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import Link from '../ui/HoverPrefetchLink';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Plus, Minus } from 'lucide-react';
 import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
@@ -140,6 +140,11 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         if (v?.slug && id !== defaultId) url.searchParams.set('variant', v.slug); else url.searchParams.delete('variant');
         history.replaceState(null, '', url.toString());
     };
+
+    /* Pros and cons: only what is saved in the admin, where they are drafted from the
+       specs and checked by hand. */
+    const own = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x) => typeof x === 'string' && x.trim()) as string[] : []);
+    const prosCons = { pros: own((c as any).pros), cons: own((c as any).cons) };
 
     /* Facts */
     const brand = c.manufacturer?.name;
@@ -427,6 +432,32 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     <section className="mt-14" aria-labelledby="about">
                         <H2 id="about">About</H2>
                         <ClampText text={c.description} className="max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line" />
+                    </section>
+                )}
+
+                {/* Pros and cons: two boxes sharing a border, stacked on phones. */}
+                {(prosCons.pros.length > 0 || prosCons.cons.length > 0) && (
+                    <section className="mt-14" aria-labelledby="pros-cons">
+                        <H2 id="pros-cons">Pros and cons</H2>
+                        <div className="grid md:grid-cols-2 pl-px pt-px">
+                            {([['Pros', prosCons.pros, Plus, 'text-status-success'], ['Cons', prosCons.cons, Minus, 'text-status-error']] as const).map(([label, items, Icon, tone]) => (
+                                <div key={label} className="-ml-px -mt-px bg-surface-card border border-line p-5">
+                                    <h3 className="font-mono text-ds-label text-fg-muted mb-3">{label}</h3>
+                                    {items.length > 0 ? (
+                                        <ul className="space-y-2.5">
+                                            {items.map((t) => (
+                                                <li key={t} className="flex gap-3 text-ds-body text-fg">
+                                                    <Icon size={16} strokeWidth={2} className={`mt-1 shrink-0 ${tone}`} aria-hidden />
+                                                    <span>{t}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-ds-body text-fg-muted">Nothing stands out.</p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
                     </section>
                 )}
 
