@@ -177,6 +177,16 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         ['Battery', specs.battery_capacity_mah ? `${specs.battery_capacity_mah} mAh` : specs.battery_capacity_wh ? `${specs.battery_capacity_wh} Wh` : null, null],
         ['Weight', specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null, dims],
     ] as [string, string | null, string | null][]).filter(([, v]) => v);
+    // Chip and OS link to their pages (/consoles/chip/..., /consoles/os/...), which list every
+    // handheld sharing them. Same slug rule as lib/config/facets.ts, kept inline because that
+    // file reads the database and this is a client component.
+    const facetParam = (v: string) => v.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const KEY_HREF: Record<string, [string | null, string | null]> = {
+        Chip: [
+            specs.soc_name ? `/consoles/chip/${facetParam(String(specs.soc_name))}` : null,
+            specs.os_family ? `/consoles/os/${facetParam(String(specs.os_family))}` : specs.soc_vendor ? `/consoles/vendor/${facetParam(String(specs.soc_vendor))}` : null,
+        ],
+    };
     const KEY_ACCENT: Record<string, string> = {
         Chip: 'border-t-violet-500', Screen: 'border-t-cyan-400', Resolution: 'border-t-cyan-400',
         Memory: 'border-t-blue-400', Battery: 'border-t-emerald-400', Weight: 'border-t-pink-400',
@@ -419,8 +429,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             {keySpecs.map(([k, v, sub], idx) => (
                                 <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line border-t-2 ${KEY_ACCENT[k] ?? ''} bg-surface-card min-w-0 ${keySpecs.length % 2 === 1 && idx === keySpecs.length - 1 ? 'col-span-2 md:col-span-1' : ''}`}>
                                     <dt className="font-mono text-ds-caption text-fg-muted">{k}</dt>
-                                    <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>{v}</dd>
-                                    {sub && <dd className="font-mono text-ds-caption text-fg-muted truncate" title={sub}>{sub}</dd>}
+                                    <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>
+                                        {KEY_HREF[k]?.[0] ? <Link href={KEY_HREF[k][0]!} className="underline decoration-line underline-offset-4 hover:decoration-fg">{v}</Link> : v}
+                                    </dd>
+                                    {sub && (
+                                        <dd className="font-mono text-ds-caption text-fg-muted truncate" title={sub}>
+                                            {KEY_HREF[k]?.[1] ? <Link href={KEY_HREF[k][1]!} className="hover:text-fg underline decoration-line underline-offset-4">{sub}</Link> : sub}
+                                        </dd>
+                                    )}
                                 </div>
                             ))}
                         </dl>

@@ -71,7 +71,7 @@ export default function HomePage({ consoles, brands }: Props) {
     const tiles: { href: string; title: string; line: string; accent: string }[] = [
         { href: '/consoles', title: 'Consoles', line: 'Every handheld, every spec', accent: 'border-t-violet-500' },
         { href: '/arena', title: 'VS Mode', line: 'Any two, side by side', accent: 'border-t-blue-500' },
-        { href: '/best', title: 'Best of', line: 'Buying guides by budget and system', accent: 'border-t-yellow-400' },
+        { href: '/news#rankings', title: 'Best of', line: 'Buying guides by budget and system', accent: 'border-t-yellow-400' },
         { href: '/fabricators', title: 'Fabricators', line: 'The brands behind them', accent: 'border-t-emerald-400' },
     ];
 
@@ -160,7 +160,7 @@ export default function HomePage({ consoles, brands }: Props) {
 
                 {/* 6. Buying guides */}
                 <section className="mt-16 border-t border-line pt-10" aria-labelledby="guides">
-                    <H2 id="guides" href="/best" more="All guides">Buying guides</H2>
+                    <H2 id="guides" href="/news#rankings" more="All guides">Buying guides</H2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                         {guides.map((g) => (
                             <Link key={g.slug} href={`/best/${g.slug}`} className="group flex flex-col gap-2 border border-line border-t-2 border-t-yellow-400 bg-surface-card px-4 py-4 hover:bg-surface-raised transition-colors">

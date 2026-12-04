@@ -1,4 +1,5 @@
 import { ConsoleDetails } from '../types';
+import { toRankItem, byScoreThenPrice, type RankItem } from './rank';
 
 /**
  * "Best Of" landing pages.
@@ -17,10 +18,12 @@ export interface BestOfCollection {
     description: string;
     /** Short label used in listings. */
     shortLabel: string;
-    /** Keep only devices matching this. */
+    /** The page title split for the gradient: [plain part, coloured part]. */
+    h1: [string, string];
+    /** When the page is about one system: its emulation column and short name. */
+    system?: { key: string; label: string };
+    /** Keep only devices matching this. Ranking is by Circuit Score (lib/bestof/rank). */
     filter: (c: ConsoleDetails) => boolean;
-    /** Higher is better. */
-    rank: (c: ConsoleDetails) => number;
 }
 
 const specs = (c: ConsoleDetails): any => (c as any).specs || {};
@@ -51,27 +54,6 @@ const runsSystem = (c: ConsoleDetails, key: string): boolean => {
     return s !== null && PASS_STATES.includes(s);
 };
 
-const systemScore = (c: ConsoleDetails, key: string): number => {
-    const s = emuState(c, key);
-    return s ? (STATE_RANK[s] ?? 0) : 0;
-};
-
-/** Rank by how well it runs the system, then by value (cheaper wins ties). */
-const rankBySystemThenValue = (key: string) => (c: ConsoleDetails): number => {
-    const p = price(c);
-    const valueBonus = p ? Math.max(0, 1 - p / 1000) : 0;
-    return systemScore(c, key) * 10 + valueBonus;
-};
-
-/** Rank by capability per dollar. */
-const rankByValue = (c: ConsoleDetails): number => {
-    const p = price(c);
-    if (!p) return 0;
-    const power = ['ps2_state', 'gamecube_state', 'psp_state', 'nds_state', 'ps1_state', 'switch_state']
-        .reduce((sum, k) => sum + systemScore(c, k), 0);
-    return power / Math.max(p, 30);
-};
-
 const underPrice = (max: number) => (c: ConsoleDetails): boolean => {
     const p = price(c);
     return p !== null && p <= max;
@@ -80,82 +62,81 @@ const underPrice = (max: number) => (c: ConsoleDetails): boolean => {
 export const BEST_OF_COLLECTIONS: BestOfCollection[] = [
     {
         slug: 'best-retro-handhelds-under-100',
-        title: 'Best Retro Handhelds Under $100',
+        title: 'Best retro handhelds under $100',
+        h1: ['Best handhelds', 'under $100'],
         shortLabel: 'Under $100',
         description:
-            'The best budget retro handhelds you can buy for under $100 — ranked by how much emulation power you actually get for the money.',
+            'The best retro handhelds you can buy for under $100, ranked by Circuit Score from real emulation results.',
         filter: underPrice(100),
-        rank: rankByValue,
     },
     {
         slug: 'best-retro-handhelds-under-200',
-        title: 'Best Retro Handhelds Under $200',
+        title: 'Best retro handhelds under $200',
+        h1: ['Best handhelds', 'under $200'],
         shortLabel: 'Under $200',
         description:
-            'The best retro handhelds under $200. This is the sweet spot for PS1, PSP and DS emulation without overspending.',
+            'The best retro handhelds under $200, the sweet spot for PS1, PSP and DS. Ranked by Circuit Score from real emulation results.',
         filter: underPrice(200),
-        rank: rankByValue,
     },
     {
         slug: 'best-handhelds-for-ps2-emulation',
-        title: 'Best Handhelds for PS2 Emulation',
+        title: 'Best handhelds for PS2 emulation',
+        h1: ['Best handhelds for', 'PS2 games'],
         shortLabel: 'PS2 emulation',
+        system: { key: 'ps2_state', label: 'PS2' },
         description:
-            'PS2 is where cheap handhelds fall apart. These are the devices that genuinely run PlayStation 2 games well, ranked by real-world performance.',
+            'Every handheld that plays PS2 games Playable or better, ranked by Circuit Score. The list updates when a device is added or a price changes.',
         filter: (c) => runsSystem(c, 'ps2_state'),
-        rank: rankBySystemThenValue('ps2_state'),
     },
     {
         slug: 'best-handhelds-for-gamecube-emulation',
-        title: 'Best Handhelds for GameCube Emulation',
+        title: 'Best handhelds for GameCube emulation',
+        h1: ['Best handhelds for', 'GameCube games'],
         shortLabel: 'GameCube emulation',
+        system: { key: 'gamecube_state', label: 'GameCube' },
         description:
-            'Handhelds that can actually handle GameCube emulation, ranked by measured performance rather than marketing claims.',
+            'Every handheld that plays GameCube games Playable or better, ranked by Circuit Score from real emulation results.',
         filter: (c) => runsSystem(c, 'gamecube_state'),
-        rank: rankBySystemThenValue('gamecube_state'),
     },
     {
         slug: 'best-handhelds-for-psp-emulation',
-        title: 'Best Handhelds for PSP Emulation',
+        title: 'Best handhelds for PSP emulation',
+        h1: ['Best handhelds for', 'PSP games'],
         shortLabel: 'PSP emulation',
+        system: { key: 'psp_state', label: 'PSP' },
         description:
-            'PSP emulation is achievable on modest hardware. These handhelds run it best, from budget picks to premium devices.',
+            'Every handheld that plays PSP games Playable or better, from budget picks to premium devices, ranked by Circuit Score.',
         filter: (c) => runsSystem(c, 'psp_state'),
-        rank: rankBySystemThenValue('psp_state'),
     },
     {
         slug: 'best-clamshell-handhelds',
-        title: 'Best Clamshell Retro Handhelds',
+        title: 'Best clamshell retro handhelds',
+        h1: ['Best', 'clamshell handhelds'],
         shortLabel: 'Clamshell',
         description:
-            'Clamshell handhelds fold shut to protect the screen, making them the most pocketable option. Here are the best ones available.',
+            'Clamshells fold shut to protect the screen, so they are the most pocketable kind. The best ones, ranked by Circuit Score.',
         filter: (c) => (c.form_factor || '').toLowerCase() === 'clamshell',
-        rank: rankByValue,
     },
     {
         slug: 'best-vertical-handhelds',
-        title: 'Best Vertical Retro Handhelds',
+        title: 'Best vertical retro handhelds',
+        h1: ['Best', 'vertical handhelds'],
         shortLabel: 'Vertical',
         description:
-            'Vertical handhelds echo the classic Game Boy layout and excel at retro 2D libraries. These are the strongest picks.',
+            'Vertical handhelds follow the classic Game Boy shape and suit 2D libraries. The strongest picks, ranked by Circuit Score.',
         filter: (c) => (c.form_factor || '').toLowerCase() === 'vertical',
-        rank: rankByValue,
     },
     {
         slug: 'best-premium-handhelds',
-        title: 'Best Premium Retro Handhelds',
+        title: 'Best premium retro handhelds',
+        h1: ['Best', 'premium handhelds'],
         shortLabel: 'Premium',
         description:
-            'If budget is not the constraint, these are the most capable handhelds available — the ones that run the hardest systems.',
+            'Handhelds from $250 up, for when budget is not the limit. Ranked by Circuit Score, so the ones that run the hardest systems lead.',
         filter: (c) => {
             const p = price(c);
             return p !== null && p >= 250;
         },
-        rank: (c) =>
-            ['switch_state', 'ps3_state', 'wii_u', 'ps2_state', 'gamecube_state'].reduce(
-                (sum, k) => sum + systemScore(c, k),
-                0
-            ),
     },
 ];
 
@@ -163,14 +144,15 @@ export function getCollection(slug: string): BestOfCollection | undefined {
     return BEST_OF_COLLECTIONS.find((c) => c.slug === slug);
 }
 
-/** Apply a collection to the catalogue: filter, rank, and cap the list. */
+/** Apply a collection to the catalogue: filter, then rank by Circuit Score with price breaking near-ties. */
 export function selectForCollection(
     collection: BestOfCollection,
     consoles: ConsoleDetails[],
     limit = 10
-): ConsoleDetails[] {
+): RankItem[] {
     return consoles
         .filter(collection.filter)
-        .sort((a, b) => collection.rank(b) - collection.rank(a))
+        .map((c) => toRankItem(c, collection.system?.key))
+        .sort(byScoreThenPrice)
         .slice(0, limit);
 }
