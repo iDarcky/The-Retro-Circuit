@@ -145,7 +145,7 @@ const ConsoleDetailView: FC<ConsoleDetailViewProps> = ({ consoleData, galleryIma
         consoleData.setup_ease_score,
         consoleData.community_score,
     );
-    const heroPrice = currentVariant?.price_avg_usd ?? currentVariant?.price_launch_usd ?? null;
+    const heroPrice = currentVariant?.price_launch_usd ?? null;
     const stickyBuy = pickBuyTarget({
         asin: currentVariant?.amazon_asin,
         name: consoleData.name,

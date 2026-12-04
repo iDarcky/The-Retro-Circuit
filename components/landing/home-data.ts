@@ -14,7 +14,7 @@ const fullName = (brand: string, name: string) =>
 
 function toHomeDevice(c: ConsoleDetails): HomeDevice {
     const s: any = c.specs || {};
-    const price = num(s.price_launch_usd ?? s.price_avg_usd);
+    const price = num(s.price_launch_usd);
     const emu = {} as Record<SystemKey, number>;
     for (const { key } of SYSTEMS) {
         let best = 0;
@@ -32,7 +32,7 @@ function toHomeDevice(c: ConsoleDetails): HomeDevice {
         // No handheld sells for under $20; a smaller number is a data-entry slip.
         price: price && price >= 20 ? Math.round(price) : null,
         screenIn: num(s.screen_size_inch),
-        chip: s.soc_name || s.soc || null,
+        chip: s.soc_name || null,
         ramGb: num(s.ram_mb) ? Math.round((s.ram_mb / 1024) * 10) / 10 : null,
         batteryMah: num(s.battery_capacity_mah),
         weightG: num(s.weight_g),

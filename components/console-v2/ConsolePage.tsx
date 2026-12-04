@@ -15,13 +15,17 @@ import { Dropdown, ClampText } from '../ds';
 import ShareImageButton from '../share/ShareImageButton';
 import { renderConsoleCard } from '../../lib/share/console-card';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
-import PlayabilityTiers from '../console/swiss/PlayabilityTiers';
+import PlayabilityChips from './PlayabilityChips';
 import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
+import { storageLabel } from '../../lib/utils/storage';
+import CheckedBit from './CheckedBit';
+import PlayTodayBox from './PlayTodayBox';
+import type { PlayToday } from '../../lib/consoles/play-today';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
- *   · About · tabs (Playability, Specs) · Similar handhelds. Other shops sit under Buy.
+ *   · About · Playability, then Specs · Similar handhelds. Other shops sit under Buy.
  * plus a bar that sticks once the top scrolls away. Phones use the same order. */
 
 export interface Shot { id: string; url: string; alt_text: string | null }
@@ -33,6 +37,8 @@ interface Props {
     catalogueStats?: CatalogueStats;
     similar: CardDevice[];
     successor?: { name: string; slug: string } | null;
+    /** Classic pages: the hand-picked modern handheld that plays its games. */
+    playToday?: PlayToday | null;
 }
 
 type Merged = Record<string, any>;
@@ -43,7 +49,7 @@ const OS_LABEL: Record<string, string> = {
 const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC gaming', fpga: 'FPGA', legacy: 'Classic' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
-    const p = v?.price_avg_usd ?? v?.price_launch_usd ?? null;
+    const p = v?.price_launch_usd ?? null;
     return typeof p === 'number' && p > 0 ? p : null;
 };
 
@@ -111,19 +117,16 @@ const H2: FC<{ id?: string; children: React.ReactNode; aside?: React.ReactNode }
     </div>
 );
 
-export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor }: Props) {
+export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor, playToday }: Props) {
     const variants: ConsoleVariant[] = useMemo(() => c.variants ?? [], [c.variants]);
     const defaultId = (variants.find((v) => v.is_default) ?? variants[0])?.id ?? '';
     const [variantId, setVariantId] = useState(defaultId);
-    const [tab, setTab] = useState<'playability' | 'specs'>('playability');
 
-    // ?variant=<slug> picks a configuration; #specs opens that tab. Read after load so the
-    // page stays static.
+    // ?variant=<slug> picks a configuration. Read after load so the page stays static.
     useEffect(() => {
         const slug = new URLSearchParams(window.location.search).get('variant');
         const hit = slug ? variants.find((v) => (v as any).slug === slug) : null;
         if (hit) setVariantId(hit.id);
-        if (window.location.hash === '#specs') setTab('specs');
     }, [variants]);
 
     const variant = variants.find((v) => v.id === variantId) ?? null;
@@ -136,10 +139,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         const url = new URL(window.location.href);
         if (v?.slug && id !== defaultId) url.searchParams.set('variant', v.slug); else url.searchParams.delete('variant');
         history.replaceState(null, '', url.toString());
-    };
-    const chooseTab = (t: 'playability' | 'specs') => {
-        setTab(t);
-        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${t}`);
     };
 
     /* Pros and cons: only what is saved in the admin, where they are drafted from the
@@ -160,7 +159,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const year = specs.release_date ? String(specs.release_date).slice(0, 4) : null;
     const os = specs.os_family
         ? [OS_LABEL[specs.os_family] ?? cap(specs.os_family), specs.os_version].filter(Boolean).join(' ')
-        : (specs.os ? String(specs.os) : null);
+        : null;
     const meta = [
         CATEGORY_LABEL[String(c.device_category ?? '')] ?? null,
         c.form_factor ? cap(String(c.form_factor)) : null,
@@ -171,10 +170,10 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         ? `${specs.width_mm} × ${specs.height_mm} × ${specs.depth_mm} mm` : null;
     const ram = specs.ram_mb ? (specs.ram_mb >= 1024 ? `${parseFloat((specs.ram_mb / 1024).toFixed(1))} GB` : `${specs.ram_mb} MB`) : null;
     const keySpecs = ([
-        ['Chip', specs.soc_name || specs.soc || specs.cpu_model || null, os || specs.soc_vendor || null],
+        ['Chip', specs.soc_name || specs.cpu_model || null, os || specs.soc_vendor || null],
         ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type || null],
         ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
-        ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],
+        ['Memory', ram, storageLabel((specs as any).storage_mb) ? `${storageLabel((specs as any).storage_mb)} storage` : null],
         ['Battery', specs.battery_capacity_mah ? `${specs.battery_capacity_mah} mAh` : specs.battery_capacity_wh ? `${specs.battery_capacity_wh} Wh` : null, null],
         ['Weight', specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null, dims],
     ] as [string, string | null, string | null][]).filter(([, v]) => v);
@@ -396,7 +395,10 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </p>
                     )}
                     {buy && <AffiliateDisclosure compact className="mt-2 text-left" />}
-                    {discontinued && successor && (
+                    {/* Under the affiliate line, in the space beside the photo. */}
+                    <CheckedBit checkedAt={(c as any).checked_at} className="mt-6" />
+                    {discontinued && playToday && <PlayTodayBox pick={playToday} className="mt-6" />}
+                    {discontinued && !playToday && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
                                 <span className="block font-mono text-ds-caption text-fg-muted mb-1">Current model</span>
@@ -424,7 +426,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </dl>
                     )}
 
-                {/* About, above the tabs. The full text is always in the page (Google reads it);
+                {/* About, above playability. The full text is always in the page (Google reads it);
                     only its height is clipped until "Read more". */}
                 {c.description && (
                     <section className="mt-14" aria-labelledby="about">
@@ -459,49 +461,34 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                 )}
 
-                {/* 6. Tabs */}
-                <div className="mt-12">
-                    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line">
-                    <div role="tablist" aria-label="Console details" className="flex gap-1">
-                        {([['playability', 'Playability'], ['specs', 'Specs']] as const).map(([id, label]) => (
-                            <button
-                                key={id}
-                                type="button"
-                                role="tab"
-                                id={`tab-${id}`}
-                                aria-selected={tab === id}
-                                aria-controls={`panel-${id}`}
-                                onClick={() => chooseTab(id)}
-                                className={`px-4 py-3.5 -mb-px font-mono text-ds-label border-b-2 transition-colors ${
-                                    tab === id ? 'text-fg border-violet-500' : 'text-fg-muted border-transparent hover:text-fg'
-                                }`}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                    {/* Which configuration the specs describe: a small picker on the tab row, Specs tab only. */}
-                    {tab === 'specs' && variants.length > 1 && (
-                        <Dropdown
-                            inline
-                            label="Configuration"
-                            value={variantId}
-                            onChange={chooseVariant}
-                            options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
-                            className="pb-2 w-full sm:w-auto sm:min-w-[260px]"
-                        />
-                    )}
-                    </div>
-                    <section id="panel-playability" role="tabpanel" aria-labelledby="tab-playability" hidden={tab !== 'playability'} className="pt-8">
-                        {profile ? <PlayabilityTiers profile={profile} footnote={false} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
-                    </section>
-                    <section id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden={tab !== 'specs'} className="pt-8">
-                        <TechnicalReference mergedSpecs={specs as any} />
-                    </section>
-                </div>
+                {/* 6. Playability, compact, then the specs underneath: both on the page at once. */}
+                <section id="playability" className="mt-12 scroll-mt-24" aria-labelledby="playability-title">
+                    <H2 id="playability-title">Playability</H2>
+                    {profile ? <PlayabilityChips profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
+                </section>
+
+                <section id="specs" className="mt-12 scroll-mt-24" aria-labelledby="specs-title">
+                    <H2
+                        id="specs-title"
+                        aside={variants.length > 1 ? (
+                            <Dropdown
+                                inline
+                                label="Configuration"
+                                value={variantId}
+                                onChange={chooseVariant}
+                                options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
+                                className="w-full sm:w-auto sm:min-w-[260px]"
+                            />
+                        ) : undefined}
+                    >
+                        Specs
+                    </H2>
+                    <TechnicalReference mergedSpecs={specs as any} />
+                </section>
 
 
                 {/* 7. Suggest a fix */}
+                <div id="suggest-fix" className="scroll-mt-24" />
                 <SuggestFix
                     className="mt-12"
                     targetType="console"

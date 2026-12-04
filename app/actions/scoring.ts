@@ -54,8 +54,7 @@ export async function fetchCatalogueStats(): Promise<CatalogueStats> {
         const { data, error } = await supabaseAnon
             .from('console_variants')
             .select(`
-                id, price_launch_usd, price_avg_usd,
-                battery_capacity_mah, battery_capacity_wh,
+                id, price_launch_usd, battery_capacity_mah, battery_capacity_wh,
                 emulation_profiles(*),
                 console:consoles!inner(status, setup_ease_score, community_score)
             `)
@@ -75,7 +74,7 @@ export async function fetchCatalogueStats(): Promise<CatalogueStats> {
             const bucket = stats[cs.reach];
             bucket.scores.push(cs.score);
 
-            const price = row.price_avg_usd ?? row.price_launch_usd ?? null;
+            const price = row.price_launch_usd ?? null;
             if (price && price > 0) {
                 bucket.prices.push(Number(price));
                 const v = scorePerDollar(cs.score, Number(price));
@@ -127,13 +126,13 @@ export async function fetchSpecPools(): Promise<import('../../lib/scoring/pros-c
     try {
         const { data, error } = await supabaseAnon
             .from('console_variants')
-            .select('price_launch_usd, price_avg_usd, battery_capacity_mah, weight_g, console:consoles!inner(status, device_category)')
+            .select('price_launch_usd, battery_capacity_mah, weight_g, console:consoles!inner(status, device_category)')
             .eq('is_default', true)
             .eq('console.status', 'published')
             .eq('console.device_category', 'emulation');
         if (error) throw error;
         for (const row of (data || []) as any[]) {
-            const price = Number(row.price_avg_usd ?? row.price_launch_usd);
+            const price = Number(row.price_launch_usd);
             if (price > 0) pools.prices.push(price);
             if (Number(row.battery_capacity_mah) > 0) pools.batteriesMah.push(Number(row.battery_capacity_mah));
             if (Number(row.weight_g) > 0) pools.weightsG.push(Number(row.weight_g));

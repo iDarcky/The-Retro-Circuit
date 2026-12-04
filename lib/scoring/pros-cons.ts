@@ -150,7 +150,7 @@ export function buildProsCons(opts: {
     // Relative claims only against emulation handhelds: a PC handheld is not "expensive"
     // next to a $60 Miyoo, it is a different product.
     const relative = deviceCategory === 'emulation' && pools;
-    const price = Number(v.price_avg_usd ?? v.price_launch_usd) || null;
+    const price = Number(v.price_launch_usd) || null;
     const priceRank = relative ? rank(pools!.prices, price) : null;
     const mah = Number(v.battery_capacity_mah) || null;
     const batteryRank = relative ? rank(pools!.batteriesMah, mah) : null;

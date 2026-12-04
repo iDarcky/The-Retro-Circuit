@@ -25,7 +25,7 @@ interface AdminConsoleRow {
     device_category?: string | null;
     release_status?: string | null;
     manufacturer?: { name: string } | null;
-    variants?: { id: string; price_launch_usd?: number | null; price_avg_usd?: number | null; image_url?: string | null; cpu_model?: string | null; soc_name?: string | null; soc?: string | null; release_date?: string | null }[] | null;
+    variants?: { id: string; price_launch_usd?: number | null; image_url?: string | null; cpu_model?: string | null; soc_name?: string | null; release_date?: string | null }[] | null;
 }
 
 interface ConsoleIndexClientProps {
@@ -55,7 +55,7 @@ function getGaps(c: AdminConsoleRow): string[] {
     const hasImage = Boolean(c.image_url) || variants.some((v) => v.image_url);
     if (!hasImage) gaps.push('IMAGE');
     if (variants.length === 0) gaps.push('VARIANT');
-    else if (!variants.some((v) => (v.price_launch_usd ?? 0) > 0 || ((v as any).price_avg_usd ?? 0) > 0)) gaps.push('PRICE');
+    else if (!variants.some((v) => (v.price_launch_usd ?? 0) > 0)) gaps.push('PRICE');
     return gaps;
 }
 
@@ -68,8 +68,8 @@ function completeness(c: AdminConsoleRow): { done: number; total: number } {
     const checks = [
         Boolean(c.name && c.slug),
         variants.length > 0,
-        Boolean(v?.cpu_model || v?.soc_name || v?.soc),
-        (v?.price_launch_usd ?? 0) > 0 || (v?.price_avg_usd ?? 0) > 0,
+        Boolean(v?.cpu_model || v?.soc_name),
+        (v?.price_launch_usd ?? 0) > 0,
         Boolean(c.image_url) || variants.some((x) => x.image_url),
     ];
     return { done: checks.filter(Boolean).length, total: checks.length };
@@ -135,12 +135,15 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
         router.replace(qs ? `/admin/consoles?${qs}` : '/admin/consoles', { scroll: false });
     }, [filter, gap, brand, release, sort, search, router]);
 
+    // Every count on the chips follows the chosen brand, so picking Anbernic shows
+    // how many Anbernic drafts lack a photo, not the whole catalogue's number.
+    const inBrand = brand === 'ALL' ? consoles : consoles.filter(c => c.manufacturer?.name === brand);
     const counts = {
-        ALL: consoles.length,
-        DRAFT: consoles.filter(c => c.status === 'draft' || !c.status).length,
-        REVIEW: consoles.filter(c => c.status === 'review').length,
-        PUBLISHED: consoles.filter(c => c.status === 'published').length,
-        ARCHIVED: consoles.filter(c => c.status === 'archived').length,
+        ALL: inBrand.length,
+        DRAFT: inBrand.filter(c => c.status === 'draft' || !c.status).length,
+        REVIEW: inBrand.filter(c => c.status === 'review').length,
+        PUBLISHED: inBrand.filter(c => c.status === 'published').length,
+        ARCHIVED: inBrand.filter(c => c.status === 'archived').length,
     };
 
     // Brands present in the data, so the dropdown never lists an empty option.
@@ -150,7 +153,7 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
 
     // Gap counts respect the active status tab — "12 drafts missing an image" is the
     // useful number, not 12 across the whole catalogue.
-    const inStatus = consoles.filter(c => {
+    const inStatus = inBrand.filter(c => {
         const currentStatus = c.status ? c.status.toUpperCase() : 'DRAFT';
         return filter === 'ALL' || currentStatus === filter;
     });
@@ -266,7 +269,7 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
         <AdminPage>
             <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Consoles' }]} />
             <AdminTitle
-                sub={`${counts.PUBLISHED} published, ${counts.DRAFT} drafts, ${consoles.length} in all`}
+                sub={`${counts.PUBLISHED} published, ${counts.DRAFT} drafts, ${counts.ALL} in all`}
                 actions={<button type="button" className={mainBtn} onClick={() => setIsCreateModalOpen(true)}>+ New console</button>}
             >
                 Consoles

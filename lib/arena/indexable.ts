@@ -69,6 +69,18 @@ const PAIRS: [string, string][] = [
     ['mangmi-air-x', 'mangmi-air-y'],
     ['ayaneo-pocket-micro', 'ayaneo-pocket-micro-2'],
     ['sony-psp-1000', 'sony-psp-2000'],
+    // --- Classic vs modern (2026-12-05). Listed only once both sides are published.
+    ['anbernic-rg-sp', 'nintendo-game-boy-advance-sp'],
+    ['anbernic-rg-35xxsp', 'nintendo-game-boy-advance-sp'],
+    ['anbernic-rg-34xxsp', 'nintendo-game-boy-advance-sp'],
+    ['konkr-pocket-advance', 'nintendo-game-boy-advance'],
+    ['analogue-pocket', 'nintendo-game-boy-color'],
+    ['nintendo-game-boy-color', 'retroid-pocket-classic'],
+    ['ayaneo-pocket-dmg', 'nintendo-game-boy'],
+    ['anbernic-rg-ds', 'nintendo-ds-lite'],
+    ['nintendo-3ds', 'retroid-pocket-duo'],
+    ['retroid-pocket-5', 'sony-psp-3000'],
+    ['anbernic-rg-vita-pro', 'sony-playstation-vita-pch-2000'],
 ];
 
 export const pairKey = (a: string, b: string) => [a, b].sort().join(VERSUS_SEP);

@@ -112,11 +112,8 @@ export interface EmulationProfile {
   xbox_360?: string;
   switch_state: string;
 
-  summary_text: string;
 
   // Verification
-  source: string | null;
-  last_verified: string | Date;
 }
 
 // --- New Input Enums ---
@@ -127,7 +124,7 @@ export type RcPlacement = 'left' | 'right' | 'center' | 'top' | 'bottom' | 'unkn
 export type RcLabelScheme = 'nintendo' | 'xbox' | 'playstation' | 'generic' | 'unknown';
 export type RcStickLayout = 'symmetric' | 'asymmetric' | 'centered' | 'unknown';
 export type RcStickCap = 'concave' | 'convex' | 'flat' | 'domed' | 'textured' | 'unknown';
-export type RcTriggerType = 'digital' | 'analog' | 'unknown';
+export type RcTriggerType = 'none' | 'digital' | 'analog' | 'unknown';
 export type RcTriggerLayout = 'inline' | 'stacked' | 'shelf' | 'unknown';
 // RcKeyboardType removed
 export type RcSystemButtonSet = 'minimal' | 'standard' | 'extended' | 'unknown';
@@ -161,7 +158,6 @@ export interface VariantInputProfile {
   has_rumble: boolean | null;
   has_keyboard: boolean | null;
   // keyboard_type: RcKeyboardType | null; - Removed
-  system_button_set: RcSystemButtonSet | null;
   system_buttons_text: string | null;
   touchpad_count: number | null; // check ((touchpad_count = any (array[0, 1, 2])))
   touchpad_clickable: boolean | null;
@@ -182,7 +178,6 @@ export interface ConsoleVariant {
   release_date_precision?: 'year' | 'month' | 'day' | null;
   model_no?: string;
   price_launch_usd?: number;
-  price_avg_usd?: number;
   image_url?: string;
   og_icon_url?: string;
 
@@ -197,25 +192,19 @@ export interface ConsoleVariant {
   gpu_model?: string;
   gpu_architecture?: string;
   gpu_cores?: number;
-  gpu_compute_units?: string;
   gpu_clock_mhz?: number;
-  performance_grade?: string | null;
   gpu_teraflops?: number;
 
-  os?: string;
   /** Structured OS family for reliable filtering; `os` stays the display string. */
   os_family?: 'android' | 'linux' | 'steamos' | 'windows' | 'proprietary' | 'other' | null;
   /** Version portion only, e.g. "13" for Android 13. */
   os_version?: string | null;
   /** Full SoC/chipset name, e.g. "Snapdragon 8 Gen 2". */
-  soc?: string | null;
   /** Structured architecture; cpu_architecture stays free-text detail. */
   cpu_arch?: 'arm64' | 'arm32' | 'x86_64' | 'other' | null;
   /** Vulkan version — key for Android emulator performance. */
   vulkan_support?: string | null;
-  gpu_driver?: string | null;
   /** Synthetic benchmark (AnTuTu) for cross-chip ranking. */
-  benchmark_score?: number | null;
   ram_mb?: number;
   ram_type?: string;
   ram_speed_mhz?: number;
@@ -240,7 +229,6 @@ export interface ConsoleVariant {
   // Batch B — structured replacements for the imported free text.
   soc_vendor?: string | null;
   soc_name?: string | null;
-  soc_gen?: string | null;
   gpu_vendor?: string | null;
   gpu_name?: string | null;
   cpu_clusters?: CpuCluster[] | null;
@@ -284,10 +272,8 @@ export interface ConsoleVariant {
   battery_capacity_wh?: number;
   battery_type?: string;
   charging_speed_w?: number;
-  charging_tech?: string;
   tdp_wattage?: number | null;
   weight_g?: number;
-  cooling_solution?: string;
   body_material?: string;
   available_colors?: string;
 
@@ -296,7 +282,7 @@ export interface ConsoleVariant {
   has_headphone_jack?: boolean;
   has_microphone?: boolean;
   camera_specs?: string;
-  biometrics?: string;
+  has_fingerprint?: boolean | null;
 
   ports?: string;
   bluetooth_specs?: string;
@@ -315,6 +301,8 @@ export interface ConsoleVariant {
   width_mm?: number;
   height_mm?: number;
   depth_mm?: number;
+  depth_max_mm?: number | null;
+  color_tags?: string[] | null;
   ui_skin?: string;
 
   // Added Aug 2026 after a hand pass over the catalogue found these unrepresentable.

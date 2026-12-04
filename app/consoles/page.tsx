@@ -24,7 +24,7 @@ export const revalidate = false;
 
 function toDevice(c: ConsoleDetails): BrowseDevice {
     const s: any = c.specs || {};
-    const price = Number(s.price_launch_usd || s.price_avg_usd) || null;
+    const price = Number(s.price_launch_usd) || null;
     const released = s.release_date ? new Date(s.release_date).getTime() : undefined;
     return {
         slug: c.slug,

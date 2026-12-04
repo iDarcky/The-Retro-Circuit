@@ -25,7 +25,7 @@ export default function ConsolePick({ block, console: c, rival, n }: { block: Co
 
     const facts: [string, string | null][] = [
         ['Screen', spec.screen_size_inch ? `${Number(spec.screen_size_inch)}"${spec.display_type ? ` ${spec.display_type}` : ''}` : null],
-        ['Chip', spec.soc_name || spec.soc || spec.cpu_model || null],
+        ['Chip', spec.soc_name || spec.cpu_model || null],
         ['Battery', spec.battery_capacity_mah ? `${spec.battery_capacity_mah} mAh` : null],
         ['Price', price],
     ];

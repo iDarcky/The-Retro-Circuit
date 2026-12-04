@@ -20,11 +20,15 @@ export async function setChecked(kind: CheckedKind, id: string, checked: boolean
 
     const table = kind === "console" ? "consoles" : "manufacturer";
     const checked_at = checked ? new Date().toISOString() : null;
-    const { error } = await supabase
+    const { data: row, error } = await supabase
         .from(table)
         .update({ checked_at, checked_by: checked ? user.id : null })
-        .eq("id", id);
+        .eq("id", id)
+        .select("slug")
+        .maybeSingle();
     if (error) return { ok: false, checked_at: null, message: error.message };
+    // The console page shows Bit's "checked by hand" note, and public pages are static.
+    if (kind === "console" && row?.slug) revalidatePath(`/consoles/${row.slug}`);
 
     revalidatePath(kind === "console" ? "/admin/consoles" : "/admin/fabricators");
     return { ok: true, checked_at };

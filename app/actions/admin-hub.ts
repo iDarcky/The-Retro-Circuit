@@ -234,3 +234,122 @@ export async function fetchBuyClicks(): Promise<HubClicks | null> {
     if (!ctx) return null;
     return fetchClicks();
 }
+
+/** Variant columns that are typed pick lists in the editor. */
+const VARIANT_LIST_COLUMNS = [
+    'display_type', 'second_screen_display_type', 'ram_type', 'storage_type', 'wifi_specs', 'bluetooth_specs',
+    'cellular_connectivity', 'video_out', 'battery_type', 'body_material',
+] as const;
+export type VariantListColumn = typeof VARIANT_LIST_COLUMNS[number];
+
+/**
+ * What has already been typed into each pick-list column, most used first. The editor
+ * merges these with its starter lists, so a new value typed once is offered from then on.
+ */
+export async function fetchVariantValueLists(): Promise<Partial<Record<VariantListColumn | 'cpu_core' | 'gpu_name', string[]>>> {
+    const ctx = await requireAdmin();
+    if (!ctx) return {};
+    const { data, error } = await ctx.supabase.from('console_variants').select([...VARIANT_LIST_COLUMNS, 'gpu_name', 'cpu_clusters'].join(', '));
+    if (error || !data) return {};
+    const out: Partial<Record<VariantListColumn | 'cpu_core' | 'gpu_name', string[]>> = {};
+    const tally = (values: unknown[]) => {
+        const counts = new Map<string, number>();
+        for (const raw of values) {
+            const v = typeof raw === 'string' ? raw.trim() : '';
+            if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+        }
+        return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+    };
+    out.gpu_name = tally((data as any[]).map(r => r.gpu_name));
+    out.cpu_core = tally((data as any[]).flatMap(r => (Array.isArray(r.cpu_clusters) ? r.cpu_clusters : []).map((c: any) => c?.core)));
+    for (const col of VARIANT_LIST_COLUMNS) {
+        const counts = new Map<string, number>();
+        for (const row of data as any[]) {
+            const v = typeof row[col] === 'string' ? row[col].trim() : '';
+            if (v && v !== 'false' && v !== 'true') counts.set(v, (counts.get(v) ?? 0) + 1);
+        }
+        out[col] = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+    }
+    return out;
+}
+
+export interface ConsoleReportRow {
+    id: string;
+    name: string;
+    slug: string;
+    brand: string | null;
+    status: string;
+    checked: boolean;
+    /** What still keeps a published console from counting as done. */
+    missing: string[];
+    views: number;
+    fromSearch: number;
+}
+export interface ConsoleReport {
+    rows: ConsoleReportRow[];
+    done: number;
+    notDone: number;
+    drafts: number;
+    days: number;
+}
+
+const SEARCH_HOST = /(google|bing|duckduckgo|yahoo|ecosia|brave|yandex|startpage|qwant)\./i;
+
+/**
+ * Per-console report for /admin/report: visits in the last 30 days (the site's own
+ * page_views counter, so it works without GoatCounter) and whether each console is done.
+ * Done = published, checked by hand, a photo, a price and a buy path (ASIN or approved
+ * shop link). page_views is mostly bot-like direct traffic, so search visits are shown
+ * on their own.
+ */
+export async function fetchConsoleReport(days = 30): Promise<ConsoleReport | null> {
+    const ctx = await requireAdmin();
+    if (!ctx) return null;
+    const admin = createAdminClient();
+    const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+
+    const views = new Map<string, { all: number; search: number }>();
+    for (let page = 0; page < 200; page++) {
+        const { data, error } = await admin.from('page_views')
+            .select('path, referrer_host')
+            .gte('created_at', since).like('path', '/consoles/%')
+            .order('id', { ascending: true })
+            .range(page * 1000, page * 1000 + 999);
+        if (error || !data) break;
+        for (const r of data) {
+            const slug = r.path.split('/')[2]?.split(/[?#]/)[0];
+            if (!slug) continue;
+            const v = views.get(slug) ?? { all: 0, search: 0 };
+            v.all += 1;
+            if (r.referrer_host && SEARCH_HOST.test(r.referrer_host)) v.search += 1;
+            views.set(slug, v);
+        }
+        if (data.length < 1000) break;
+    }
+
+    const [{ data: consoles }, { data: links }] = await Promise.all([
+        admin.from('consoles').select('id, name, slug, status, checked_at, image_url, release_status, manufacturer:manufacturer(name), variants:console_variants(image_url, price_launch_usd, amazon_asin)'),
+        admin.from('console_links').select('console_id').eq('approved', true),
+    ]);
+    const approved = new Set((links ?? []).map((l: any) => l.console_id));
+
+    let done = 0, notDone = 0, drafts = 0;
+    const rows: ConsoleReportRow[] = [];
+    for (const c of (consoles ?? []) as any[]) {
+        if (c.status === 'archived') continue;
+        const variants: any[] = c.variants ?? [];
+        const missing: string[] = [];
+        if (c.status !== 'published') missing.push('Not published');
+        if (!c.checked_at) missing.push('Not checked');
+        if (!c.image_url && !variants.some(v => v.image_url)) missing.push('Photo');
+        if (!variants.some(v => (v.price_launch_usd ?? 0) > 0)) missing.push('Price');
+        if (c.release_status !== 'discontinued' && !variants.some(v => v.amazon_asin) && !approved.has(c.id)) missing.push('Buy link');
+        if (c.status === 'published') (missing.length === 0 ? done++ : notDone++);
+        else drafts++;
+        const v = views.get(c.slug) ?? { all: 0, search: 0 };
+        const brand = Array.isArray(c.manufacturer) ? c.manufacturer[0]?.name : c.manufacturer?.name;
+        rows.push({ id: c.id, name: c.name, slug: c.slug, brand: brand ?? null, status: c.status, checked: !!c.checked_at, missing, views: v.all, fromSearch: v.search });
+    }
+    rows.sort((a, b) => b.views - a.views || a.name.localeCompare(b.name));
+    return { rows, done, notDone, drafts, days };
+}

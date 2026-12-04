@@ -13,7 +13,7 @@ export const METRICS: ComparisonMetric[] = [
     // --- IDENTITY ---
     { label: 'Launch Price', key: 'price_launch_usd', type: 'currency', lowerIsBetter: true },
     { label: 'Model Number', key: 'model_no', type: 'string' },
-    { label: 'OS / Firmware', key: 'os', type: 'string' },
+    { label: 'OS', key: 'os_family', type: 'string' },
     { label: 'UI Skin', key: 'ui_skin', type: 'string' },
 
     // --- DISPLAY ---
@@ -46,7 +46,6 @@ export const METRICS: ComparisonMetric[] = [
     { label: 'GPU Model', key: 'gpu_model', type: 'string' },
     { label: 'GPU Arch', key: 'gpu_architecture', type: 'string' },
     { label: 'GPU Cores', key: 'gpu_cores', type: 'number' },
-    { label: 'GPU Units', key: 'gpu_compute_units', type: 'string' },
     { label: 'GPU Clock', key: 'gpu_clock_mhz', type: 'number', unit: ' MHz' },
     { label: 'Compute Power', key: 'gpu_teraflops', type: 'number', unit: ' TFLOPS' },
 
@@ -54,7 +53,7 @@ export const METRICS: ComparisonMetric[] = [
     { label: 'RAM', key: 'ram_mb', type: 'number', unit: ' MB' },
     { label: 'RAM Type', key: 'ram_type', type: 'string' },
     { label: 'RAM Speed', key: 'ram_speed_mhz', type: 'number', unit: ' MHz' },
-    { label: 'Storage', key: 'storage_gb', type: 'number', unit: ' GB' },
+    { label: 'Storage', key: 'storage_mb', type: 'number', unit: ' MB' },
     { label: 'Storage Type', key: 'storage_type', type: 'string' },
     { label: 'Expandable', key: 'storage_expandable', type: 'boolean' },
     { label: 'Card Type', key: 'expansion_card_type', type: 'string' },
@@ -80,7 +79,7 @@ export const METRICS: ComparisonMetric[] = [
     { label: 'Headphone Jack', key: 'has_headphone_jack', type: 'boolean' },
     { label: 'Microphone', key: 'has_microphone', type: 'boolean' },
     { label: 'Camera', key: 'camera_specs', type: 'string' },
-    { label: 'Biometrics', key: 'biometrics', type: 'string' },
+    { label: 'Fingerprint reader', key: 'has_fingerprint', type: 'boolean' },
 
     // --- CONTROLS & SENSORS (New Profile Fields) ---
     { label: 'D-Pad Tech', key: 'dpad_tech', type: 'string', path: ['variant_input_profile', 'dpad_tech'] },

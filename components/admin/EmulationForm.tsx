@@ -4,7 +4,8 @@ import { supabase } from '../../lib/supabase/client';
 import { EmulationProfile } from '../../lib/types';
 import { SYSTEM_TIERS } from '../../lib/config/emulation';
 import { type SaveState } from './shell/ui';
-import { SelectControl, TextArea, TextInput } from './kit/fields';
+import { SelectControl } from './kit/fields';
+import { refreshVariantPages } from '../../app/actions/variants';
 
 interface EmulationFormProps {
     variantId: string;
@@ -64,7 +65,6 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, nar
             setLoading(true);
             const { data } = await supabase.from('emulation_profiles').select('*').eq('variant_id', variantId).maybeSingle();
             if (data) {
-                if (data.last_verified) data.last_verified = new Date(data.last_verified).toISOString().split('T')[0];
                 setProfile(data);
             } else {
                 setProfile({ variant_id: variantId });
@@ -78,10 +78,11 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, nar
         onStatus?.('saving');
         const payload: any = { ...latest.current, variant_id: variantId };
         if (!payload.id) delete payload.id;
-        if (payload.last_verified === '') payload.last_verified = null;
+        // Notes, source and last checked left the form (Dec 2026); their columns are on the way out.
+        delete payload.summary_text; delete payload.source; delete payload.last_verified;
         const { error } = await supabase.from('emulation_profiles').upsert(payload, { onConflict: 'variant_id' });
         if (error) onStatus?.('error', `Emulation: ${error.message}`);
-        else { dirty.current = false; onStatus?.('saved'); }
+        else { dirty.current = false; onStatus?.('saved'); void refreshVariantPages(variantId); }
     };
 
     const handleChange = (key: string, value: string) => {
@@ -129,15 +130,6 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, nar
                 </div>
             ))}
 
-            <div className={`grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
-                <TextArea label="Notes" value={profile.summary_text || ''} onCommit={(v) => handleChange('summary_text', v ?? '')}
-                    placeholder="Performance notes" rows={3} />
-                <TextInput label="Source" value={profile.source || ''} onCommit={(v) => handleChange('source', v ?? '')}
-                    placeholder="e.g. Retro Dodo review, self-tested" />
-                <TextInput label="Last checked" value={(profile.last_verified as any) || ''} placeholder="YYYY-MM-DD"
-                    onCommit={(v) => handleChange('last_verified', v ?? '')}
-                    hint="The day the grades were last checked." />
-            </div>
         </div>
     );
 };

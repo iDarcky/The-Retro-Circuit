@@ -63,7 +63,7 @@ export const SHEET_STEPS: SheetStep[] = [
     { column: 'Weight', keys: ['weight_g'] },
     { column: 'Shell Material', keys: ['body_material'] },
     { column: 'Colors', keys: ['available_colors'] },
-    { column: 'Price (average)', keys: ['price_avg_usd', 'price_launch_usd'] },
+    { column: 'Price (average)', keys: ['price_launch_usd'] },
 ];
 
 /* Sheet columns with no home on the variant form, and where they actually go. Listed so

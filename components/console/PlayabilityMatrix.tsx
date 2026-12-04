@@ -80,14 +80,6 @@ const PlayabilityMatrix: FC<PlayabilityMatrixProps> = ({ profile: rawProfile }) 
                     );
                 })}
 
-                {profile.summary_text && (
-                    <div className="mt-6 pt-4 border-t border-line">
-                        <p className="font-mono text-ds-caption text-fg-secondary leading-relaxed whitespace-pre-line">
-                            <span className="text-status-warning mr-2">» ANALYST NOTE:</span>
-                            {profile.summary_text}
-                        </p>
-                    </div>
-                )}
             </div>
         </div>
     );

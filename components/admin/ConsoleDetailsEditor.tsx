@@ -118,7 +118,7 @@ export default function ConsoleDetailsEditor({
         const variants: any[] = (initialConsole as any).variants || [];
         const def = variants.find((v: any) => v.is_default) || variants[0];
         if (!def) { setSummaryNote('No variant yet, so there are no specs to summarise.'); return; }
-        const prices = variants.map((v: any) => v.price_avg_usd || v.price_launch_usd || 0).filter((p: number) => p > 0);
+        const prices = variants.map((v: any) => v.price_launch_usd || 0).filter((p: number) => p > 0);
         const profile = def.emulation_profile || (Array.isArray(def.emulation_profiles) ? def.emulation_profiles[0] : def.emulation_profiles);
         const text = buildSummary({
             name: data.name || '',
