@@ -12,3 +12,7 @@ where v.id = x.id and v.cpu_clock_max_mhz is null;
 update public.console_variants set cpu_clusters = (
   select jsonb_agg(e || '{"clock_mhz": null}'::jsonb order by o) from jsonb_array_elements(cpu_clusters) with ordinality t(e, o))
 where jsonb_array_length(coalesce(cpu_clusters, '[]')) > 0;
+-- Also applied 2026-12-04 (data):
+--   color_tags filled from available_colors by keyword (491 rows; 4 vague ones left empty).
+--   second_screen_lens normalised to the lens values (tempered_glass, plastic).
+--   Steam Deck's default configuration set to LCD + 256 (the OLED one moves to Steam Deck OLED).
