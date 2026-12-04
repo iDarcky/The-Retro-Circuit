@@ -16,54 +16,42 @@ import type { Metadata } from 'next';
  * the conflict and keeps every URL byte-identical. Adding a fourth facet means adding a
  * folder here as well as an entry in lib/config/facets.ts — the cost of the fix, and
  * cheap against a site-wide 500.
+ *
+ * Since Dec 2026 they share the best-of layout (components/bestof/RankedPage): a top
+ * pick and a scoreboard ranked by Circuit Score, instead of a grid sorted by price.
  */
-import { supabaseAnon } from '../../lib/supabase/anon';
 import { FACETS, getFacet, fetchFacetValues, type FacetDef } from '../../lib/config/facets';
+import { fetchAllConsoles } from '../../app/actions/consoles';
+import { toRankItem, byScoreThenPrice } from '../../lib/bestof/rank';
+import RankedPage from '../bestof/RankedPage';
 
-/** Published consoles whose default variant matches this facet value. */
+/** Published consoles with any configuration matching this facet value. */
 async function fetchMatches(facet: FacetDef, value: string) {
-    const { data, error } = await supabaseAnon
-        .from('console_variants')
-        .select(`
-            ${facet.column}, price_launch_usd, ram_mb, screen_size_inch, soc_name,
-            console:consoles!inner(id, name, slug, image_url, status, manufacturer:manufacturer(name))
-        `)
-        .eq('console.status', 'published')
-        .not(facet.column, 'is', null);
-    if (error) throw error;
-
-    const byConsole = new Map<string, any>();
+    const consoles = await fetchAllConsoles();
     let label = '';
-    for (const row of (data || []) as any[]) {
-        const raw = String(row[facet.column] ?? '').trim();
-        if (!raw || facet.toParam(raw) !== value) continue;
-        label ||= facet.toLabel(raw);
-        const c = Array.isArray(row.console) ? row.console[0] : row.console;
-        if (!c?.id) continue;
-        const price = row.price_launch_usd || 0;
-        const existing = byConsole.get(c.id);
-        // Cheapest configuration represents the device in a listing.
-        if (!existing || (price > 0 && price < existing.price)) {
-            const mfg = Array.isArray(c.manufacturer) ? c.manufacturer[0] : c.manufacturer;
-            byConsole.set(c.id, {
-                id: c.id, name: c.name, slug: c.slug, image: c.image_url,
-                brand: mfg?.name ?? '', price, ram: row.ram_mb, screen: row.screen_size_inch, soc: row.soc_name,
-            });
+    const matched = consoles.filter((c) => {
+        for (const v of ((c as any).variants || []) as any[]) {
+            const raw = String(v?.[facet.column] ?? '').trim();
+            if (raw && facet.toParam(raw) === value) {
+                label ||= facet.toLabel(raw);
+                return true;
+            }
         }
-    }
-    const rows = Array.from(byConsole.values()).sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
-    return { rows, label };
+        return false;
+    });
+    const items = matched.map((c) => toRankItem(c)).sort(byScoreThenPrice);
+    return { items, label };
 }
 
 export async function facetMetadata(facetSlug: string, value: string): Promise<Metadata> {
     const facet = getFacet(facetSlug);
     if (!facet) return { title: 'Not found | The Retro Circuit' };
     try {
-        const { rows, label } = await fetchMatches(facet, value);
-        if (rows.length === 0) return { title: 'Not found | The Retro Circuit' };
+        const { items, label } = await fetchMatches(facet, value);
+        if (items.length === 0) return { title: 'Not found | The Retro Circuit' };
         return {
             title: `${facet.title(label)} | The Retro Circuit`,
-            description: facet.description(label, rows.length),
+            description: facet.description(label, items.length),
             alternates: { canonical: `/consoles/${facetSlug}/${value}` },
         };
     } catch {
@@ -71,98 +59,67 @@ export async function facetMetadata(facetSlug: string, value: string): Promise<M
     }
 }
 
+export const FACET_NAME: Record<string, string> = { chip: 'Chip', os: 'Operating system', vendor: 'Chip maker' };
+
 export default async function FacetLanding({ facetSlug, value }: { facetSlug: string; value: string }) {
     const facet = getFacet(facetSlug);
     if (!facet) notFound();
 
-    const { rows, label } = await fetchMatches(facet, value);
-    if (rows.length === 0) notFound();
+    const { items, label } = await fetchMatches(facet, value);
+    if (items.length === 0) notFound();
 
     // Sibling values, so each page links onward rather than being a leaf.
-    const siblings = (await fetchFacetValues(facet)).filter(v => v.param !== value).slice(0, 12);
+    const siblings = (await fetchFacetValues(facet)).filter(v => v.param !== value).slice(0, 16);
+    const [lead, accent] = facet.h1(label);
+    const top = items[0];
+    const cheapest = items.filter(i => i.price !== null).sort((a, b) => a.price! - b.price!)[0];
 
     return (
-        <div className="w-full min-h-screen bg-[#09090b] text-white pb-20">
-            <div className="max-w-[1600px] mx-auto px-4 md:px-8 pt-6">
-                <nav aria-label="Breadcrumb" className="mb-4 md:mb-6">
-                    <ol className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em]">
-                        <li><Link href="/consoles" className="text-gray-500 hover:text-white transition-colors">Vault</Link></li>
-                        <li className="flex items-center gap-1.5" aria-current="page">
-                            <span className="text-gray-700" aria-hidden="true">&rsaquo;</span>
-                            <span className="text-gray-300">{facet.toLabel(value)}</span>
-                        </li>
-                    </ol>
-                </nav>
-
-                <div className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-gray-500 mb-2">
-                    {rows.length} device{rows.length === 1 ? '' : 's'} &middot; by {facet.label}
-                </div>
-                <h1 className="font-pixel text-2xl sm:text-3xl md:text-4xl text-white uppercase leading-tight tracking-tight mb-4">
-                    {facet.title(label)}
-                </h1>
-                <p className="font-sans text-sm text-gray-400 max-w-[68ch] mb-10">
-                    {facet.description(label, rows.length)}
-                </p>
-
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--rc-hair)] border border-white/10">
-                    {rows.map(r => (
-                        <Link key={r.id} href={`/consoles/${r.slug}`} className="rc-cell group block p-3 hover:bg-white/[0.03] transition-colors">
-                            <div className="rc-bed relative h-[110px] flex items-center justify-center border border-white/[0.07] mb-2.5">
-                                {r.image ? (
-                                    /* eslint-disable-next-line @next/next/no-img-element */
-                                    <img src={r.image} alt="" loading="lazy" decoding="async"
-                                         className="max-h-[85%] max-w-[85%] object-contain opacity-85 group-hover:opacity-100 transition-opacity" />
-                                ) : (
-                                    <span className="font-pixel text-lg text-zinc-800">?</span>
-                                )}
+        <RankedPage
+            page="vault"
+            crumbs={[{ href: '/consoles', label: 'Consoles' }, { label: FACET_NAME[facet.slug] ?? facet.label }, { label }]}
+            lead={lead}
+            accent={accent}
+            intro={facet.description(label, items.length)}
+            items={items}
+            how={[
+                { title: 'It has to match', text: `Every published handheld with a configuration on the ${label}.` },
+                { title: 'Circuit Score', text: 'What it plays, how well it plays it and how it feels, from our own emulation grades.' },
+                { title: 'Price breaks ties', text: 'When two scores are within 2 points, the cheaper handheld ranks higher.' },
+            ]}
+            faqs={[
+                ...(top ? [{ q: `What's the best ${label} handheld?`, a: `The ${top.brand} ${top.name}${top.score !== null ? `, with a Circuit Score of ${top.score}` : ''}.` }] : []),
+                ...(cheapest && cheapest.id !== top?.id ? [{ q: `What's the cheapest ${label} handheld?`, a: `The ${cheapest.brand} ${cheapest.name} at $${cheapest.price}.` }] : []),
+            ]}
+            extra={
+                <>
+                    {siblings.length > 0 && (
+                        <section aria-labelledby="siblings" className="mt-14">
+                            <h2 id="siblings" className="font-pixel text-ds-title text-fg mb-6">Other {facet.label}s</h2>
+                            <div className="flex flex-wrap gap-2">
+                                {siblings.map(sib => (
+                                    <Link key={sib.param} href={`/consoles/${facet.slug}/${sib.param}`}
+                                        className="flex items-baseline gap-2 border border-line bg-surface-card px-3 py-2 text-ds-label text-fg-secondary hover:bg-surface-raised hover:text-fg transition-colors">
+                                        {sib.label}
+                                        <span className="font-mono text-ds-caption text-fg-muted tabular-nums">{sib.count}</span>
+                                    </Link>
+                                ))}
                             </div>
-                            <div className="font-mono text-[9px] uppercase tracking-widest text-gray-600 truncate">{r.brand || 'Unknown'}</div>
-                            <div className="font-mono text-[12.5px] text-white truncate mt-0.5 group-hover:text-violet-300 transition-colors">{r.name}</div>
-                            <div className="flex items-baseline justify-between gap-2 mt-2">
-                                <span className="font-mono text-[13px] font-bold text-emerald-400 tabular-nums">
-                                    {r.price > 0 ? `$${r.price}` : <span className="text-gray-700">&mdash;</span>}
-                                </span>
-                                {r.ram > 0 && (
-                                    <span className="font-mono text-[9px] uppercase tracking-wider text-gray-600">
-                                        {r.ram >= 1024 ? `${Math.round(r.ram / 1024)} GB` : `${r.ram} MB`}
-                                    </span>
-                                )}
-                            </div>
-                        </Link>
-                    ))}
-                </div>
-
-                {siblings.length > 0 && (
-                    <div className="rc-rule-top pt-[18px] mt-16">
-                        <h2 className="font-pixel text-[13px] md:text-[15px] text-violet-500 uppercase tracking-widest mb-5">
-                            Other {facet.label}s
-                        </h2>
+                        </section>
+                    )}
+                    <section aria-labelledby="browse" className="mt-14">
+                        <h2 id="browse" className="font-pixel text-ds-title text-fg mb-6">Browse by</h2>
                         <div className="flex flex-wrap gap-2">
-                            {siblings.map(sib => (
-                                <Link key={sib.param} href={`/consoles/${facet.slug}/${sib.param}`}
-                                      className="flex items-baseline gap-2 border border-white/10 px-3 py-2 font-mono text-[11px]
-                                                 text-gray-400 hover:border-violet-500/60 hover:text-violet-300 transition-colors">
-                                    {sib.label}
-                                    <span className="text-[9px] text-gray-600 tabular-nums">{sib.count}</span>
+                            {FACETS.filter(f => f.slug !== facet.slug).map(f => (
+                                <Link key={f.slug} href="/consoles#browse-by"
+                                    className="border border-line bg-surface-card px-3 py-2 text-ds-label text-fg-secondary hover:bg-surface-raised hover:text-fg transition-colors">
+                                    {FACET_NAME[f.slug] ?? f.label}
                                 </Link>
                             ))}
                         </div>
-                    </div>
-                )}
-
-                <div className="rc-rule-top pt-[18px] mt-16">
-                    <h2 className="font-pixel text-[13px] md:text-[15px] text-violet-500 uppercase tracking-widest mb-5">Browse by</h2>
-                    <div className="flex flex-wrap gap-2">
-                        {FACETS.filter(f => f.slug !== facet.slug).map(f => (
-                            <Link key={f.slug} href="/consoles"
-                                  className="border border-white/10 px-3 py-2 font-mono text-[11px] uppercase tracking-wider
-                                             text-gray-400 hover:border-white hover:text-white transition-colors">
-                                {f.label}
-                            </Link>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </div>
+                    </section>
+                </>
+            }
+        />
     );
 }

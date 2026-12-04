@@ -68,6 +68,8 @@ const nextConfig = {
   async redirects() {
     return [
       // ─── Defunct legacy routes → homepage ───
+      // The rankings list lives under News & Guides (Dec 2026); /best/* pages stay.
+      { source: '/best', destination: '/news#rankings', permanent: true },
       { source: '/signals', destination: '/', permanent: true },
       { source: '/roadmap', destination: '/', permanent: true },
       { source: '/archive', destination: '/', permanent: true },

@@ -22,6 +22,8 @@ export interface FacetDef {
     /** "Handhelds with a {label}" in copy. */
     label: string;
     title: (value: string) => string;
+    /** The page title split for the gradient: [plain part, coloured part]. */
+    h1: (value: string) => [string, string];
     description: (value: string, count: number) => string;
     /** Turn a raw column value into a URL segment. */
     toParam: (value: string) => string;
@@ -38,6 +40,7 @@ export const FACETS: FacetDef[] = [
         column: 'soc_name',
         label: 'chipset',
         title: v => `Handhelds with the ${titleCase(v)}`,
+        h1: v => ['Handhelds with the', titleCase(v)],
         description: (v, n) => `Every retro handheld built on the ${titleCase(v)}. ${n} devices compared on specs, price and measured emulation performance.`,
         toParam: kebab,
         toLabel: titleCase,
@@ -47,6 +50,7 @@ export const FACETS: FacetDef[] = [
         column: 'os_family',
         label: 'operating system',
         title: v => `${titleCase(v)} handhelds`,
+        h1: v => ['Handhelds running', v.toLowerCase() === 'steamos' ? 'SteamOS' : titleCase(v)],
         description: (v, n) => `Every retro handheld running ${titleCase(v)}. ${n} devices compared on specs, price and measured emulation performance.`,
         toParam: kebab,
         toLabel: v => (v.toLowerCase() === 'steamos' ? 'SteamOS' : titleCase(v)),
@@ -56,6 +60,7 @@ export const FACETS: FacetDef[] = [
         column: 'soc_vendor',
         label: 'silicon vendor',
         title: v => `Handhelds with ${titleCase(v)} silicon`,
+        h1: v => ['Handhelds with', `${titleCase(v)} chips`],
         description: (v, n) => `Every retro handheld using a ${titleCase(v)} chipset. ${n} devices compared on specs, price and measured emulation performance.`,
         toParam: kebab,
         toLabel: titleCase,
