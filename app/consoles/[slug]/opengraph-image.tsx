@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                 name, image_url, form_factor, setup_ease_score, community_score,
                 manufacturer:manufacturer(name),
                 variants:console_variants(
-                    is_default, image_url, price_avg_usd, price_launch_usd,
+                    is_default, image_url, price_launch_usd,
                     ram_mb, screen_size_inch, soc_name, soc_vendor,
                     emulation_profiles(*)
                 )
@@ -59,7 +59,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             card.image = await ogPhoto(def?.image_url || c.image_url || null, { width: 400, height: 380 });
 
             const prices = variants
-                .map(v => v.price_avg_usd || v.price_launch_usd || 0)
+                .map(v => v.price_launch_usd || 0)
                 .filter((p: number) => p > 0);
             if (prices.length) card.priceLabel = `$${Math.min(...prices)}`;
 

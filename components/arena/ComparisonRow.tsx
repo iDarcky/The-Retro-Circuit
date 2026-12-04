@@ -72,7 +72,6 @@ export const ComparisonRow: FC<ComparisonRowProps> = ({
             return (
                 <span>
                     {val}W
-                    {variant.charging_tech && <span className="text-[10px] text-white/30 ml-1 hidden md:inline">({variant.charging_tech})</span>}
                 </span>
             );
         }

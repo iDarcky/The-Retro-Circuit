@@ -138,7 +138,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                         tone={traffic ? undefined : 'muted'}
                         sub={traffic ? <Delta now={traffic.week} before={traffic.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Needs the GoatCounter key</span>}
                         foot={traffic && traffic.daily.length > 0 && <Spark values={traffic.daily.map(d => d.count)} colour="#22d3ee" label="Visits per day" />} />
-                    <StatTile label="Published consoles" href="/admin/consoles?status=PUBLISHED" value={totals.published}
+                    <StatTile label="Published consoles" href="/admin/report" value={totals.published}
                         sub={<span className="text-ds-caption text-fg-muted">{totals.draft} drafts, {extras.brands} brands</span>}
                         foot={<span className="block h-1.5 bg-surface-raised"><span className="block h-full bg-status-success" style={{ width: `${(totals.published / Math.max(1, totals.published + totals.draft)) * 100}%` }} /></span>} />
                     <StatTile label="Waiting on you" href="#todo"

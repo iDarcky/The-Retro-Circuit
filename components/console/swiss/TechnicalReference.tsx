@@ -5,6 +5,7 @@ import { ConsoleSpecs, ConsoleVariant } from '../../../lib/types';
 import { formatInputEnum } from '../../../lib/utils/formatters';
 
 import { createContext } from 'react';
+import { storageLabel } from '../../../lib/utils/storage';
 const TechViewContext = createContext<'grid' | 'table' | 'ribbon'>('grid');
 
 interface TechnicalReferenceProps {
@@ -101,7 +102,7 @@ const label = (v: any): string | null => (v ? (TITLE_CASE[String(v)] ?? String(v
 // "Active — 1 fan, heatpipe, vents" out of the structured columns, falling back to the
 // original free text for rows the backfill could not read.
 const formatCooling = (s: any): string | null => {
-    if (!s.cooling_type) return s.cooling_solution || null;
+    if (!s.cooling_type) return null;
     const parts: string[] = [];
     if (s.cooling_fan_count > 0) parts.push(`${s.cooling_fan_count} fan${s.cooling_fan_count > 1 ? 's' : ''}`);
     if (s.cooling_vapor_chamber) parts.push('vapor chamber');
@@ -144,8 +145,8 @@ const formatLens = (s: any): string | null => {
 };
 
 const formatSoc = (s: any): string | null => {
-    const built = [s.soc_vendor, s.soc_name, s.soc_gen].filter(Boolean).join(' ');
-    return built || s.soc || null;
+    const built = [s.soc_vendor, s.soc_name].filter(Boolean).join(' ');
+    return built || null;
 };
 
 const formatGpu = (s: any): string | null => {
@@ -153,19 +154,12 @@ const formatGpu = (s: any): string | null => {
     return built || s.gpu_model || null;
 };
 
+const OS_NAME: Record<string, string> = {
+    android: 'Android', linux: 'Linux', steamos: 'SteamOS', windows: 'Windows', proprietary: 'Proprietary', other: 'Other',
+};
 const formatOs = (specs: any): string | null => {
-    const family = specs.os_family ? String(specs.os_family) : '';
-    const version = specs.os_version ? String(specs.os_version) : '';
-    const free = specs.os ? String(specs.os).trim() : '';
-
-    const structured = [family, version].filter(Boolean).join(' ');
-    if (!free) return structured || null;
-    if (!structured) return free;
-
-    const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
-    return norm(free) === norm(structured)
-        ? free.charAt(0).toUpperCase() + free.slice(1)
-        : free;
+    const family = specs.os_family ? (OS_NAME[String(specs.os_family)] ?? String(specs.os_family)) : '';
+    return [family, specs.os_version ? String(specs.os_version) : ''].filter(Boolean).join(' ') || null;
 };
 
 const hasData = (keys: string[], specs: any): boolean => {
@@ -223,15 +217,15 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
     const SECTIONS = {
         // Section order and membership mirror VARIANT_FORM_GROUPS one for one, so a field
         // you fill in under a heading in the admin appears under the same heading here.
-        PLATFORM: ['os', 'os_family', 'os_version', 'os_secondary_family', 'ui_skin', 'model_no'],
-        SILICON: ['soc', 'soc_vendor', 'soc_name', 'cpu_model', 'cpu_clusters', 'cpu_architecture', 'cpu_process_node', 'cpu_cores', 'cpu_threads', 'cpu_clock_max_mhz', 'gpu_model', 'gpu_vendor', 'gpu_name', 'gpu_architecture', 'gpu_cores', 'gpu_compute_units', 'gpu_clock_min_mhz', 'gpu_clock_mhz', 'gpu_teraflops', 'benchmark_score', 'performance_grade'],
-        MEMORY: ['ram_mb', 'ram_type', 'ram_speed_mhz', 'storage_gb', 'storage_type', 'storage_expandable'],
+        PLATFORM: ['os_family', 'os_version', 'os_secondary_family', 'ui_skin', 'model_no'],
+        SILICON: ['soc_vendor', 'soc_name', 'cpu_model', 'cpu_clusters', 'cpu_architecture', 'cpu_process_node', 'cpu_cores', 'cpu_threads', 'cpu_clock_max_mhz', 'gpu_model', 'gpu_vendor', 'gpu_name', 'gpu_architecture', 'gpu_cores', 'gpu_clock_min_mhz', 'gpu_clock_mhz', 'gpu_teraflops', 'performance_grade'],
+        MEMORY: ['ram_mb', 'ram_type', 'ram_speed_mhz', 'storage_mb', 'storage_type', 'storage_expandable'],
         DISPLAY: ['screen_size_inch', 'screen_resolution_x', 'display_type', 'display_tech', 'refresh_rate_hz', 'brightness_nits', 'touchscreen', 'aspect_ratio', 'ppi', 'second_screen_size', 'second_screen_touch', 'second_screen_ppi', 'second_screen_aspect_ratio', 'second_screen_refresh_rate', 'second_screen_nits'],
         INPUT: ['variant_input_profile'],
         CONNECTIVITY: ['wifi_specs', 'bluetooth_specs', 'other_connectivity', 'cellular_connectivity', 'video_out'],
-        POWER: ['battery_swappable', 'battery_capacity_mah', 'battery_capacity_wh', 'battery_type', 'charging_speed_w', 'tdp_wattage', 'charging_tech', 'charge_port', 'cooling_solution', 'cooling_type'],
+        POWER: ['battery_swappable', 'battery_capacity_mah', 'battery_capacity_wh', 'battery_type', 'charging_speed_w', 'tdp_wattage', 'charge_port', 'cooling_type'],
         CHASSIS: ['width_mm', 'height_mm', 'depth_mm', 'weight_g', 'body_material', 'available_colors', 'ports'],
-        AUDIO: ['audio_speakers', 'speaker_config', 'has_headphone_jack', 'has_microphone', 'biometrics', 'camera_specs', 'sensors']
+        AUDIO: ['audio_speakers', 'speaker_config', 'has_headphone_jack', 'has_microphone', 'has_fingerprint', 'camera_specs', 'sensors']
     };
 
     const content = (
@@ -259,15 +253,11 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="CPU Threads" value={mergedSpecs.cpu_threads && mergedSpecs.cpu_threads !== mergedSpecs.cpu_cores ? mergedSpecs.cpu_threads : null} />
                     <SpecRow label="CPU Clock" value={cpuClockData.value} unit={cpuClockData.unit} />
                     <SpecRow label="GPU" value={formatGpu(mergedSpecs)} />
-                    <SpecRow label="GPU Driver" value={mergedSpecs.gpu_driver} />
                     <SpecRow label="Vulkan" value={mergedSpecs.vulkan_support} />
                     <SpecRow label="GPU Arch" value={mergedSpecs.gpu_architecture} />
                     <SpecRow label="GPU Cores" value={mergedSpecs.gpu_cores} />
-                    <SpecRow label="Compute Units" value={mergedSpecs.gpu_compute_units} />
                     <SpecRow label="GPU Clock" value={gpuClockData.value} unit={gpuClockData.unit} />
                     <SpecRow label="GPU Performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
-                    <SpecRow label="Benchmark" value={mergedSpecs.benchmark_score} />
-                    <SpecRow label="Performance Rating" value={mergedSpecs.performance_grade} />
                 </SpecSection>
             )}
 
@@ -277,7 +267,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="RAM" value={ramData?.val} unit={ramData?.unit} />
                     <SpecRow label="RAM Type" value={mergedSpecs.ram_type} />
                     <SpecRow label="RAM Speed" value={mergedSpecs.ram_speed_mhz} unit="MHz" />
-                    <SpecRow label="Storage" value={mergedSpecs.storage_gb} unit="GB" />
+                    <SpecRow label="Storage" value={storageLabel((mergedSpecs as any).storage_mb)} />
                     <SpecRow label="Storage Type" value={mergedSpecs.storage_type} />
                     <SpecRow label="Expandable" value={yesNo(mergedSpecs.storage_expandable as any)} />
                     <SpecRow label="Card Slot" value={formatExpansion(mergedSpecs)} />
@@ -338,7 +328,6 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                             <SpecRow label="Bumpers" value={formatInputEnum('rc_trigger_type', mergedSpecs.variant_input_profile.bumper_type)} />
                             <SpecRow label="Bumper Tech" value={formatInputEnum('rc_button_tech', mergedSpecs.variant_input_profile.bumper_tech)} />
                             <SpecRow label="Back Buttons" value={mergedSpecs.variant_input_profile.back_button_count} />
-                            <SpecRow label="System Buttons" value={formatInputEnum('rc_system_button_set', mergedSpecs.variant_input_profile.system_button_set)} />
                             <SpecRow label="System Labels" value={mergedSpecs.variant_input_profile.system_buttons_text} />
                             <SpecRow label="Gyro" value={yesNo(mergedSpecs.variant_input_profile.has_gyro)} />
                             <SpecRow label="Rumble" value={yesNo(mergedSpecs.variant_input_profile.has_rumble)} />
@@ -373,7 +362,6 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="Swappable" value={yesNo((mergedSpecs as any).battery_swappable)} />
                     <SpecRow label="Charge Port" value={formatChargePort(mergedSpecs)} />
                     <SpecRow label="Charging" value={mergedSpecs.charging_speed_w} unit="W" />
-                    <SpecRow label="Charging Tech" value={mergedSpecs.charging_tech} />
                     <SpecRow label="TDP" value={mergedSpecs.tdp_wattage} unit="W" />
                     <SpecRow label="Cooling" value={formatCooling(mergedSpecs)} />
                 </SpecSection>
@@ -398,7 +386,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="Sensors" value={mergedSpecs.sensors} />
                     <SpecRow label="Headphone Jack" value={mergedSpecs.has_headphone_jack && (mergedSpecs as any).headphone_jack_position ? `Yes (${label((mergedSpecs as any).headphone_jack_position)?.toLowerCase()})` : yesNo(mergedSpecs.has_headphone_jack)} />
                     <SpecRow label="Microphone" value={yesNo(mergedSpecs.has_microphone)} />
-                    <SpecRow label="Biometrics" value={mergedSpecs.biometrics} />
+                    <SpecRow label="Fingerprint reader" value={yesNo((mergedSpecs as any).has_fingerprint)} />
                     <SpecRow label="Camera" value={mergedSpecs.camera_specs} />
                 </SpecSection>
             )}

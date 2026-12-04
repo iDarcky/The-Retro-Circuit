@@ -33,14 +33,14 @@ const CANDIDATE_ROWS: Row[] = [
     { key: 'ram', label: 'RAM', value: v => v.ram_mb ? (v.ram_mb >= 1024 ? `${Math.round(v.ram_mb / 1024)} GB` : `${v.ram_mb} MB`) : null },
     {
         key: 'storage', label: 'Storage', value: v => {
-            const mb = v.storage_mb ?? (v.storage_gb ? v.storage_gb * 1024 : null);
+            const mb = v.storage_mb ?? null;
             if (!mb) return null;
             if (mb >= 1024 * 1024) return `${+(mb / 1024 / 1024).toFixed(2)} TB`;
             if (mb >= 1024) return `${Math.round(mb / 1024)} GB`;
             return `${mb} MB`;
         },
     },
-    { key: 'soc', label: 'Chip', value: v => [v.soc_vendor, v.soc_name].filter(Boolean).join(' ') || v.soc || null },
+    { key: 'soc', label: 'Chip', value: v => [v.soc_vendor, v.soc_name].filter(Boolean).join(' ') || null },
     { key: 'screen', label: 'Screen', value: v => v.screen_size_inch ? `${v.screen_size_inch}"` : null },
     { key: 'res', label: 'Resolution', value: v => (v.screen_resolution_x && v.screen_resolution_y) ? `${v.screen_resolution_x} x ${v.screen_resolution_y}` : null },
     { key: 'battery', label: 'Battery', value: v => v.battery_capacity_wh ? `${v.battery_capacity_wh} Wh` : v.battery_capacity_mah ? `${v.battery_capacity_mah} mAh` : null },
@@ -48,7 +48,7 @@ const CANDIDATE_ROWS: Row[] = [
 ];
 
 const priceOf = (v: any): number | null => {
-    const p = v.price_avg_usd ?? v.price_launch_usd ?? null;
+    const p = v.price_launch_usd ?? null;
     return typeof p === 'number' && p > 0 ? p : null;
 };
 

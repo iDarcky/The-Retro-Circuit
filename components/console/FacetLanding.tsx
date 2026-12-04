@@ -25,7 +25,7 @@ async function fetchMatches(facet: FacetDef, value: string) {
     const { data, error } = await supabaseAnon
         .from('console_variants')
         .select(`
-            ${facet.column}, price_avg_usd, price_launch_usd, ram_mb, screen_size_inch, soc_name,
+            ${facet.column}, price_launch_usd, ram_mb, screen_size_inch, soc_name,
             console:consoles!inner(id, name, slug, image_url, status, manufacturer:manufacturer(name))
         `)
         .eq('console.status', 'published')
@@ -40,7 +40,7 @@ async function fetchMatches(facet: FacetDef, value: string) {
         label ||= facet.toLabel(raw);
         const c = Array.isArray(row.console) ? row.console[0] : row.console;
         if (!c?.id) continue;
-        const price = row.price_avg_usd || row.price_launch_usd || 0;
+        const price = row.price_launch_usd || 0;
         const existing = byConsole.get(c.id);
         // Cheapest configuration represents the device in a listing.
         if (!existing || (price > 0 && price < existing.price)) {

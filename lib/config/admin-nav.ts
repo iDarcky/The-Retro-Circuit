@@ -5,7 +5,7 @@
  * now and then sits under "More" so the sidebar stays short. One definition, read by the
  * sidebar and by anything else that lists the admin screens.
  */
-import { LayoutDashboard, Gamepad2, Factory, Flag, ShoppingCart, FileText, Star, Newspaper, Radio, Megaphone, Palette, Blocks, type LucideIcon } from 'lucide-react';
+import { BarChart3, LayoutDashboard, Gamepad2, Factory, Flag, ShoppingCart, FileText, Star, Newspaper, Radio, Megaphone, Palette, Blocks, type LucideIcon } from 'lucide-react';
 
 export type AdminNavItem = {
     href: string;
@@ -24,6 +24,7 @@ export const ADMIN_MAIN: AdminNavItem[] = [
     { href: '/admin/fabricators', label: 'Brands', icon: Factory },
     { href: '/admin/reports', label: 'Reports', icon: Flag },
     { href: '/admin/revenue', label: 'Buy clicks', icon: ShoppingCart },
+    { href: '/admin/report', label: 'Console report', icon: BarChart3 },
     { href: '/admin/articles', label: 'Articles', icon: FileText, soon: true },
 ];
 
