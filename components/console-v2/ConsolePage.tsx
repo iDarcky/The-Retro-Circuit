@@ -209,7 +209,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">{c.name}</span><span aria-hidden="true" className="ds-cursor text-page-2">_</span>
             </h1>
             {meta && <p className="mt-3 font-mono text-ds-label text-fg-muted">{meta}</p>}
-            <CheckedBit checkedAt={(c as any).checked_at} />
         </>
     );
 
@@ -324,7 +323,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </div>
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2">
-                            <div className="px-4 py-4 border-b sm:border-r border-line">
+                            <div className="px-4 py-4 border-b sm:border-r border-line flex flex-col">
                                 <div className="font-mono text-ds-caption text-fg-muted">Price</div>
                                 <div className="mt-2 text-ds-number text-fg leading-none tabular-nums">{price ? `$${price}` : 'Not known'}</div>
                                 <div className="mt-3 font-mono text-ds-caption text-fg-muted">
@@ -332,6 +331,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                         ? <>{BAND_LABELS[priceBand]} for its tier{tierStats?.medianPrice ? <> · median ${tierStats.medianPrice}</> : null}</>
                                         : price ? 'Too few devices in its tier to compare' : 'No price recorded yet'}
                                 </div>
+                                {/* Sits in the space the taller Circuit Score cell leaves under the price. */}
+                                <CheckedBit checkedAt={(c as any).checked_at} className="mt-auto pt-4" />
                             </div>
                             <div className="px-4 py-4 border-b border-line">
                                 <div className="flex items-baseline justify-between gap-2">

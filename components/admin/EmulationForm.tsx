@@ -5,6 +5,7 @@ import { EmulationProfile } from '../../lib/types';
 import { SYSTEM_TIERS } from '../../lib/config/emulation';
 import { type SaveState } from './shell/ui';
 import { SelectControl } from './kit/fields';
+import { refreshVariantPages } from '../../app/actions/variants';
 
 interface EmulationFormProps {
     variantId: string;
@@ -81,7 +82,7 @@ export const EmulationForm: FC<EmulationFormProps> = ({ variantId, onStatus, nar
         delete payload.summary_text; delete payload.source; delete payload.last_verified;
         const { error } = await supabase.from('emulation_profiles').upsert(payload, { onConflict: 'variant_id' });
         if (error) onStatus?.('error', `Emulation: ${error.message}`);
-        else { dirty.current = false; onStatus?.('saved'); }
+        else { dirty.current = false; onStatus?.('saved'); void refreshVariantPages(variantId); }
     };
 
     const handleChange = (key: string, value: string) => {
