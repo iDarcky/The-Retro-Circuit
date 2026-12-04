@@ -9,7 +9,7 @@ import { fetchConsoleImages } from '../../../app/actions/images';
 import ConsolePage from '../../../components/console-v2/ConsolePage';
 import { similarTo } from '../../../lib/consoles/similar';
 import { getConsoleImage } from '../../../lib/utils';
-import { fetchCatalogueStats } from '../../actions/scoring';
+import { fetchCatalogueStats, fetchSpecPools } from '../../actions/scoring';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
 import { ConsoleDetails } from '../../../lib/types';
 
@@ -162,6 +162,7 @@ export default async function ConsoleSpecsPage(props: Props) {
   // Catalogue-wide distributions for the Circuit Score standings. Anon client, so the
   // page stays static and the comparison set is what a visitor can actually browse.
   const catalogueStats = await fetchCatalogueStats();
+  const specPools = await fetchSpecPools();
 
   // Only looked up for discontinued devices, which are the only pages that need it.
   const successor = (consoleData as any).release_status === 'discontinued'
@@ -328,6 +329,7 @@ export default async function ConsoleSpecsPage(props: Props) {
         catalogueStats={catalogueStats}
         similar={similarTo(consoleData, allConsoles)}
         successor={successor}
+        specPools={specPools}
       />
     </>
   );

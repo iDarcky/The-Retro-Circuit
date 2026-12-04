@@ -3,10 +3,11 @@
 import SuggestFix from '../ds/SuggestFix';
 import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import Link from '../ui/HoverPrefetchLink';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Plus, Minus } from 'lucide-react';
 import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
+import { buildProsCons, type SpecPools } from '../../lib/scoring/pros-cons';
 import { pickBuyTarget, getBuyUrl, vendorName } from '../../lib/affiliate';
 import { circuitScore, percentileOf, bandOf, BAND_LABELS, MIN_POPULATION_FOR_RANK } from '../../lib/scoring/circuit-score';
 import { variantLabel } from '../../lib/variants/label';
@@ -33,6 +34,8 @@ interface Props {
     catalogueStats?: CatalogueStats;
     similar: CardDevice[];
     successor?: { name: string; slug: string } | null;
+    /** Price, battery and weight across published emulation handhelds, for the pros and cons. */
+    specPools?: SpecPools;
 }
 
 type Merged = Record<string, any>;
@@ -111,7 +114,7 @@ const H2: FC<{ id?: string; children: React.ReactNode; aside?: React.ReactNode }
     </div>
 );
 
-export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor }: Props) {
+export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor, specPools }: Props) {
     const variants: ConsoleVariant[] = useMemo(() => c.variants ?? [], [c.variants]);
     const defaultId = (variants.find((v) => v.is_default) ?? variants[0])?.id ?? '';
     const [variantId, setVariantId] = useState(defaultId);
@@ -141,6 +144,21 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         setTab(t);
         history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${t}`);
     };
+
+    /* Pros and cons. Hand-written ones on the console win, side by side; the rest come
+       from the specs of the configuration on screen. */
+    const prosCons = useMemo(() => {
+        const input = Array.isArray(specs.variant_input_profile) ? specs.variant_input_profile[0] : specs.variant_input_profile;
+        const auto = buildProsCons({ variant: specs as any, profile, input, pools: specPools, deviceCategory: c.device_category });
+        const own = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x) => typeof x === 'string' && x.trim()) as string[] : []);
+        const ownPros = own((c as any).pros);
+        const ownCons = own((c as any).cons);
+        return {
+            pros: ownPros.length ? ownPros : auto.pros,
+            cons: ownCons.length ? ownCons : auto.cons,
+            written: ownPros.length > 0 || ownCons.length > 0,
+        };
+    }, [specs, profile, specPools, c]);
 
     /* Facts */
     const brand = c.manufacturer?.name;
@@ -425,6 +443,32 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     <section className="mt-14" aria-labelledby="about">
                         <H2 id="about">About</H2>
                         <ClampText text={c.description} className="max-w-[72ch] text-ds-body text-fg-secondary leading-relaxed whitespace-pre-line" />
+                    </section>
+                )}
+
+                {/* Pros and cons: two boxes sharing a border, stacked on phones. */}
+                {(prosCons.pros.length > 0 || prosCons.cons.length > 0) && (
+                    <section className="mt-14" aria-labelledby="pros-cons">
+                        <H2 id="pros-cons" aside={prosCons.written ? null : 'From the specs'}>Pros and cons</H2>
+                        <div className="grid md:grid-cols-2 pl-px pt-px">
+                            {([['Pros', prosCons.pros, Plus, 'text-status-success'], ['Cons', prosCons.cons, Minus, 'text-status-error']] as const).map(([label, items, Icon, tone]) => (
+                                <div key={label} className="-ml-px -mt-px bg-surface-card border border-line p-5">
+                                    <h3 className="font-mono text-ds-label text-fg-muted mb-3">{label}</h3>
+                                    {items.length > 0 ? (
+                                        <ul className="space-y-2.5">
+                                            {items.map((t) => (
+                                                <li key={t} className="flex gap-3 text-ds-body text-fg">
+                                                    <Icon size={16} strokeWidth={2} className={`mt-1 shrink-0 ${tone}`} aria-hidden />
+                                                    <span>{t}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-ds-body text-fg-muted">Nothing stands out.</p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
                     </section>
                 )}
 
