@@ -124,7 +124,7 @@ export type RcPlacement = 'left' | 'right' | 'center' | 'top' | 'bottom' | 'unkn
 export type RcLabelScheme = 'nintendo' | 'xbox' | 'playstation' | 'generic' | 'unknown';
 export type RcStickLayout = 'symmetric' | 'asymmetric' | 'centered' | 'unknown';
 export type RcStickCap = 'concave' | 'convex' | 'flat' | 'domed' | 'textured' | 'unknown';
-export type RcTriggerType = 'digital' | 'analog' | 'unknown';
+export type RcTriggerType = 'none' | 'digital' | 'analog' | 'unknown';
 export type RcTriggerLayout = 'inline' | 'stacked' | 'shelf' | 'unknown';
 // RcKeyboardType removed
 export type RcSystemButtonSet = 'minimal' | 'standard' | 'extended' | 'unknown';
@@ -302,6 +302,7 @@ export interface ConsoleVariant {
   height_mm?: number;
   depth_mm?: number;
   depth_max_mm?: number | null;
+  color_tags?: string[] | null;
   ui_skin?: string;
 
   // Added Aug 2026 after a hand pass over the catalogue found these unrepresentable.

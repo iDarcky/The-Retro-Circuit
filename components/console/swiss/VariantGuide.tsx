@@ -33,7 +33,7 @@ const CANDIDATE_ROWS: Row[] = [
     { key: 'ram', label: 'RAM', value: v => v.ram_mb ? (v.ram_mb >= 1024 ? `${Math.round(v.ram_mb / 1024)} GB` : `${v.ram_mb} MB`) : null },
     {
         key: 'storage', label: 'Storage', value: v => {
-            const mb = v.storage_mb ?? (v.storage_gb ? v.storage_gb * 1024 : null);
+            const mb = v.storage_mb ?? null;
             if (!mb) return null;
             if (mb >= 1024 * 1024) return `${+(mb / 1024 / 1024).toFixed(2)} TB`;
             if (mb >= 1024) return `${Math.round(mb / 1024)} GB`;

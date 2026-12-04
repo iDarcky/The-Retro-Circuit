@@ -198,3 +198,31 @@ export const deleteConsoleVariant = async (id: string): Promise<{ success: boole
         return { success: false, message: e.message };
     }
 };
+
+/**
+ * Refresh the public pages of the console a variant belongs to.
+ *
+ * The emulation grades are written straight from the browser, so no server action ran
+ * after them and the static console page kept showing the old grades until a redeploy.
+ * The editor calls this after each grade save. Admin-only through RLS: a reader who is
+ * not signed in can't see draft variants, and revalidating a page costs only a rebuild.
+ */
+export const refreshVariantPages = async (variantId: string): Promise<void> => {
+    try {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const { data } = await supabase
+            .from('console_variants')
+            .select('console:console_id(slug, manufacturer:manufacturer(slug))')
+            .eq('id', variantId)
+            .maybeSingle();
+        const parent = unwrapRelation<any>((data as any)?.console);
+        if (parent?.slug) {
+            revalidateConsoleContent(parent.slug, unwrapRelation<any>(parent.manufacturer)?.slug);
+            revalidateCatalogueCollections();
+        }
+    } catch {
+        // A missed refresh is not worth failing the save over.
+    }
+};

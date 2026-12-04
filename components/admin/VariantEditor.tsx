@@ -13,6 +13,7 @@ import {
 import { ImageField } from './kit/ImageField';
 import { Section, Group, type SaveState } from './kit/layout';
 import { EmulationForm } from './EmulationForm';
+import { CORE_NAMES, CORE_YEARS } from '../../lib/config/cpu-cores';
 
 /**
  * One configuration's hardware, in the order the console page shows it (Platform,
@@ -20,7 +21,7 @@ import { EmulationForm } from './EmulationForm';
  * variant's own basics first and emulation grades last.
  *
  * Each field saves on its own when committed. Derived columns ride along with the field
- * they come from: cpu_cores with the clusters, storage_gb with storage_mb, PPI and
+ * they come from: cpu_cores with the clusters, PPI and
  * aspect ratio with the screen size and resolution. Input fields live in a second
  * table (variant_input_profile) and are routed there.
  */
@@ -77,6 +78,22 @@ const CLOCK = [{ label: 'GHz', factor: 1000 }, { label: 'MHz', factor: 1 }];
 
 const SECOND_SCREEN_KEYS = ['second_screen_size', 'second_screen_resolution_x', 'second_screen_resolution_y',
     'second_screen_refresh_rate', 'second_screen_nits', 'second_screen_display_type'];
+const COLOUR_FAMILIES = ['Black', 'White', 'Grey', 'Retro grey', 'Transparent', 'Purple', 'Blue', 'Red', 'Green', 'Yellow', 'Orange', 'Pink', 'Other'];
+/* One pick for speakers, saved into both of the old columns so nothing reading them changes. */
+const SPEAKERS: { value: string; label: string; count: number; config: string | null }[] = [
+    { value: 'none', label: 'None', count: 0, config: null },
+    { value: 'mono', label: 'Mono', count: 1, config: 'mono' },
+    { value: 'stereo', label: 'Stereo', count: 2, config: 'stereo' },
+    { value: 'four', label: 'Four speakers', count: 4, config: 'surround' },
+];
+const speakerPick = (count: unknown, config: unknown): string | null => {
+    const n = count == null ? null : Number(count);
+    if (n === 0) return 'none';
+    if (n === 4 || config === 'surround') return 'four';
+    if (n === 2 || config === 'stereo') return 'stereo';
+    if (n === 1 || config === 'mono') return 'mono';
+    return null;
+};
 const COOLING_PARTS = [
     { value: 'cooling_heatsink', label: 'Heatsink' }, { value: 'cooling_heatpipe', label: 'Heat pipe' },
     { value: 'cooling_vapor_chamber', label: 'Vapour chamber' }, { value: 'cooling_vents', label: 'Vents' },
@@ -93,8 +110,8 @@ const SECTIONS: Record<string, string[]> = {
     input: ['dpad_shape', 'face_button_count', 'stick_count', 'stick_tech', 'trigger_type'],
     connectivity: ['wifi_specs', 'bluetooth_specs', 'video_out'],
     power: ['battery_capacity_mah', 'charge_port', 'charging_speed_w', 'cooling_type'],
-    chassis: ['width_mm', 'height_mm', 'depth_mm', 'weight_g', 'body_material'],
-    audio: ['speaker_count', 'speaker_config', 'has_gyro', 'has_rumble'],
+    chassis: ['width_mm', 'height_mm', 'depth_mm', 'weight_g', 'body_material', 'color_tags'],
+    audio: ['speaker_count', 'has_gyro', 'has_rumble'],
 };
 const filled = (v: unknown) => !(v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0));
 
@@ -116,7 +133,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
     const [secondScreen, setSecondScreen] = useState(() => SECOND_SCREEN_KEYS.some(k => filled(flatten(variant)[k])));
     const [dualBoot, setDualBoot] = useState(() => filled(flatten(variant).os_secondary_family));
     const [slugOpen, setSlugOpen] = useState(false);
-    const [seen, setSeen] = useState<Partial<Record<VariantListColumn, string[]>>>({});
+    const [seen, setSeen] = useState<Partial<Record<VariantListColumn | 'cpu_core' | 'gpu_name', string[]>>>({});
     useEffect(() => { fetchVariantValueLists().then(setSeen).catch(() => {}); }, []);
     const dRef = useRef(d);
     dRef.current = d;
@@ -135,10 +152,6 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
             out.cpu_cores = total > 0 ? total : null;
         }
         if ('variant_name' in patch && !prev.slug && patch.variant_name) out.slug = slugify(String(patch.variant_name)) || null;
-        if ('storage_mb' in patch) {
-            const mb = Number(patch.storage_mb);
-            out.storage_gb = patch.storage_mb && mb >= 1024 ? Math.round(mb / 1024) : null;
-        }
         const screen = (size: string, x: string, y: string, ppiKey: string, ratioKey: string) => {
             if (![size, x, y].some(k => k in patch)) return;
             const oldAuto = aspectRatioOf(Number(prev[x]), Number(prev[y]));
@@ -261,7 +274,8 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 <span className="hidden md:block" />
                 <Group title="CPU" />
                 <Clusters label="CPU cores" value={d.cpu_clusters as Cluster[]} onCommit={c('cpu_clusters')}
-                    hint={`Fastest first. The year is when the core design came out: a newer core beats a higher clock.${cores ? ` Total saved as ${cores} cores.` : ''}`} />
+                    cores={merged(CORE_NAMES, seen.cpu_core)} years={CORE_YEARS}
+                    hint={`Fastest first. The year is when the core design came out, and fills in for known cores: a newer core beats a higher clock.${cores ? ` Total saved as ${cores} cores.` : ''}`} />
                 {!cores && legacy('cpu_model', 'CPU text')}
                 {pick('cpu_arch', 'Architecture', ['arm64', 'arm32', 'x86_64', 'other'])}
                 {filled(d.cpu_architecture) ? text('cpu_architecture', 'Architecture detail', { placeholder: 'e.g. ARMv8.2-A', hint: 'Old imported text. Goes once every configuration has core rows.' }) : <span className="hidden md:block" />}
@@ -273,7 +287,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 </>}
                 <Group title="GPU" />
                 {select('gpu_vendor', 'GPU maker', GPU_VENDORS)}
-                {text('gpu_name', 'GPU name', { placeholder: 'e.g. Adreno 740' })}
+                <ComboInput label="GPU name" value={d.gpu_name} onCommit={c('gpu_name')} options={seen.gpu_name ?? []} placeholder="e.g. Adreno 740" error={err.gpu_name} />
                 {text('gpu_architecture', 'GPU architecture', { placeholder: 'e.g. RDNA 3' })}
                 {num('gpu_cores', 'GPU cores', { integer: true, hint: 'AMD calls these compute units (CUs).' })}
                 {num('gpu_clock_min_mhz', 'Lowest GPU clock', { units: CLOCK })}
@@ -321,9 +335,9 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                     {text('second_screen_aspect_ratio', 'Second aspect ratio')}
                     {num('second_screen_refresh_rate', 'Second refresh rate', { suffix: 'Hz', integer: true })}
                     {num('second_screen_nits', 'Second brightness', { suffix: 'nits', integer: true })}
-                    {text('second_screen_lens', 'Second lens')}
+                    {select('second_screen_lens', 'Second lens', opts(['tempered_glass', 'gorilla_glass', 'plastic', 'none']))}
                     {text('second_screen_tech', 'Second display extras', { wide: true })}
-                    {toggles([['second_screen_touch', 'Second screen is touch']])}
+                    {toggles([['second_screen_touch', 'Second screen is touch'], ['second_screen_lens_laminated', 'Second screen laminated']])}
                 </>}
             </Section>
 
@@ -348,7 +362,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 <Group title="Shoulders and triggers" />
                 {pick('bumper_type', 'Bumpers', ['digital', 'analog'])}
                 {select('bumper_tech', 'Bumper tech', TECH)}
-                {pick('trigger_type', 'Triggers', ['digital', 'analog'])}
+                {pick('trigger_type', 'Triggers', ['none', 'digital', 'analog'], false, 'None when it only has L and R.')}
                 {select('trigger_tech', 'Trigger tech', TECH)}
                 {pick('trigger_layout', 'Layout', ['inline', 'stacked', 'shelf'])}
                 <span className="hidden md:block" />
@@ -401,7 +415,9 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {num('depth_max_mm', 'Thickest point', { suffix: 'mm', hint: 'Optional. With grips, sticks or buttons.' })}
                 {num('weight_g', 'Weight', { suffix: 'g' })}
                 {combo('body_material', 'Body material')}
-                {text('available_colors', 'Colours', { placeholder: 'e.g. Black, Indigo', wide: true })}
+                <Chips label="Colour family" value={d.color_tags} onCommit={c('color_tags')} options={COLOUR_FAMILIES}
+                    hint="Every colour it comes in. The Finder filters on these." />
+                {text('available_colors', "Maker's colour names", { placeholder: 'e.g. Obsidian Black, Ice Soul White', wide: true, hint: 'Optional. Shown as written, not used for filtering.' })}
                 <TextArea label="Other ports" value={d.ports} onCommit={c('ports')} rows={2}
                     placeholder="e.g. link cable, cartridge slot, Ethernet"
                     hint="Only ports without their own field. USB-C, video out and the headphone jack are covered elsewhere." />
@@ -409,8 +425,11 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
 
             <Section {...sec('audio', 'Audio, sensors and rumble')}>
                 <Group title="Sound" />
-                {pick('speaker_count', 'Speakers', ['0', '1', '2', '4'], true)}
-                {pick('speaker_config', 'Sound', ['mono', 'stereo', 'surround'])}
+                <Segmented label="Speakers" value={speakerPick(d.speaker_count, d.speaker_config)} options={SPEAKERS}
+                    onCommit={(v) => {
+                        const s = SPEAKERS.find(x => x.value === v);
+                        commit(s ? { speaker_count: s.count, speaker_config: s.config } : { speaker_count: null, speaker_config: null });
+                    }} />
                 {select('speaker_placement', 'Speaker placement', opts(['front', 'bottom', 'rear', 'top', 'side', 'front_side', 'internal']))}
                 {text('audio_tech', 'Audio extras', { placeholder: 'e.g. Dolby Atmos, DTS:X' })}
                 {toggles([['has_headphone_jack', 'Headphone jack'], ['has_microphone', 'Microphone']])}

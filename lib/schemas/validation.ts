@@ -93,7 +93,7 @@ export const ConsoleSchema = z.object({
 // otherwise submits '' and the whole save is rejected.
 const BUTTON_TECH = ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown'] as const;
 const PLACEMENT = ['left', 'right', 'center', 'top', 'bottom', 'unknown'] as const;
-const TRIGGER_TYPE = ['digital', 'analog', 'unknown'] as const;
+const TRIGGER_TYPE = ['none', 'digital', 'analog', 'unknown'] as const;
 
 export const VariantInputProfileSchema = z.object({
   dpad_tech: safeEnum(BUTTON_TECH),
@@ -177,7 +177,6 @@ export const ConsoleVariantSchema = z.object({
   ram_type: safeString,
   ram_speed_mhz: safeNumber,
 
-  storage_gb: safeNumber,
   storage_mb: safeNumber,
   storage_type: safeString,
   storage_expandable: safeBoolean,
@@ -241,6 +240,7 @@ export const ConsoleVariantSchema = z.object({
   second_screen_display_type: safeString,
   second_screen_tech: safeString,
   second_screen_lens: safeString,
+  second_screen_lens_laminated: safeBoolean,
 
   // Power & Chassis
   battery_capacity_mah: safeNumber,
@@ -282,5 +282,6 @@ export const ConsoleVariantSchema = z.object({
   height_mm: safeNumber,
   depth_mm: safeNumber,
   depth_max_mm: safeNumber,
+  color_tags: safeStringArray,
   ui_skin: safeString,
 }).merge(VariantInputProfileSchema.partial()); // Merging the new schema allows the new keys to pass validation

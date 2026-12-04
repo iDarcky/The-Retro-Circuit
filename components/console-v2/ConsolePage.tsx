@@ -18,6 +18,8 @@ import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import PlayabilityTiers from '../console/swiss/PlayabilityTiers';
 import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
+import { storageLabel } from '../../lib/utils/storage';
+import CheckedBit from './CheckedBit';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
@@ -169,7 +171,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         ['Chip', specs.soc_name || specs.cpu_model || null, os || specs.soc_vendor || null],
         ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type || null],
         ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
-        ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],
+        ['Memory', ram, storageLabel((specs as any).storage_mb) ? `${storageLabel((specs as any).storage_mb)} storage` : null],
         ['Battery', specs.battery_capacity_mah ? `${specs.battery_capacity_mah} mAh` : specs.battery_capacity_wh ? `${specs.battery_capacity_wh} Wh` : null, null],
         ['Weight', specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null, dims],
     ] as [string, string | null, string | null][]).filter(([, v]) => v);
@@ -391,6 +393,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </p>
                     )}
                     {buy && <AffiliateDisclosure compact className="mt-2 text-left" />}
+                    {/* Under the affiliate line, in the space beside the photo. */}
+                    <CheckedBit checkedAt={(c as any).checked_at} className="mt-6" />
                     {discontinued && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
@@ -471,6 +475,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
 
 
                 {/* 7. Suggest a fix */}
+                <div id="suggest-fix" className="scroll-mt-24" />
                 <SuggestFix
                     className="mt-12"
                     targetType="console"

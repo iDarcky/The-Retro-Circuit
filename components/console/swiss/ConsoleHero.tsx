@@ -12,6 +12,7 @@ import AffiliateDisclosure from './AffiliateDisclosure';
 import type { CatalogueStats } from '../../../app/actions/scoring';
 import { variantLabel } from '../../../lib/variants/label';
 import { Dropdown } from '../../ds';
+import { storageLabel } from '../../../lib/utils/storage';
 
 /* The console page fold, centred.
  *
@@ -146,7 +147,7 @@ const ConsoleHero: FC<Props> = ({
         ['Chip', specs.soc_name || specs.cpu_model || null, specs.soc_vendor ? String(specs.soc_vendor) : null],
         ['Screen', specs.screen_size_inch ? `${specs.screen_size_inch}"` : null, specs.display_type ? String(specs.display_type) : null],
         ['Resolution', specs.screen_resolution_x && specs.screen_resolution_y ? `${specs.screen_resolution_x} × ${specs.screen_resolution_y}` : null, null],
-        ['Memory', ram, specs.storage_gb ? `${specs.storage_gb} GB storage` : null],
+        ['Memory', ram, storageLabel((specs as any).storage_mb) ? `${storageLabel((specs as any).storage_mb)} storage` : null],
         ['Battery', specs.battery_capacity_mah ? `${specs.battery_capacity_mah} mAh` : specs.battery_capacity_wh ? `${specs.battery_capacity_wh} Wh` : null, null],
         ['Weight', specs.weight_g ? `${Math.round(Number(specs.weight_g))} g` : null, dims],
     ];

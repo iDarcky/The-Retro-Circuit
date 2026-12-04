@@ -142,6 +142,9 @@ export async function fetchAdminDashboard(): Promise<AdminDashboard> {
             // Gap counts describe the draft backlog; a published console has no gap left
             // to close by definition.
             if (isPublished) continue;
+            // Archived consoles are not a backlog, and the list these numbers link to shows
+            // drafts only: counting the archived Switch made "1 ready" open an empty list.
+            if (c.status === 'archived') continue;
             totals.draft += 1;
 
             const g = gapsFor(c);

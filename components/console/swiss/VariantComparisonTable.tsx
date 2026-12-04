@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { ConsoleSpecs, ConsoleVariant } from '../../../lib/types';
+import { storageLabel } from '../../../lib/utils/storage';
 
 interface VariantComparisonTableProps {
     variants: ConsoleVariant[];
@@ -51,7 +52,7 @@ export default function VariantComparisonTable({ variants, baseSpecs }: VariantC
                 { key: 'cpu_clock_max_mhz', label: 'CPU Clock', unit: 'MHz' },
                 { key: 'gpu_model', label: 'GPU Model' },
                 { key: 'ram_mb', label: 'RAM', formatter: (val) => val ? (val >= 1024 ? `${(val/1024).toFixed(1)} GB` : `${val} MB`) : '-' },
-                { key: 'storage_gb', label: 'Storage', unit: 'GB' },
+                { key: 'storage_mb', label: 'Storage', formatter: (val) => storageLabel(val) ?? '-' },
             ]
         },
          {
