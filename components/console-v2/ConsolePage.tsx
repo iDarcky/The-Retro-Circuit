@@ -323,7 +323,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                             </div>
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2">
-                            <div className="px-4 py-4 border-b sm:border-r border-line flex flex-col">
+                            <div className="px-4 py-4 border-b sm:border-r border-line">
                                 <div className="font-mono text-ds-caption text-fg-muted">Price</div>
                                 <div className="mt-2 text-ds-number text-fg leading-none tabular-nums">{price ? `$${price}` : 'Not known'}</div>
                                 <div className="mt-3 font-mono text-ds-caption text-fg-muted">
@@ -331,8 +331,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                         ? <>{BAND_LABELS[priceBand]} for its tier{tierStats?.medianPrice ? <> · median ${tierStats.medianPrice}</> : null}</>
                                         : price ? 'Too few devices in its tier to compare' : 'No price recorded yet'}
                                 </div>
-                                {/* Sits in the space the taller Circuit Score cell leaves under the price. */}
-                                <CheckedBit checkedAt={(c as any).checked_at} className="mt-auto pt-4" />
                             </div>
                             <div className="px-4 py-4 border-b border-line">
                                 <div className="flex items-baseline justify-between gap-2">
@@ -395,6 +393,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </p>
                     )}
                     {buy && <AffiliateDisclosure compact className="mt-2 text-left" />}
+                    {/* Under the affiliate line, in the space beside the photo. */}
+                    <CheckedBit checkedAt={(c as any).checked_at} className="mt-6" />
                     {discontinued && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
