@@ -466,33 +466,48 @@ export function DateField({ label, date, precision, onCommit, hint, wide }: {
 
 export type Cluster = { count: number | null; core: string; clock_mhz: number | null; uarch_year: number | null };
 
-/** One row per big/little cluster, fastest first. Commits the whole list on each change. */
-export function Clusters({ label, value, onCommit, hint }: {
+/**
+ * One row per big/little cluster, fastest first. Commits the whole list on each change.
+ * Clocks are not per core row: the chip's lowest and top clock are separate fields.
+ * `cores` is the pick list for the core name; `years` fills the design year when a known
+ * core is picked and the year is still empty.
+ */
+export function Clusters({ label, value, onCommit, hint, cores = [], years = {} }: {
     label: string; value: Cluster[] | null | undefined; onCommit: (v: Cluster[] | null) => void; hint?: ReactNode;
+    cores?: string[]; years?: Record<string, number>;
 }) {
+    const listId = useId();
     const rows = value ?? [];
     const [draft, setDraft] = useState<Cluster[]>(rows);
     useEffect(() => { setDraft(value ?? []); }, [value]);
-    const commit = (next: Cluster[]) => { setDraft(next); onCommit(next.length ? next : null); };
+    const commit = (next: Cluster[]) => {
+        // Same spelling as the list, whatever the case typed; and the year from the core if empty.
+        const tidy = next.map(c => {
+            const known = cores.find(o => o.toLowerCase() === (c.core ?? '').trim().toLowerCase());
+            const core = known ?? (c.core ?? '').trim();
+            return { ...c, core, clock_mhz: null, uarch_year: c.uarch_year ?? years[core] ?? null };
+        });
+        setDraft(tidy);
+        onCommit(tidy.length ? tidy : null);
+    };
     const edit = (i: number, k: keyof Cluster, raw: string) =>
         setDraft(d => d.map((c, j) => j !== i ? c : { ...c, [k]: k === 'core' ? raw : (raw.trim() === '' ? null : Number(raw.replace(',', '.')) || null) }));
     const cell = `${box} h-9 px-2 tabular-nums`;
     const total = draft.reduce((s, c) => s + (Number(c.count) || 0), 0);
     return (
         <Field label={label} wide hint={hint} aside={total ? `${total} cores in total` : undefined}>
+            <datalist id={listId}>{cores.map(o => <option key={o} value={o} />)}</datalist>
             <div className="border border-line">
-                <div className="grid grid-cols-[64px_minmax(0,1fr)_96px_80px_36px] gap-2 px-2 py-1.5 bg-surface-raised text-ds-caption text-fg-muted">
-                    <span>Cores</span><span>Core</span><span>Clock (MHz)</span><span>Year</span><span />
+                <div className="grid grid-cols-[64px_minmax(0,1fr)_80px_36px] gap-2 px-2 py-1.5 bg-surface-raised text-ds-caption text-fg-muted">
+                    <span>Cores</span><span>Core</span><span>Year</span><span />
                 </div>
                 {draft.map((c, i) => (
-                    <div key={i} className="grid grid-cols-[64px_minmax(0,1fr)_96px_80px_36px] gap-2 px-2 py-1.5 border-t border-line items-center"
+                    <div key={i} className="grid grid-cols-[64px_minmax(0,1fr)_80px_36px] gap-2 px-2 py-1.5 border-t border-line items-center"
                         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) commit(draft); }}>
                         <input type="search" {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} cores`} className={cell} placeholder="4"
                             value={c.count ?? ''} onChange={(e) => edit(i, 'count', e.target.value)} />
-                        <input type="search" {...noAutofill} aria-label={`Cluster ${i + 1} core`} className={cell} placeholder="Cortex-A78"
+                        <input type="search" {...noAutofill} list={listId} aria-label={`Cluster ${i + 1} core`} className={cell} placeholder="Cortex-A78"
                             value={c.core ?? ''} onChange={(e) => edit(i, 'core', e.target.value)} />
-                        <input type="search" {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} clock in MHz`} className={cell} placeholder="2400"
-                            value={c.clock_mhz ?? ''} onChange={(e) => edit(i, 'clock_mhz', e.target.value)} />
                         <input type="search" {...noAutofill} inputMode="numeric" aria-label={`Cluster ${i + 1} design year`} className={cell} placeholder="2020"
                             value={c.uarch_year ?? ''} onChange={(e) => edit(i, 'uarch_year', e.target.value)} />
                         <button type="button" aria-label={`Remove cluster ${i + 1}`} onClick={() => commit(draft.filter((_, j) => j !== i))}

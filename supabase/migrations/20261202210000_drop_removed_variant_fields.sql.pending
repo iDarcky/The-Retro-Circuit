@@ -106,7 +106,8 @@ alter table public.console_variants
   drop column if exists charging_tech,
   drop column if exists cooling_solution,
   drop column if exists biometrics,
-  drop column if exists gpu_compute_units;
+  drop column if exists gpu_compute_units,
+  drop column if exists storage_gb;
 
 alter table public.variant_input_profile
   drop column if exists system_button_set;

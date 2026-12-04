@@ -5,6 +5,7 @@ import { ConsoleSpecs, ConsoleVariant } from '../../../lib/types';
 import { formatInputEnum } from '../../../lib/utils/formatters';
 
 import { createContext } from 'react';
+import { storageLabel } from '../../../lib/utils/storage';
 const TechViewContext = createContext<'grid' | 'table' | 'ribbon'>('grid');
 
 interface TechnicalReferenceProps {
@@ -218,7 +219,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
         // you fill in under a heading in the admin appears under the same heading here.
         PLATFORM: ['os_family', 'os_version', 'os_secondary_family', 'ui_skin', 'model_no'],
         SILICON: ['soc_vendor', 'soc_name', 'cpu_model', 'cpu_clusters', 'cpu_architecture', 'cpu_process_node', 'cpu_cores', 'cpu_threads', 'cpu_clock_max_mhz', 'gpu_model', 'gpu_vendor', 'gpu_name', 'gpu_architecture', 'gpu_cores', 'gpu_clock_min_mhz', 'gpu_clock_mhz', 'gpu_teraflops', 'performance_grade'],
-        MEMORY: ['ram_mb', 'ram_type', 'ram_speed_mhz', 'storage_gb', 'storage_type', 'storage_expandable'],
+        MEMORY: ['ram_mb', 'ram_type', 'ram_speed_mhz', 'storage_mb', 'storage_type', 'storage_expandable'],
         DISPLAY: ['screen_size_inch', 'screen_resolution_x', 'display_type', 'display_tech', 'refresh_rate_hz', 'brightness_nits', 'touchscreen', 'aspect_ratio', 'ppi', 'second_screen_size', 'second_screen_touch', 'second_screen_ppi', 'second_screen_aspect_ratio', 'second_screen_refresh_rate', 'second_screen_nits'],
         INPUT: ['variant_input_profile'],
         CONNECTIVITY: ['wifi_specs', 'bluetooth_specs', 'other_connectivity', 'cellular_connectivity', 'video_out'],
@@ -266,7 +267,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="RAM" value={ramData?.val} unit={ramData?.unit} />
                     <SpecRow label="RAM Type" value={mergedSpecs.ram_type} />
                     <SpecRow label="RAM Speed" value={mergedSpecs.ram_speed_mhz} unit="MHz" />
-                    <SpecRow label="Storage" value={mergedSpecs.storage_gb} unit="GB" />
+                    <SpecRow label="Storage" value={storageLabel((mergedSpecs as any).storage_mb)} />
                     <SpecRow label="Storage Type" value={mergedSpecs.storage_type} />
                     <SpecRow label="Expandable" value={yesNo(mergedSpecs.storage_expandable as any)} />
                     <SpecRow label="Card Slot" value={formatExpansion(mergedSpecs)} />

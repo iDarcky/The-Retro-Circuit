@@ -5,6 +5,7 @@
  * page never prints a raw database value. */
 
 import { SYSTEM_TIERS } from '../config/emulation';
+import { storageLabel, storageGb } from '../utils/storage';
 
 type V = Record<string, any>;
 
@@ -147,7 +148,7 @@ const GROUPS: { title: string; defs: Def[] }[] = [
         defs: [
             { label: 'RAM', get: (v) => { const g = ramGb(v); return { show: g ? `${g} GB` : null, n: g }; }, better: 'higher' },
             { label: 'RAM type', ...t((v) => v.ram_type) },
-            { label: 'Storage', ...n('storage_gb', ' GB') },
+            { label: 'Storage', get: (v) => ({ show: storageLabel(v.storage_mb as any), n: storageGb(v.storage_mb as any) }), better: 'higher' },
             { label: 'Storage type', ...t((v) => v.storage_type) },
             { label: 'Card slot', get: (v) => ({ show: text(v.expansion_card_type) ?? yesNo(v.storage_expandable) }) },
         ],
@@ -246,8 +247,8 @@ export function keySpecs(a: V, b: V): SpecRow[] {
 export function variantLabel(v: V, i: number): string {
     const name = text(v.variant_name);
     if (name) return name;
-    const r = ramGb(v), st = num(v.storage_gb);
-    if (r && st) return `${r} GB + ${st} GB`;
+    const r = ramGb(v), st = storageLabel(v.storage_mb as any);
+    if (r && st) return `${r} GB + ${st}`;
     return text(v.slug) ?? `Option ${i + 1}`;
 }
 

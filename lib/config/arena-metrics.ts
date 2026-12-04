@@ -53,7 +53,7 @@ export const METRICS: ComparisonMetric[] = [
     { label: 'RAM', key: 'ram_mb', type: 'number', unit: ' MB' },
     { label: 'RAM Type', key: 'ram_type', type: 'string' },
     { label: 'RAM Speed', key: 'ram_speed_mhz', type: 'number', unit: ' MHz' },
-    { label: 'Storage', key: 'storage_gb', type: 'number', unit: ' GB' },
+    { label: 'Storage', key: 'storage_mb', type: 'number', unit: ' MB' },
     { label: 'Storage Type', key: 'storage_type', type: 'string' },
     { label: 'Expandable', key: 'storage_expandable', type: 'boolean' },
     { label: 'Card Type', key: 'expansion_card_type', type: 'string' },

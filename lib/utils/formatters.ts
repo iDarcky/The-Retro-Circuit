@@ -48,6 +48,7 @@ export const INPUT_ENUM_LABELS: Record<string, Record<string, string>> = {
         'unknown': 'Unknown',
     },
     rc_trigger_type: {
+        'none': 'None (L and R only)',
         'digital': 'Digital',
         'analog': 'Analog',
         'unknown': 'Unknown',

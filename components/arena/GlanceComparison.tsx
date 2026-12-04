@@ -2,6 +2,7 @@
 
 import { ConsoleVariant, EmulationProfile } from '../../lib/types';
 import { SYSTEM_TIERS } from '../../lib/config/emulation';
+import { storageLabel, storageGb } from '../../lib/utils/storage';
 
 interface GlanceComparisonProps {
     variantA: ConsoleVariant;
@@ -115,7 +116,6 @@ export const GlanceComparison = ({ variantA, variantB }: GlanceComparisonProps) 
 
     // Format Helpers
     const formatPrice = (p?: number) => p ? `$${p}` : '---';
-    const formatStorage = (gb?: number) => gb ? (gb >= 1000 ? `${gb/1000}TB` : `${gb}GB`) : '---';
     const formatRam = (mb?: number) => mb ? (mb >= 1024 ? `${(mb/1024).toFixed(0)}GB` : `${mb}MB`) : '---';
     const formatBattery = (mah?: number) => mah ? `${mah} mAh` : '---';
     const formatWeight = (g?: number) => g ? `${g}g` : '---';
@@ -126,8 +126,8 @@ export const GlanceComparison = ({ variantA, variantB }: GlanceComparisonProps) 
     const ramB = variantB.ram_mb;
     
     // Parse numeric Storage
-    const storageA = variantA.storage_gb;
-    const storageB = variantB.storage_gb;
+    const storageA = storageGb(variantA.storage_mb) ?? undefined;
+    const storageB = storageGb(variantB.storage_mb) ?? undefined;
 
     // Parse Battery
     const battA = variantA.battery_capacity_mah;
@@ -245,10 +245,10 @@ console.log('GlanceComparison variantA emulation_profiles:', (variantA as any)?.
                 {/* 6. Storage */}
                  <TaleRow 
                     label="STORAGE" 
-                    valueA={`${formatStorage(variantA.storage_gb)}`}
+                    valueA={storageLabel(variantA.storage_mb) ?? '---'}
                     subA={variantA.storage_expandable ? '+ MicroSD Support' : 'Fixed Storage'}
                     numA={storageA}
-                    valueB={`${formatStorage(variantB.storage_gb)}`}
+                    valueB={storageLabel(variantB.storage_mb) ?? '---'}
                     subB={variantB.storage_expandable ? '+ MicroSD Support' : 'Fixed Storage'}
                     numB={storageB}
                     showBar
