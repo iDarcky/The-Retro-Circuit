@@ -15,7 +15,7 @@ import { Dropdown, ClampText } from '../ds';
 import ShareImageButton from '../share/ShareImageButton';
 import { renderConsoleCard } from '../../lib/share/console-card';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
-import PlayabilityTiers from '../console/swiss/PlayabilityTiers';
+import PlayabilityChips from './PlayabilityChips';
 import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import { storageLabel } from '../../lib/utils/storage';
@@ -23,7 +23,7 @@ import CheckedBit from './CheckedBit';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
- *   · About · tabs (Playability, Specs) · Similar handhelds. Other shops sit under Buy.
+ *   · About · Playability, then Specs · Similar handhelds. Other shops sit under Buy.
  * plus a bar that sticks once the top scrolls away. Phones use the same order. */
 
 export interface Shot { id: string; url: string; alt_text: string | null }
@@ -117,15 +117,12 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const variants: ConsoleVariant[] = useMemo(() => c.variants ?? [], [c.variants]);
     const defaultId = (variants.find((v) => v.is_default) ?? variants[0])?.id ?? '';
     const [variantId, setVariantId] = useState(defaultId);
-    const [tab, setTab] = useState<'playability' | 'specs'>('playability');
 
-    // ?variant=<slug> picks a configuration; #specs opens that tab. Read after load so the
-    // page stays static.
+    // ?variant=<slug> picks a configuration. Read after load so the page stays static.
     useEffect(() => {
         const slug = new URLSearchParams(window.location.search).get('variant');
         const hit = slug ? variants.find((v) => (v as any).slug === slug) : null;
         if (hit) setVariantId(hit.id);
-        if (window.location.hash === '#specs') setTab('specs');
     }, [variants]);
 
     const variant = variants.find((v) => v.id === variantId) ?? null;
@@ -138,10 +135,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
         const url = new URL(window.location.href);
         if (v?.slug && id !== defaultId) url.searchParams.set('variant', v.slug); else url.searchParams.delete('variant');
         history.replaceState(null, '', url.toString());
-    };
-    const chooseTab = (t: 'playability' | 'specs') => {
-        setTab(t);
-        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${t}`);
     };
 
     /* Facts */
@@ -423,7 +416,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </dl>
                     )}
 
-                {/* About, above the tabs. The full text is always in the page (Google reads it);
+                {/* About, above playability. The full text is always in the page (Google reads it);
                     only its height is clipped until "Read more". */}
                 {c.description && (
                     <section className="mt-14" aria-labelledby="about">
@@ -432,46 +425,30 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     </section>
                 )}
 
-                {/* 6. Tabs */}
-                <div className="mt-12">
-                    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line">
-                    <div role="tablist" aria-label="Console details" className="flex gap-1">
-                        {([['playability', 'Playability'], ['specs', 'Specs']] as const).map(([id, label]) => (
-                            <button
-                                key={id}
-                                type="button"
-                                role="tab"
-                                id={`tab-${id}`}
-                                aria-selected={tab === id}
-                                aria-controls={`panel-${id}`}
-                                onClick={() => chooseTab(id)}
-                                className={`px-4 py-3.5 -mb-px font-mono text-ds-label border-b-2 transition-colors ${
-                                    tab === id ? 'text-fg border-violet-500' : 'text-fg-muted border-transparent hover:text-fg'
-                                }`}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                    {/* Which configuration the specs describe: a small picker on the tab row, Specs tab only. */}
-                    {tab === 'specs' && variants.length > 1 && (
-                        <Dropdown
-                            inline
-                            label="Configuration"
-                            value={variantId}
-                            onChange={chooseVariant}
-                            options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
-                            className="pb-2 w-full sm:w-auto sm:min-w-[260px]"
-                        />
-                    )}
-                    </div>
-                    <section id="panel-playability" role="tabpanel" aria-labelledby="tab-playability" hidden={tab !== 'playability'} className="pt-8">
-                        {profile ? <PlayabilityTiers profile={profile} footnote={false} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
-                    </section>
-                    <section id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden={tab !== 'specs'} className="pt-8">
-                        <TechnicalReference mergedSpecs={specs as any} />
-                    </section>
-                </div>
+                {/* 6. Playability, compact, then the specs underneath: both on the page at once. */}
+                <section id="playability" className="mt-12 scroll-mt-24" aria-labelledby="playability-title">
+                    <H2 id="playability-title">Playability</H2>
+                    {profile ? <PlayabilityChips profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
+                </section>
+
+                <section id="specs" className="mt-12 scroll-mt-24" aria-labelledby="specs-title">
+                    <H2
+                        id="specs-title"
+                        aside={variants.length > 1 ? (
+                            <Dropdown
+                                inline
+                                label="Configuration"
+                                value={variantId}
+                                onChange={chooseVariant}
+                                options={variants.map((v) => ({ value: v.id, label: variantLabel(v.variant_name) }))}
+                                className="w-full sm:w-auto sm:min-w-[260px]"
+                            />
+                        ) : undefined}
+                    >
+                        Specs
+                    </H2>
+                    <TechnicalReference mergedSpecs={specs as any} />
+                </section>
 
 
                 {/* 7. Suggest a fix */}
