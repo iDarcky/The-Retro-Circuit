@@ -31,10 +31,10 @@ export const PLAY_TODAY: Record<string, { slug: string; why: string }> = {
     'nintendo-new-3ds-xl': { slug: 'ayn-thor', why: 'Two screens, plays 3DS games' },
     'nintendo-new-2ds-xl': { slug: 'ayn-thor', why: 'Two screens, plays 3DS games' },
     // PSP
-    'sony-psp-1000': { slug: 'retroid-pocket-5', why: 'Wide screen, runs PSP games perfectly' },
-    'sony-psp-2000': { slug: 'retroid-pocket-5', why: 'Wide screen, runs PSP games perfectly' },
-    'sony-psp-3000': { slug: 'retroid-pocket-5', why: 'Wide screen, runs PSP games perfectly' },
-    'sony-psp-street': { slug: 'retroid-pocket-5', why: 'Wide screen, runs PSP games perfectly' },
+    'sony-psp-1000': { slug: 'retroid-pocket-6', why: 'Wide screen, runs PSP games perfectly' },
+    'sony-psp-2000': { slug: 'retroid-pocket-6', why: 'Wide screen, runs PSP games perfectly' },
+    'sony-psp-3000': { slug: 'retroid-pocket-6', why: 'Wide screen, runs PSP games perfectly' },
+    'sony-psp-street': { slug: 'retroid-pocket-6', why: 'Wide screen, runs PSP games perfectly' },
     'sony-psp-go-psp-n1000': { slug: 'retroid-pocket-flip-2', why: 'Pocketable and folds, runs PSP games' },
     // PS Vita
     'sony-playstation-vita-pch-1000': { slug: 'anbernic-rg-vita-pro', why: 'Built in the shape of a Vita' },
