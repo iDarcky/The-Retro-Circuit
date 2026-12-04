@@ -13,13 +13,21 @@ _Your intro goes here._
 
 ## Best budget DS
 
-<!-- Best budget DS: anbernic-rg-ds-plus is not on the site yet. Add it and publish it, then put a :::console box here. -->
+:::console rg-ds-plus
+label: Best budget DS
+good: 
+bad: 
+:::
 
 _Best budget DS paragraph goes here._
 
 ## Best mid-range 3DS
 
-<!-- Best mid-range 3DS: retroid-pocket-duo is not on the site yet. Add it and publish it, then put a :::console box here. -->
+:::console retroid-pocket-duo
+label: Best mid-range 3DS
+good: 
+bad: 
+:::
 
 _Best mid-range 3DS paragraph goes here._
 
