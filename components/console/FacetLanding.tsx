@@ -59,6 +59,8 @@ export async function facetMetadata(facetSlug: string, value: string): Promise<M
     }
 }
 
+const OTHERS: Record<string, string> = { chip: 'Other chips', os: 'Other operating systems', vendor: 'Other chip makers' };
+
 export const FACET_NAME: Record<string, string> = { chip: 'Chip', os: 'Operating system', vendor: 'Chip maker' };
 
 export default async function FacetLanding({ facetSlug, value }: { facetSlug: string; value: string }) {
@@ -83,7 +85,7 @@ export default async function FacetLanding({ facetSlug, value }: { facetSlug: st
             intro={facet.description(label, items.length)}
             items={items}
             how={[
-                { title: 'It has to match', text: `Every published handheld with a configuration on the ${label}.` },
+                { title: 'It has to match', text: `Every published handheld with ${label} inside, in any configuration.` },
                 { title: 'Circuit Score', text: 'What it plays, how well it plays it and how it feels, from our own emulation grades.' },
                 { title: 'Price breaks ties', text: 'When two handhelds score the same, the cheaper one ranks higher.' },
             ]}
@@ -95,7 +97,7 @@ export default async function FacetLanding({ facetSlug, value }: { facetSlug: st
                 <>
                     {siblings.length > 0 && (
                         <section aria-labelledby="siblings" className="mt-14">
-                            <h2 id="siblings" className="font-pixel text-ds-title text-fg mb-6">Other {facet.label}s</h2>
+                            <h2 id="siblings" className="font-pixel text-ds-title text-fg mb-6">{OTHERS[facet.slug] ?? 'Others'}</h2>
                             <div className="flex flex-wrap gap-2">
                                 {siblings.map(sib => (
                                     <Link key={sib.param} href={`/consoles/${facet.slug}/${sib.param}`}
