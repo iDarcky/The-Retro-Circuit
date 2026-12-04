@@ -8,6 +8,7 @@ import { fetchConsoleList, fetchSuccessor, fetchVaultConsoles } from '../../../a
 import { fetchConsoleImages } from '../../../app/actions/images';
 import ConsolePage from '../../../components/console-v2/ConsolePage';
 import { similarTo } from '../../../lib/consoles/similar';
+import { playTodayFor } from '../../../lib/consoles/play-today';
 import { getConsoleImage } from '../../../lib/utils';
 import { fetchCatalogueStats } from '../../actions/scoring';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
@@ -330,6 +331,7 @@ export default async function ConsoleSpecsPage(props: Props) {
         catalogueStats={catalogueStats}
         similar={similarTo(consoleData, allConsoles)}
         successor={successor}
+        playToday={(consoleData as any).release_status === 'discontinued' ? playTodayFor(consoleData.slug, allConsoles) : null}
       />
     </>
   );
