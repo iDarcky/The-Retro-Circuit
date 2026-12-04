@@ -85,7 +85,7 @@ export default async function FacetLanding({ facetSlug, value }: { facetSlug: st
             how={[
                 { title: 'It has to match', text: `Every published handheld with a configuration on the ${label}.` },
                 { title: 'Circuit Score', text: 'What it plays, how well it plays it and how it feels, from our own emulation grades.' },
-                { title: 'Price breaks ties', text: 'When two scores are within 2 points, the cheaper handheld ranks higher.' },
+                { title: 'Price breaks ties', text: 'When two handhelds score the same, the cheaper one ranks higher.' },
             ]}
             faqs={[
                 ...(top ? [{ q: `What's the best ${label} handheld?`, a: `The ${top.brand} ${top.name}${top.score !== null ? `, with a Circuit Score of ${top.score}` : ''}.` }] : []),

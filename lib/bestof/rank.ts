@@ -72,17 +72,11 @@ export function toRankItem(c: ConsoleDetails, systemKey?: string | null): RankIt
     };
 }
 
-/** Within this many points two scores count as level, and the cheaper device ranks higher. */
-export const TIE_POINTS = 2;
-
-/** Circuit Score first; price breaks near-ties; unscored devices last. */
+/** Circuit Score first; the cheaper device wins an equal score; unscored devices last.
+ *  (A "within N points" tie rule is not transitive and scrambles a sort.) */
 export function byScoreThenPrice(a: RankItem, b: RankItem): number {
-    if (a.score === null || b.score === null) {
-        if (a.score === b.score) return (a.price ?? Infinity) - (b.price ?? Infinity);
-        return a.score === null ? 1 : -1;
-    }
-    if (Math.abs(a.score - b.score) > TIE_POINTS) return b.score - a.score;
-    const pa = a.price ?? Infinity;
-    const pb = b.price ?? Infinity;
-    return pa !== pb ? pa - pb : b.score - a.score;
+    const sa = a.score ?? -1;
+    const sb = b.score ?? -1;
+    if (sa !== sb) return sb - sa;
+    return (a.price ?? Infinity) - (b.price ?? Infinity);
 }

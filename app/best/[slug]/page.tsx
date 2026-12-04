@@ -110,7 +110,7 @@ export default async function BestOfPage(props: Props) {
                         ? { title: 'It has to run it', text: `Only handhelds graded Playable or better for ${sys} make the list.` }
                         : { title: 'It has to fit', text: `Only handhelds that match this page (${collection.shortLabel.toLowerCase()}) make the list.` },
                     { title: 'Circuit Score', text: 'What it plays, how well it plays it and how it feels, from our own emulation grades.' },
-                    { title: 'Price breaks ties', text: 'When two scores are within 2 points, the cheaper handheld ranks higher.' },
+                    { title: 'Price breaks ties', text: 'When two handhelds score the same, the cheaper one ranks higher.' },
                 ]}
                 faqs={faqs}
             />
