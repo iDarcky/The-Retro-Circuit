@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import type { ConsoleDetails, Manufacturer } from '../../lib/types';
 import { updateConsole, deleteConsole } from '../../app/actions/consoles';
 import { buildSummary } from '../../lib/scoring/verdict';
+import { buildProsCons } from '../../lib/scoring/pros-cons';
+import { fetchSpecPools } from '../../app/actions/scoring';
 import ConsoleGalleryManager from './ConsoleGalleryManager';
 import ConsoleCommerceSection from './ConsoleCommerceSection';
 import type { LinkReviewRow } from '../../app/actions/commerce';
@@ -78,6 +80,7 @@ export default function ConsoleDetailsEditor({
     const [errors, setErrors] = useState<Partial<Record<Key | 'slug', string>>>({});
     const [open, setOpen] = useState<Record<string, boolean>>({});
     const [summaryNote, setSummaryNote] = useState<string | null>(null);
+    const [prosNote, setProsNote] = useState<string | null>(null);
     const [slugDraft, setSlugDraft] = useState(initialConsole.slug);
     const [slugBusy, setSlugBusy] = useState(false);
     const queue = useRef<Promise<void>>(Promise.resolve());
@@ -138,6 +141,28 @@ export default function ConsoleDetailsEditor({
         if (!text) { setSummaryNote('Not enough specs filled in for a useful draft yet.'); return; }
         set('description')(text);
         setSummaryNote('Drafted from the specs. Rewrite anything opinionated by hand.');
+    };
+
+    /** Fill Pros and Cons from the default configuration's specs, for checking by hand.
+     *  Saved like a typed edit; the console page shows only what is saved here. */
+    const draftProsCons = async () => {
+        const variants: any[] = (initialConsole as any).variants || [];
+        const def = variants.find((v: any) => v.is_default) || variants[0];
+        if (!def) { setProsNote('No variant yet, so there are no specs to draft from.'); return; }
+        setProsNote('Drafting…');
+        const pools = await fetchSpecPools();
+        const one = (x: any) => (Array.isArray(x) ? x[0] : x) ?? null;
+        const { pros, cons } = buildProsCons({
+            variant: def,
+            profile: def.emulation_profile || one(def.emulation_profiles),
+            input: one(def.variant_input_profile),
+            pools,
+            deviceCategory: data.device_category,
+        });
+        if (!pros.length && !cons.length) { setProsNote('Not enough specs filled in for a useful draft yet.'); return; }
+        set('pros')(pros.length ? pros : null);
+        set('cons')(cons.length ? cons : null);
+        setProsNote('Drafted from the specs of the main configuration. Check each line and edit anything that reads wrong.');
     };
 
     const handleDelete = async () => {
@@ -202,10 +227,11 @@ export default function ConsoleDetailsEditor({
                     }
                     hint={summaryNote || 'Shown at the top of the console page. Unique words here are what search engines index.'} />
                 <TextArea label="Pros" wide={false} rows={5} value={Array.isArray(data.pros) ? data.pros.join('\n') : ''}
-                    onCommit={(v) => set('pros')(toLines(v))} placeholder="One per line" />
+                    onCommit={(v) => { set('pros')(toLines(v)); setProsNote(null); }} placeholder="One per line"
+                    aside={<button type="button" onClick={draftProsCons} className="text-page hover:text-fg">{filled(data.pros) || filled(data.cons) ? 'Redraft both from specs' : 'Draft both from specs'}</button>} />
                 <TextArea label="Cons" wide={false} rows={5} value={Array.isArray(data.cons) ? data.cons.join('\n') : ''}
-                    onCommit={(v) => set('cons')(toLines(v))} placeholder="One per line" />
-                <p className="col-span-full -mt-2 text-ds-caption text-fg-muted">Pros and cons are saved, but the console page does not show them yet.</p>
+                    onCommit={(v) => { set('cons')(toLines(v)); setProsNote(null); }} placeholder="One per line" />
+                <p className="col-span-full -mt-2 text-ds-caption text-fg-muted">{prosNote || 'Shown on the console page under About. Empty boxes show nothing.'}</p>
             </Section>
 
             <Section title="Score inputs" hint="Two hand-set parts of the Circuit Score" {...sec('cs-finder')} {...count(['setup_ease_score', 'community_score'])}>
