@@ -7,6 +7,7 @@ import { fetchSuccessor, fetchVaultConsoles } from '@/app/actions/consoles';
 import { fetchConsoleImages } from '@/app/actions/images';
 import { fetchCatalogueStats } from '@/app/actions/scoring';
 import { similarTo } from '@/lib/consoles/similar';
+import { playTodayFor } from '@/lib/consoles/play-today';
 import { getConsoleImage } from '@/lib/utils';
 import SwissButton from '@/components/console/swiss/SwissButton';
 import Link from 'next/link';
@@ -81,6 +82,7 @@ export default async function AdminConsolePreviewPage(props: Props) {
                 catalogueStats={catalogueStats}
                 similar={similarTo(consoleData, allConsoles)}
                 successor={successor}
+                playToday={(consoleData as any).release_status === 'discontinued' ? playTodayFor(consoleData.slug, allConsoles) : null}
             />
         </div>
     );

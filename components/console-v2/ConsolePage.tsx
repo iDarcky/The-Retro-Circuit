@@ -20,6 +20,8 @@ import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import { storageLabel } from '../../lib/utils/storage';
 import CheckedBit from './CheckedBit';
+import PlayTodayBox from './PlayTodayBox';
+import type { PlayToday } from '../../lib/consoles/play-today';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
@@ -35,6 +37,8 @@ interface Props {
     catalogueStats?: CatalogueStats;
     similar: CardDevice[];
     successor?: { name: string; slug: string } | null;
+    /** Classic pages: the hand-picked modern handheld that plays its games. */
+    playToday?: PlayToday | null;
 }
 
 type Merged = Record<string, any>;
@@ -113,7 +117,7 @@ const H2: FC<{ id?: string; children: React.ReactNode; aside?: React.ReactNode }
     </div>
 );
 
-export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor }: Props) {
+export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor, playToday }: Props) {
     const variants: ConsoleVariant[] = useMemo(() => c.variants ?? [], [c.variants]);
     const defaultId = (variants.find((v) => v.is_default) ?? variants[0])?.id ?? '';
     const [variantId, setVariantId] = useState(defaultId);
@@ -388,7 +392,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                     {buy && <AffiliateDisclosure compact className="mt-2 text-left" />}
                     {/* Under the affiliate line, in the space beside the photo. */}
                     <CheckedBit checkedAt={(c as any).checked_at} className="mt-6" />
-                    {discontinued && successor && (
+                    {discontinued && playToday && <PlayTodayBox pick={playToday} className="mt-6" />}
+                    {discontinued && !playToday && successor && (
                         <Link href={`/consoles/${successor.slug}`} className="mt-3 flex items-center justify-between gap-3 border border-line px-4 py-3 text-left hover:border-fg-muted hover:bg-surface-raised transition-colors">
                             <span className="min-w-0">
                                 <span className="block font-mono text-ds-caption text-fg-muted mb-1">Current model</span>
