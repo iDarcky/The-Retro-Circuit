@@ -8,19 +8,21 @@ color: "#8b5cf6"
 pinned: true
 ---
 
-Every console page shows a **Circuit Score** out of 100. It answers one question: how good is this handheld at playing games? It is worked out the same way for every device, from the emulation results on its page, so two scores can be compared fairly.
+Every console page shows a **Circuit Score** out of 100. It answers one question: how good is this handheld at playing games? Every device is scored the same way, from the grades on its page, so two scores can be compared fairly.
 
-The score has three parts. Each part has a fixed weight, and the three weights add up to 100.
+**We don't test handhelds ourselves.** The grades come from public compatibility lists, reviews and owner reports, and we check them by hand against each other. The score is a fair summary of that evidence. It isn't a lab result.
 
-| Part | Weight | What it measures |
+## The three parts
+
+| Part | Points | The question it answers |
 | --- | --- | --- |
-| Reach | 40 | How far up the list of systems it can go |
-| Polish | 35 | How well it runs the systems it can reach |
-| Feel | 25 | What it is like to set up and own |
+| Reach | 40 | How far up the list of systems can it go? |
+| Polish | 35 | How well does it run what it reaches? |
+| Feel | 25 | What is it like to set up and live with? |
 
 ## Reach: how far it can go
 
-We sort the systems a handheld can emulate into five tiers, from easiest to hardest:
+Systems are sorted into five tiers, from easiest to hardest:
 
 1. **Classic 2D**: NES, SNES, Master System, Genesis, Game Boy, Game Boy Color, GBA
 2. **Early 3D**: PlayStation, N64, Saturn, Nintendo DS, Dreamcast
@@ -28,42 +30,58 @@ We sort the systems a handheld can emulate into five tiers, from easiest to hard
 4. **Classic home**: PS2, GameCube, Xbox
 5. **Modern and HD**: Wii, Wii U, PS3, Xbox 360, Switch
 
-Reach is the highest tier where at least one system runs at "Playable" or better. A device that reaches tier 5 gets the full 40 points. A device that tops out at tier 2 gets 2 out of 5, so 16 points.
-
-Reach leads because it is a hard ceiling. No amount of polish makes a chip built for Game Boy games run PS2.
+Each tier is worth 8 points. A device gets the share of a tier's systems that run at Playable or better. If it plays 2 of the 4 graded tier 5 systems, it gets 4 of those 8 points.
 
 ## Polish: how well it runs
 
-Polish looks only at the tiers a device actually reaches. It is the share of those systems graded "Great" or "Perfect".
+Polish looks at every graded system up to the highest tier the device reaches. It's the share of those systems graded Great or Perfect.
 
-This matters. A small handheld made for 2D games is not marked down for failing at Switch games it never claimed to run. But a device that reaches high and stutters on half of it scores lower than one that reaches a little less and runs everything well.
+A small 2D handheld isn't marked down for Switch games it never claimed to run. Systems that are **not graded** don't count either way.
 
-## Feel: what it is like to own
+## Feel: the only opinion in the score
 
-Feel comes from two hand-given marks out of 5: how easy the device is to set up, and how well it is supported by its community (firmware, guides, updates). The two are averaged.
+Feel is two marks out of 5 that we give by hand, averaged:
 
-Feel is a quarter of the score: enough to move a device several points, not enough to let an opinion outweigh the test results.
+- **Setup**: how much work it takes before games run.
+- **Support**: firmware updates, guides and how active its community is.
 
-If a device has no Feel marks yet, its page says "Feel not scored yet". Reach and Polish are then scaled up to fill the full 100, so the device is not quietly docked 25 points.
+| Mark | Means |
+| --- | --- |
+| 5 | Works well out of the box / very active updates and community |
+| 4 | A little setup / regular updates, good guides |
+| 3 | Some tinkering / occasional updates |
+| 2 | Lots of tinkering / few updates, small community |
+| 1 | Hard to get going / abandoned |
 
-## A worked example
+Feel is a quarter of the score. That's enough to move a device a few points, but not enough for an opinion to outweigh the grades. If a device has no Feel marks yet, Reach and Polish are scaled up to fill the 100.
 
-Say a handheld reaches tier 4 (it plays some PS2 and GameCube), runs 80% of the systems up to that tier at "Great" or better, and gets a Feel of 4 out of 5.
+## What the grades mean
 
-- Reach: 4 out of 5 tiers, so 40 × 0.8 = **32**
-- Polish: 80%, so 35 × 0.8 = **28**
-- Feel: 4 out of 5, so 25 × 0.8 = **20**
+| Grade | Means |
+| --- | --- |
+| Perfect | Full speed, nothing to tweak |
+| Great | Full speed in almost every game, small tweaks at most |
+| Playable | Most games run, some slowdown or settings work |
+| Struggles | Only lighter games run well |
+| Unplayable | Not worth trying |
+| Not graded | No reliable reports yet. Doesn't count for or against the device |
 
-Circuit Score: **80**. The coloured bar under the score on the console page shows these three parts side by side.
+## A worked example: Retroid Pocket 6
+
+- Reach: tiers 1 to 4 play fully (32). In tier 5, Wii and Switch play but Wii U and PS3 struggle, so that tier gives half (4). **36**
+- Polish: 17 of the 19 graded systems run Great or Perfect. 17 ÷ 19 × 35 = **31**
+- Feel: Setup 4, Support 4, so 4 out of 5. 25 × 0.8 = **20**
+
+Circuit Score: **87**.
 
 ## What it leaves out
 
-**Price is not in the score.** "Is it good?" and "is it good value?" are different questions, and one blended number answers neither well. The console page shows price on its own, next to the score, and says whether it is cheap or dear for its tier.
+**Price.** "Is it good?" and "is it good value?" are different questions. Price sits next to the score instead.
+**Size, screen and battery.** Which is best depends on you. Compare them in [VS mode](/arena) or let the [Finder](/finder) weigh them.
 
-**Size, screen and battery are not in the score either.** They matter a lot, but which is "best" depends on you. Compare them side by side in [VS mode](/arena), or let the [Finder](/finder) weigh them for you.
+## Changes to the score
 
-## Where the results come from
+- **Dec 2026, version 2**: systems that aren't graded no longer count against a device. Reach now gives part points for a partly playable tier. Most scores moved by a few points.
+- **Nov 2026, version 1**: first published.
 
-The grades behind the score (Perfect, Great, Playable, Struggles, Unplayable) come from community testing and reports for each device. A device with no results yet shows "Untested" instead of a score. An untested handheld is never shown as a bad one.
-
-When a grade changes, the score changes with it. If you think a grade is wrong, email [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+Think a grade is wrong? Use **Suggest a fix** on the console page, or email contact@theretrocircuit.com.

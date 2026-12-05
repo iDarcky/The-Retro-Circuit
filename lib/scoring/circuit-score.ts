@@ -5,10 +5,14 @@ import type { EmulationProfile } from '../types';
  *
  *   Circuit Score = 40·Reach + 35·Polish + 25·Feel      (0–100)
  *
- * Reach   what the device can attempt at all — the highest tier with at least one
- *         system running Playable or better, over five.
- * Polish  how well it runs what it reaches — the share of systems at or below that
- *         reach graded Great or Perfect.
+ * Reach   what the device can attempt at all. Each of the five tiers is worth a fifth
+ *         and pays out the share of its graded systems running Playable or better, so
+ *         one barely playable PS2 game no longer buys a whole tier (v2, Dec 2026).
+ * Polish  how well it runs what it reaches — the share of graded systems at or below
+ *         its top tier graded Great or Perfect.
+ *
+ * "N/A" (and blank) means not graded. It counts neither for nor against a device;
+ * until v2 an N/A was counted as a graded fail and dragged Polish down.
  * Feel    what it is like to own — the mean of the two hand-scored 1-5 columns,
  *         setup_ease_score and community_score.
  *
@@ -23,8 +27,8 @@ import type { EmulationProfile } from '../types';
  * different questions, and a blended number answers neither — see valueRating below,
  * which derives value from the score rather than baking it in.
  *
- * Measured across the 486 graded variants: Tier 1 averages 41, Tier 2 48, Tier 3 61,
- * Tier 4 72, Tier 5 85, with real variance inside each tier.
+ * v2 (Dec 2026) on the 83 published emulation handhelds: S 90+ 11, A 80s 26, B 70s 18,
+ * C 60s 20, D under 60 8.
  */
 
 export const SCORE_WEIGHTS = { reach: 40, polish: 35, feel: 25 } as const;
@@ -33,6 +37,13 @@ export const SCORE_WEIGHTS = { reach: 40, polish: 35, feel: 25 } as const;
 const PLAYABLE = new Set(['Playable', 'Great', 'Perfect']);
 /** Grades that count as "this runs well". */
 const STRONG = new Set(['Great', 'Perfect']);
+/** Grades that carry information. Anything else (blank, "N/A") is "not graded". */
+const GRADED = new Set(['Perfect', 'Great', 'Playable', 'Struggles', 'Unplayable']);
+
+const gradeOf = (profile: EmulationProfile, key: string): string | null => {
+    const g = String((profile as any)[key] ?? '');
+    return GRADED.has(g) ? g : null;
+};
 
 const tierKeys = (tierIndex: number): string[] =>
     SYSTEM_TIERS[tierIndex]?.systems.map(s => s.key) ?? [];
@@ -40,8 +51,11 @@ const tierKeys = (tierIndex: number): string[] =>
 export interface CircuitScore {
     /** 0–100, rounded. */
     score: number;
-    /** Highest tier with a playable system, 1–5. */
+    /** Highest tier with a playable system, 1–5. Used to bucket devices by tier. */
     reach: number;
+    /** Tiers' worth of reach, 0–5: each tier adds the share of its graded systems
+     *  that are playable. This is what the Reach points are built from. */
+    reachTiers: number;
     /** Share of systems at or below reach graded Great or Perfect, 0–1. */
     polish: number;
     /** Mean of the hand-scored columns, 0–1. Null when neither is set. */
@@ -76,13 +90,20 @@ export function circuitScore(
     const reach = reachOf(profile);
     if (reach === null || !profile) return null;
 
+    // Reach: every tier pays out the share of its graded systems that are playable.
+    let reachTiers = 0;
+    for (let i = 0; i < SYSTEM_TIERS.length; i++) {
+        const grades = tierKeys(i).map(k => gradeOf(profile, k)).filter((g): g is string => g !== null);
+        if (grades.length > 0) reachTiers += grades.filter(g => PLAYABLE.has(g)).length / grades.length;
+    }
+
     // Polish looks only at tiers the device actually reaches. Counting Tier 5 against
-    // a Tier 1 handheld is what made the old raw sum unfair.
+    // a Tier 1 handheld is what made the old raw sum unfair. Not graded systems are skipped.
     let graded = 0;
     let strong = 0;
     for (let i = 0; i < reach; i++) {
         for (const key of tierKeys(i)) {
-            const grade = String((profile as any)[key] ?? '');
+            const grade = gradeOf(profile, key);
             if (!grade) continue;
             graded += 1;
             if (STRONG.has(grade)) strong += 1;
@@ -96,7 +117,7 @@ export function circuitScore(
     );
     const feel = manual.length > 0 ? manual.reduce((a, b) => a + b, 0) / manual.length / 5 : null;
 
-    const reachNorm = reach / SYSTEM_TIERS.length;
+    const reachNorm = reachTiers / SYSTEM_TIERS.length;
 
     // With no Feel the remaining weights are rescaled to 100 rather than left short,
     // so a console without a hand score is not silently docked 25 points.
@@ -113,6 +134,7 @@ export function circuitScore(
     return {
         score: Math.round(parts.reach + parts.polish + parts.feel),
         reach,
+        reachTiers,
         polish,
         feel,
         parts: {
