@@ -23,6 +23,8 @@ export function revalidateConsoleContent(slug?: string | null, manufacturerSlug?
     revalidatePath(`/consoles/${slug}/opengraph-image`);
     revalidatePath('/consoles');
     revalidatePath('/');
+    // The site search's data file, so a renamed or newly published console is findable.
+    revalidatePath('/search-index.json');
     if (manufacturerSlug) {
         revalidatePath('/fabricators');
         revalidatePath(`/fabricators/${manufacturerSlug}`);
