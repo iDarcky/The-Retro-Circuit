@@ -5,7 +5,6 @@
  * use; re-exporting here kept every existing import path working, so the split was a
  * pure move.
  */
-export * from './search';
 export * from './manufacturers';
 export * from './consoles';
 export * from './variants';

@@ -34,6 +34,13 @@ export const SearchProvider: FC<{ children: ReactNode }> = ({ children }) => {
             e.preventDefault();
             toggleSearch();
         }
+        // "/" opens search too, unless someone is typing in a field.
+        const t = e.target as HTMLElement | null;
+        const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+        if (e.key === '/' && !isOpen && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            e.preventDefault();
+            setIsOpen(true);
+        }
         if (e.key === 'Escape' && isOpen) {
             closeSearch();
         }
