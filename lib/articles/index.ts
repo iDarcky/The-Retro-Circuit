@@ -256,6 +256,11 @@ export function getArticles(): Article[] {
     return loadAll().filter((a) => SHOW_DRAFTS || !a.draft);
 }
 
+/** Every article file, drafts included, whatever the deployment. Admin only. */
+export function getAllArticles(): Article[] {
+    return loadAll();
+}
+
 export function getArticle(slug: string): Article | undefined {
     return getArticles().find((a) => a.slug === slug);
 }

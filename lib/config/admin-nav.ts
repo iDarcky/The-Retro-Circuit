@@ -25,7 +25,7 @@ export const ADMIN_MAIN: AdminNavItem[] = [
     { href: '/admin/reports', label: 'Reports', icon: Flag },
     { href: '/admin/revenue', label: 'Buy clicks', icon: ShoppingCart },
     { href: '/admin/report', label: 'Console report', icon: BarChart3 },
-    { href: '/admin/articles', label: 'Articles', icon: FileText, soon: true },
+    { href: '/admin/articles', label: 'Articles', icon: FileText, match: ['/admin/preview/articles'] },
 ];
 
 export const ADMIN_MORE: AdminNavItem[] = [

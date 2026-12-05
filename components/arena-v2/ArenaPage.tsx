@@ -254,7 +254,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                                 </div>
                                 <div className={`mt-3 flex flex-col sm:flex-row gap-2 sm:gap-6 ${b ? 'sm:justify-end' : ''}`}>
                                     <div>
-                                        <div className="font-mono text-ds-caption text-white/75">Price</div>
+                                        <div className="font-mono text-ds-caption text-white/75">Launch price</div>
                                         <div className="mt-1 text-ds-heading md:text-ds-number leading-none tabular-nums">{price ? `$${price}` : '—'}</div>
                                     </div>
                                     <div>

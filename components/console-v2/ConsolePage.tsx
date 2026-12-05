@@ -46,7 +46,7 @@ type Merged = Record<string, any>;
 const OS_LABEL: Record<string, string> = {
     android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
 };
-const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC gaming', fpga: 'FPGA', legacy: 'Classic' };
+const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC', fpga: 'FPGA', legacy: 'Original' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
     const p = v?.price_launch_usd ?? null;
@@ -336,13 +336,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2">
                             <div className="px-4 py-4 border-b sm:border-r border-line">
-                                <div className="font-mono text-ds-caption text-fg-muted">Price</div>
+                                <div className="font-mono text-ds-caption text-fg-muted" title="What it cost when it came out. Shops may charge more or less today.">Launch price</div>
                                 <div className="mt-2 text-ds-number text-fg leading-none tabular-nums">{price ? `$${price}` : 'Not known'}</div>
                                 <div className="mt-3 font-mono text-ds-caption text-fg-muted">
                                     {priceBand !== null
                                         ? <>{BAND_LABELS[priceBand]} for its tier{tierStats?.medianPrice ? <> · median ${tierStats.medianPrice}</> : null}</>
                                         : price ? 'Too few devices in its tier to compare' : 'No price recorded yet'}
                                 </div>
+                                {price && <div className="mt-1 font-mono text-ds-caption text-fg-muted">Today’s price may differ</div>}
                             </div>
                             <div className="px-4 py-4 border-b border-line">
                                 <div className="flex items-baseline justify-between gap-2">

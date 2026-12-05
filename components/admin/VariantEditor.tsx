@@ -343,7 +343,10 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
 
             <Section {...sec('input', 'Input', 'Buttons, sticks and triggers')}>
                 <Group title="D-pad" />
-                {pick('dpad_shape', 'Shape', ['cross', 'disc', 'segmented'])}
+                <Segmented key="dpad_shape" label="Shape" value={d.dpad_shape ?? null}
+                    options={[{ value: 'cross', label: 'Cross' }, { value: 'disc', label: 'Disc' }, { value: 'segmented', label: 'Split (four buttons)' }]}
+                    hint="Split: four separate arrow buttons, like the Switch or the PSP."
+                    onCommit={(v) => commit({ dpad_shape: v ?? null })} />
                 {select('dpad_placement', 'Placement', PLACE)}
                 {select('dpad_tech', 'Tech', TECH)}
                 <span className="hidden md:block" />
