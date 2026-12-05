@@ -16,6 +16,7 @@ import ShareImageButton from '../share/ShareImageButton';
 import { renderConsoleCard } from '../../lib/share/console-card';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import PlayabilityChips from './PlayabilityChips';
+import { SYSTEM_TIERS, SCORE_MAP } from '../../lib/config/emulation';
 import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import { storageLabel } from '../../lib/utils/storage';
@@ -46,6 +47,8 @@ type Merged = Record<string, any>;
 const OS_LABEL: Record<string, string> = {
     android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
 };
+/** Kinds that run their own games natively: playability only shows when someone graded it. */
+const NATIVE_KINDS = new Set(['legacy', 'fpga']);
 const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC', fpga: 'FPGA', legacy: 'Original' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
@@ -132,6 +135,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const variant = variants.find((v) => v.id === variantId) ?? null;
     const specs: Merged = useMemo(() => ({ ...(c.specs || {}), ...(variant || {}) }), [c.specs, variant]);
     const profile = specs.emulation_profile || specs.emulation_profiles;
+    const hasGrades = !!profile && SYSTEM_TIERS.some((t) => t.systems.some((sys) => (SCORE_MAP[String((profile as any)[sys.key] ?? '')] ?? 0) > 0));
 
     const chooseVariant = (id: string) => {
         setVariantId(id);
@@ -479,10 +483,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 )}
 
                 {/* 6. Playability, compact, then the specs underneath: both on the page at once. */}
+                {/* Original and FPGA hardware plays its own games, so emulation is beside the point:
+                    without grades the section is left out rather than shown empty. */}
+                {(hasGrades || !NATIVE_KINDS.has(String(c.device_category ?? ''))) && (
                 <section id="playability" className="mt-12 scroll-mt-24" aria-labelledby="playability-title">
                     <H2 id="playability-title">Playability</H2>
-                    {profile ? <PlayabilityChips profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
+                    {hasGrades ? <PlayabilityChips profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
                 </section>
+                )}
 
                 <section id="specs" className="mt-12 scroll-mt-24" aria-labelledby="specs-title">
                     <H2
