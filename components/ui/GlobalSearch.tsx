@@ -6,8 +6,8 @@ import Link from './HoverPrefetchLink';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Clock, Search, X } from 'lucide-react';
 import { useSearch } from './SearchContext';
-import { runSearch, displayName, playsUpTo, SYSTEM_LABELS, type SearchResults } from '../../lib/search/engine';
-import { GRADE_LABELS, type SearchConsole, type SearchIndex, type SystemKey } from '../../lib/search/types';
+import { runSearch, displayName, playsUpTo, SYSTEM_LABELS, type SearchResults, type PairHit } from '../../lib/search/engine';
+import { GRADE_LABELS, type SearchBrand, type SearchConsole, type SearchGuide, type SearchIndex, type SystemKey } from '../../lib/search/types';
 
 /* The site search (remade 2026-12-05, from the approved mockup).
  *
@@ -42,7 +42,7 @@ const JUMPS = [
 const TRIES = ['ps2 under 200', 'clamshell', 'thor vs odin 3', 'snapdragon 865', 'game boy style'];
 
 type Tab = 'all' | 'consoles' | 'brands' | 'pairs' | 'guides';
-type Item = { id: string; href: string; c?: SearchConsole };
+type Item = { id: string; href: string; c?: SearchConsole; b?: SearchBrand; p?: PairHit; g?: SearchGuide };
 
 const compareHref = (slug: string) => `/arena/${slug}-vs-select`;
 const gradeClass = (g: number) => (g >= 3 ? 'text-status-success' : g === 2 ? 'text-fg' : g === 1 ? 'text-status-warning' : 'text-status-error');
@@ -118,18 +118,24 @@ const GlobalSearch: FC = () => {
             ];
         }
         if (!view) return [];
-        const pairs = view.pairs.map((p) => ({ id: `p-${p.href}`, href: p.href }));
+        const pairs = view.pairs.map((p) => ({ id: `p-${p.href}`, href: p.href, p }));
         return [
             ...(res?.versus ? pairs : []),
             ...view.consoles.map((h) => ({ id: `c-${h.c.slug}`, href: `/consoles/${h.c.slug}`, c: h.c })),
-            ...view.brands.map((b) => ({ id: `b-${b.slug}`, href: `/fabricators/${b.slug}` })),
+            ...view.brands.map((b) => ({ id: `b-${b.slug}`, href: `/fabricators/${b.slug}`, b })),
             ...(res?.versus ? [] : pairs),
-            ...view.guides.map((g) => ({ id: `g-${g.href}`, href: g.href })),
+            ...view.guides.map((g) => ({ id: `g-${g.href}`, href: g.href, g })),
         ];
     }, [q, view, popular, res]);
 
     const selected = items[Math.min(sel, items.length - 1)];
-    const preview = selected?.c ?? view?.consoles[0]?.c;
+    // The right-hand preview follows the highlighted row, whatever kind it is.
+    const shown = q ? (selected ?? items[0]) : undefined;
+    const preview = shown?.c;
+    const brandConsoles = useMemo(
+        () => (shown?.b && index ? index.consoles.filter((c) => c.brandSlug === shown.b!.slug).sort((x, y) => (x.popular ?? 99) - (y.popular ?? 99) || (y.price ?? 0) - (x.price ?? 0)) : []),
+        [shown, index],
+    );
 
     useEffect(() => {
         if (!selected) return;
@@ -168,7 +174,7 @@ const GlobalSearch: FC = () => {
         { key: 'guides', label: 'Guides', n: res.guides.length },
     ].filter((t) => t.key === 'all' || t.n > 0) as { key: Tab; label: string; n: number }[] : [];
     const total = counts[0]?.n ?? 0;
-    const showPreview = !!q && !!preview && total > 0;
+    const showPreview = !!q && !!shown && total > 0;
 
     const rowClass = (id: string) =>
         `w-full text-left flex items-center gap-3.5 px-4 md:px-5 py-2 border-l-2 transition-colors duration-100 ${focus} ${
@@ -194,6 +200,9 @@ const GlobalSearch: FC = () => {
         }
         return [c.chips[0], c.screen ? `${c.screen}"` : null].filter(Boolean).join(' · ') || c.brand;
     };
+
+    const aside = 'hidden lg:flex w-[380px] shrink-0 p-5 flex-col gap-3.5 self-start sticky top-0';
+    const mainBtn = `h-11 flex items-center justify-center bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors ${focus}`;
 
     const pairsBlock = view && res && view.pairs.length > 0 ? (
                                         
@@ -259,6 +268,35 @@ const GlobalSearch: FC = () => {
                     <button type="button" onClick={closeSearch} className={`hidden md:block shrink-0 px-2 py-1 border border-line font-mono text-ds-caption text-fg-secondary hover:text-fg hover:border-fg-muted transition-colors ${focus}`}>Esc</button>
                 </div>
 
+                {/* Filters and tabs stay put above the scrolling list */}
+                {q && res && total > 0 && view && (
+                    <div className="shrink-0">
+                        {res.readAs && <p className="md:hidden px-4 pt-3 font-mono text-ds-caption text-fg-muted">Read as “{res.readAs}”</p>}
+
+                        {filterMode && (
+                            <div className="mx-4 md:mx-5 mt-3 md:mt-4 p-3 bg-surface-card md:bg-surface-raised border border-line">
+                                <div className={label}>Showing handhelds that</div>
+                                <div className="mt-2 flex flex-wrap gap-1.5">
+                                    {res.filters.map((f) => (
+                                        <span key={f.key} className="h-8 px-2.5 flex items-center font-mono text-ds-caption text-fg border border-fg-muted">{f.label}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {counts.length > 2 && (
+                            <div role="tablist" aria-label="Result types" className="no-scrollbar flex gap-1 px-2 md:px-3 mt-2 border-b border-line overflow-x-auto">
+                                {counts.map((t) => (
+                                    <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); inputRef.current?.focus(); }}
+                                        className={`-mb-px h-10 px-2.5 shrink-0 border-b-2 font-mono text-ds-caption transition-colors ${tab === t.key ? 'border-fg text-fg' : 'border-transparent text-fg-secondary hover:text-fg'} ${focus}`}>
+                                        {t.label} <span className="text-fg-muted">{t.n}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                    </div>
+                )}
                 <div ref={listRef} id="site-search-results" role="listbox" aria-label="Search results" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                     {failed && <p className="px-5 py-8 text-center font-mono text-ds-caption text-status-error">Search is not working right now. Try again in a moment.</p>}
 
@@ -349,30 +387,6 @@ const GlobalSearch: FC = () => {
 
                     {q && res && total > 0 && view && (
                         <>
-                            {res.readAs && <p className="md:hidden px-4 pt-3 font-mono text-ds-caption text-fg-muted">Read as “{res.readAs}”</p>}
-
-                            {filterMode && (
-                                <div className="mx-4 md:mx-5 mt-3 md:mt-4 p-3 bg-surface-card md:bg-surface-raised border border-line">
-                                    <div className={label}>Showing handhelds that</div>
-                                    <div className="mt-2 flex flex-wrap gap-1.5">
-                                        {res.filters.map((f) => (
-                                            <span key={f.key} className="h-8 px-2.5 flex items-center font-mono text-ds-caption text-fg border border-fg-muted">{f.label}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {counts.length > 2 && (
-                                <div role="tablist" aria-label="Result types" className="flex gap-1 px-2 md:px-3 mt-2 border-b border-line overflow-x-auto">
-                                    {counts.map((t) => (
-                                        <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); inputRef.current?.focus(); }}
-                                            className={`-mb-px h-10 px-2.5 shrink-0 border-b-2 font-mono text-ds-caption transition-colors ${tab === t.key ? 'border-fg text-fg' : 'border-transparent text-fg-secondary hover:text-fg'} ${focus}`}>
-                                            {t.label} <span className="text-fg-muted">{t.n}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-
                             <div className="flex">
                                 <div className={`flex-1 min-w-0 pb-3 ${showPreview ? 'lg:border-r lg:border-line' : ''}`}>
                                     {res.versus && pairsBlock}
@@ -437,9 +451,9 @@ const GlobalSearch: FC = () => {
                                     )}
                                 </div>
 
-                                {/* Preview of the highlighted handheld (wide screens) */}
+                                {/* Preview of the highlighted row (wide screens) */}
                                 {showPreview && preview && (
-                                    <aside aria-label={`${displayName(preview)} at a glance`} className="hidden lg:flex w-[380px] shrink-0 p-5 flex-col gap-3.5 self-start sticky top-0">
+                                    <aside aria-label={`${displayName(preview)} at a glance`} className={aside}>
                                         <Thumb c={preview} size="lg" />
                                         <div>
                                             <div className="font-mono text-ds-caption text-fg-muted">{[preview.brand, preview.shape?.toLowerCase()].filter(Boolean).join(' · ')}</div>
@@ -472,6 +486,74 @@ const GlobalSearch: FC = () => {
                                                 Compare in VS
                                             </Link>
                                         </div>
+                                    </aside>
+                                )}
+
+                                {showPreview && shown?.b && (() => {
+                                    const b = shown.b!;
+                                    const prices = brandConsoles.map((c) => c.price).filter((x): x is number => !!x);
+                                    const lo = prices.length ? Math.min(...prices) : null;
+                                    const hi = prices.length ? Math.max(...prices) : null;
+                                    return (
+                                        <aside aria-label={`${b.name} at a glance`} className={aside}>
+                                            <span className="relative w-full h-[120px] bg-surface-raised border border-line flex items-center justify-center overflow-hidden">
+                                                {b.image ? <Image src={b.image} alt="" fill sizes="340px" className="object-contain p-6" />
+                                                    : <span className="font-pixel text-ds-title text-[#34d399]">{b.name.slice(0, 1)}</span>}
+                                            </span>
+                                            <div>
+                                                <div className="font-mono text-ds-caption text-fg-muted">Brand</div>
+                                                <div className="mt-1 text-ds-heading text-fg">{b.name}</div>
+                                                <div className="mt-1 font-mono text-ds-caption text-fg-secondary">
+                                                    {[`${b.count} handheld${b.count === 1 ? '' : 's'}`, lo === null ? null : lo === hi ? `$${lo}` : `$${lo} to $${hi}`].filter(Boolean).join(' · ')}
+                                                </div>
+                                            </div>
+                                            <div className="border border-line">
+                                                {brandConsoles.slice(0, 3).map((c) => (
+                                                    <Link key={c.slug} href={`/consoles/${c.slug}`} onClick={remember} className={`flex items-center gap-3 px-3 py-2 border-b border-line last:border-b-0 hover:bg-surface-raised transition-colors ${focus}`}>
+                                                        <Thumb c={c} size="sm" />
+                                                        <span className="flex-1 min-w-0 text-ds-body text-fg-secondary truncate">{c.name}</span>
+                                                        {c.price && <span className="font-mono text-ds-caption text-fg-muted">${c.price}</span>}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                            <Link href={`/fabricators/${b.slug}`} onClick={remember} className={mainBtn}>Open brand page</Link>
+                                        </aside>
+                                    );
+                                })()}
+
+                                {showPreview && shown?.p && (
+                                    <aside aria-label="Comparison at a glance" className={aside}>
+                                        <div className="grid grid-cols-2 pl-px pt-px">
+                                            {[{ c: shown.p.a, line: 'bg-[#3b82f6]' }, { c: shown.p.b, line: 'bg-[#ef4444]' }].map(({ c, line }) => (
+                                                <div key={c.slug} className="-ml-px -mt-px border border-line">
+                                                    <div className={`h-0.5 ${line}`} aria-hidden="true" />
+                                                    <div className="p-3 flex flex-col gap-2">
+                                                        <span className="relative h-20 bg-surface-raised flex items-center justify-center overflow-hidden">
+                                                            {c.image ? <Image src={c.image} alt="" fill sizes="160px" className="object-contain p-1.5" /> : <span className="font-pixel text-ds-caption text-fg-muted">{c.name.slice(0, 1)}</span>}
+                                                        </span>
+                                                        <span className="text-ds-body text-fg leading-tight">{displayName(c)}</span>
+                                                        <span className="font-mono text-ds-caption text-fg-secondary">{c.price ? `From $${c.price}` : 'Price unknown'}</span>
+                                                        {playsUpTo(c) && <span className="font-mono text-ds-caption text-fg-muted">Plays up to <span className="text-fg-secondary">{playsUpTo(c)}</span></span>}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <Link href={shown.p.href} onClick={remember} className={mainBtn}>Open comparison</Link>
+                                    </aside>
+                                )}
+
+                                {showPreview && shown?.g && (
+                                    <aside aria-label={`${shown.g.title} at a glance`} className={aside}>
+                                        <span className="relative w-full h-[120px] bg-surface-raised border border-line flex items-center justify-center overflow-hidden">
+                                            {shown.g.image ? <Image src={shown.g.image} alt="" fill sizes="340px" className="object-contain p-4" />
+                                                : <span className="font-pixel text-ds-caption text-[#facc15]">Best of</span>}
+                                        </span>
+                                        <div>
+                                            <div className="font-mono text-ds-caption text-fg-muted">{shown.g.kind === 'best' ? 'Best of list' : 'Article'}</div>
+                                            <div className="mt-1 text-ds-heading text-fg leading-snug">{shown.g.title}</div>
+                                            {shown.g.blurb && <p className="mt-2 text-ds-body text-fg-secondary line-clamp-4">{shown.g.blurb}</p>}
+                                        </div>
+                                        <Link href={shown.g.href} onClick={remember} className={mainBtn}>{shown.g.kind === 'best' ? 'Open the list' : 'Read the article'}</Link>
                                     </aside>
                                 )}
                             </div>

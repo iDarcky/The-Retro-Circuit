@@ -82,7 +82,8 @@ async function buildBrands(consoles: SearchConsole[]): Promise<SearchBrand[]> {
     return (data ?? []).map((b: any) => ({ slug: b.slug, name: b.name, image: b.image_url ?? null, count: counts.get(b.slug) ?? 0 }));
 }
 
-function buildGuides(): SearchGuide[] {
+function buildGuides(consoles: SearchConsole[]): SearchGuide[] {
+    const photo = (slug?: string) => consoles.find((c) => c.slug === slug)?.image ?? null;
     const best: SearchGuide[] = BEST_OF_COLLECTIONS.map((c) => {
         const s = c.slug;
         const price = s.match(/under-(\d+)/);
@@ -93,6 +94,8 @@ function buildGuides(): SearchGuide[] {
             title: c.title,
             keywords: s.replace(/-/g, ' '),
             kind: 'best' as const,
+            blurb: c.description,
+            image: null,
             ...(price ? { maxPrice: Number(price[1]) } : {}),
             ...(system ? { system } : {}),
             ...(shape ? { shape } : {}),
@@ -103,6 +106,8 @@ function buildGuides(): SearchGuide[] {
         title: a.title,
         keywords: `${a.description ?? ''} ${a.consoles.join(' ').replace(/-/g, ' ')}`,
         kind: 'article' as const,
+        blurb: a.description ?? '',
+        image: a.image ?? photo(a.cover ?? a.consoles[0]),
     }));
     return [...best, ...articles];
 }
@@ -112,5 +117,5 @@ export async function buildSearchIndex(): Promise<SearchIndex> {
     const brands = await buildBrands(consoles);
     const published = new Set(consoles.map((c) => c.slug));
     const pairs = INDEXABLE_ARENA_SIDES.filter(([a, b]) => published.has(a) && published.has(b)).map(([a, b]) => [a, b] as [string, string]);
-    return { consoles, brands, guides: buildGuides(), pairs };
+    return { consoles, brands, guides: buildGuides(consoles), pairs };
 }

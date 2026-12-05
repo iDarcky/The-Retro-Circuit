@@ -47,6 +47,9 @@ export interface SearchGuide {
     /** Extra words that should find it, e.g. "ps2 playstation 2". */
     keywords: string;
     kind: 'best' | 'article';
+    /** One or two sentences for the preview. */
+    blurb: string;
+    image: string | null;
     /** What a plain-words search should match it on (best-of lists only). */
     system?: SystemKey;
     maxPrice?: number;
