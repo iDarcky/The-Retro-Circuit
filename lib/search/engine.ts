@@ -32,6 +32,7 @@ export const SYSTEM_LABELS: Record<SystemKey, string> = {
     ps1: 'PS1', n64: 'N64', dreamcast: 'Dreamcast', saturn: 'Saturn', nds: 'DS', psp: 'PSP',
     x3ds: '3DS', vita: 'Vita', ps2: 'PS2', gamecube: 'GameCube', wii: 'Wii', wiiu: 'Wii U',
     switch: 'Switch', ps3: 'PS3',
+    gb: 'Game Boy', gbc: 'Game Boy Color', gba: 'GBA', nes: 'NES', snes: 'SNES', genesis: 'Genesis',
 };
 
 /** Words that name a system. Phrases are folded into one word before splitting. */
@@ -39,6 +40,7 @@ const SYSTEM_WORDS: Record<string, SystemKey> = {
     ps1: 'ps1', psx: 'ps1', psone: 'ps1', n64: 'n64', dreamcast: 'dreamcast', saturn: 'saturn',
     nds: 'nds', psp: 'psp', '3ds': 'x3ds', vita: 'vita', psvita: 'vita', ps2: 'ps2',
     gamecube: 'gamecube', ngc: 'gamecube', wii: 'wii', wiiu: 'wiiu', switch: 'switch', ps3: 'ps3',
+    gb: 'gb', gameboy: 'gb', gbc: 'gbc', gba: 'gba', nes: 'nes', snes: 'snes', genesis: 'genesis', megadrive: 'genesis',
 };
 const PHRASES: [RegExp, string][] = [
     [/\bplay ?station ?(1|one)\b/g, 'ps1'], [/\bplay ?station ?2\b/g, 'ps2'], [/\bplay ?station ?3\b/g, 'ps3'],
@@ -46,6 +48,8 @@ const PHRASES: [RegExp, string][] = [
     [/\bnintendo 64\b/g, 'n64'], [/\bgame ?cube\b/g, 'gamecube'], [/\bwii u\b/g, 'wiiu'],
     [/\bnintendo switch\b/g, 'switch'], [/\bnintendo ds\b/g, 'nds'], [/\bnintendo 3ds\b/g, '3ds'],
     [/\b(game ?boy|gb)[ -]style\b/g, 'vertical'], [/\bflip phone\b/g, 'clamshell'],
+    [/\bgame ?boy advance\b/g, 'gba'], [/\bgame ?boy colou?r\b/g, 'gbc'], [/\bsuper nintendo\b/g, 'snes'],
+    [/\bmega ?drive\b/g, 'genesis'], [/\bgame ?boy\b/g, 'gameboy'],
 ];
 const SHAPES: Record<string, string> = { clamshell: 'Clamshell', clamshells: 'Clamshell', vertical: 'Vertical', horizontal: 'Horizontal' };
 /** Words that carry no meaning in a search like "handhelds that play ps2 well". */
@@ -176,6 +180,7 @@ function bestConsole(prep: Prepared[], side: string): SearchConsole | undefined 
 const arenaHref = (a: string, b: string) => `/arena/${[a, b].sort().join('-vs-')}`;
 
 export function runSearch(index: SearchIndex, raw: string): SearchResults {
+    const raw0 = raw;
     const prep = prepare(index);
     const q = parseQuery(raw);
     const bySlug = new Map(index.consoles.map((c) => [c.slug, c]));
@@ -231,6 +236,9 @@ export function runSearch(index: SearchIndex, raw: string): SearchResults {
             return true;
         }
         if (!filters.length) return false;
+        const raw = normalize(raw0).split(' ').filter((w) => w && !FILLER.has(w) && !/^\d+$/.test(w) && !['under', 'over', 'below', 'above'].includes(w));
+        const gw = normalize(`${g.title} ${g.keywords}`).split(' ');
+        if (raw.length && raw.every((t) => gw.some((w) => w.startsWith(t)))) return true;
         return (q.system && g.system === q.system) || (q.shape && g.shape === q.shape) ||
             (q.maxPrice !== undefined && g.maxPrice !== undefined && g.maxPrice >= q.maxPrice && g.maxPrice - q.maxPrice < 100);
     }).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'best' ? -1 : 1));

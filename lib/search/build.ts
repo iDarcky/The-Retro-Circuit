@@ -15,6 +15,7 @@ const SYSTEM_COLUMNS: Record<SystemKey, string> = {
     nds: 'nds_state', psp: 'psp_state', x3ds: 'x3ds_state', vita: 'vita_state',
     ps2: 'ps2_state', gamecube: 'gamecube_state', wii: 'wii_state', wiiu: 'wii_u',
     switch: 'switch_state', ps3: 'ps3_state',
+    gb: 'gb_state', gbc: 'gbc_state', gba: 'gba_state', nes: 'nes_state', snes: 'snes_state', genesis: 'genesis_state',
 };
 
 /** Shown when search opens, in this order, if published. Picked from search demand. */

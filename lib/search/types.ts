@@ -8,7 +8,8 @@
 /** Emulation systems the search understands, keyed as on `emulation_profiles`. */
 export type SystemKey =
     | 'ps1' | 'n64' | 'dreamcast' | 'saturn' | 'nds' | 'psp' | 'x3ds' | 'vita'
-    | 'ps2' | 'gamecube' | 'wii' | 'wiiu' | 'switch' | 'ps3';
+    | 'ps2' | 'gamecube' | 'wii' | 'wiiu' | 'switch' | 'ps3'
+    | 'gb' | 'gbc' | 'gba' | 'nes' | 'snes' | 'genesis';
 
 export interface SearchConsole {
     slug: string;
