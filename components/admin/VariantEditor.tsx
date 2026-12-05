@@ -173,7 +173,10 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
             return;
         }
         const clean: Record<string, any> = {};
-        for (const k of Object.keys(out)) clean[k] = k in SHAPE ? (k in parsed.data ? parsed.data[k] : null) : out[k];
+        // The schema turns an empty number into undefined, and undefined never reaches the
+        // database (JSON drops it), so a cleared field silently kept its old value. Send
+        // null instead: empty means unknown.
+        for (const k of Object.keys(out)) clean[k] = k in SHAPE ? (parsed.data[k] === undefined ? null : parsed.data[k]) : out[k];
 
         const variantPart: Record<string, any> = {};
         const profilePart: Record<string, any> = {};
