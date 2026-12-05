@@ -144,6 +144,11 @@ export function getCollection(slug: string): BestOfCollection | undefined {
     return BEST_OF_COLLECTIONS.find((c) => c.slug === slug);
 }
 
+/** Buying guides list what you can buy new today: no discontinued devices and no
+ *  original hardware (Game Boy and friends), which have their own pages. */
+const buyableToday = (c: ConsoleDetails): boolean =>
+    c.release_status !== 'discontinued' && c.device_category !== 'legacy';
+
 /** Apply a collection to the catalogue: filter, then rank by Circuit Score with price breaking near-ties. */
 export function selectForCollection(
     collection: BestOfCollection,
@@ -151,6 +156,7 @@ export function selectForCollection(
     limit = 10
 ): RankItem[] {
     return consoles
+        .filter(buyableToday)
         .filter(collection.filter)
         .map((c) => toRankItem(c, collection.system?.key))
         .sort(byScoreThenPrice)
