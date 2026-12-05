@@ -32,7 +32,7 @@ async function buildConsoles(): Promise<SearchConsole[]> {
         .from('consoles')
         .select(`slug, name, image_url, form_factor,
             manufacturer:manufacturer(name, slug),
-            variants:console_variants(price_launch_usd, soc_name, screen_size_inch, model_no,
+            variants:console_variants(price_launch_usd, soc_name, screen_size_inch, model_no, os_family,
                 emulation_profiles(${cols}))`)
         .eq('status', 'published')
         .order('name');
@@ -66,6 +66,7 @@ async function buildConsoles(): Promise<SearchConsole[]> {
             chips: uniq(variants.map((v) => v.soc_name)),
             screen: screens.length ? Math.max(...screens) : null,
             models: uniq(variants.map((v) => v.model_no)),
+            os: uniq(variants.map((v) => v.os_family)).join(' / ') || null,
             emu,
             ...(pop >= 0 ? { popular: pop } : {}),
         };

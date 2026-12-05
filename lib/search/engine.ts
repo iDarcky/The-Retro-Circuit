@@ -35,6 +35,19 @@ export const SYSTEM_LABELS: Record<SystemKey, string> = {
     gb: 'Game Boy', gbc: 'Game Boy Color', gba: 'GBA', nes: 'NES', snes: 'SNES', genesis: 'Genesis',
 };
 
+/** Systems from easiest to hardest to emulate, for "plays well up to". */
+const SYSTEM_TIERS: SystemKey[] = ['gb', 'nes', 'gbc', 'genesis', 'snes', 'gba', 'ps1', 'n64', 'nds', 'saturn', 'dreamcast',
+    'psp', 'x3ds', 'vita', 'ps2', 'gamecube', 'wii', 'ps3', 'wiiu', 'switch'];
+
+/** The hardest system a handheld plays at Great or better, e.g. "PS2". */
+export function playsUpTo(c: Pick<SearchConsole, 'emu'>): string | null {
+    for (let i = SYSTEM_TIERS.length - 1; i >= 0; i--) {
+        const g = c.emu[SYSTEM_TIERS[i]];
+        if (g !== undefined && g >= 3) return SYSTEM_LABELS[SYSTEM_TIERS[i]];
+    }
+    return null;
+}
+
 /** Words that name a system. Phrases are folded into one word before splitting. */
 const SYSTEM_WORDS: Record<string, SystemKey> = {
     ps1: 'ps1', psx: 'ps1', psone: 'ps1', n64: 'n64', dreamcast: 'dreamcast', saturn: 'saturn',

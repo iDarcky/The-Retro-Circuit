@@ -6,7 +6,7 @@ import Link from './HoverPrefetchLink';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Clock, Search, X } from 'lucide-react';
 import { useSearch } from './SearchContext';
-import { runSearch, displayName, SYSTEM_LABELS, type SearchResults } from '../../lib/search/engine';
+import { runSearch, displayName, playsUpTo, SYSTEM_LABELS, type SearchResults } from '../../lib/search/engine';
 import { GRADE_LABELS, type SearchConsole, type SearchIndex, type SystemKey } from '../../lib/search/types';
 
 /* The site search (remade 2026-12-05, from the approved mockup).
@@ -216,19 +216,18 @@ const GlobalSearch: FC = () => {
     ) : null;
 
     return (
-        <div className="fixed inset-0 z-[100] bg-black/80 flex justify-center md:items-start md:pt-[88px] md:px-4" onClick={closeSearch}>
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex justify-center md:items-start md:pt-[88px] md:px-4" onClick={closeSearch}>
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Search"
                 onClick={(e) => e.stopPropagation()}
-                className={`w-full h-[100dvh] md:h-auto md:max-h-[calc(100dvh-120px)] flex flex-col bg-surface-page md:bg-surface-card md:border md:border-line-strong ${
-                    showPreview ? 'md:max-w-[960px]' : 'md:max-w-[780px]'
-                }`}
+                // Frosted like the phone nav bar (owner, 2026-12-05). One width, typing or not.
+                className="w-full h-[100dvh] md:h-auto md:max-h-[calc(100dvh-120px)] md:max-w-[960px] flex flex-col bg-[rgba(10,10,12,0.85)] md:bg-[rgba(17,17,20,0.78)] backdrop-blur-xl md:border md:border-line-strong"
             >
                 {/* Input */}
                 <div className="flex items-center gap-2 pl-4 pr-3 py-2.5 md:p-0 md:pl-5 md:pr-4 md:h-16 border-b border-line shrink-0">
-                    <div className="flex-1 min-w-0 flex items-center gap-2.5 md:gap-3.5 h-11 md:h-full px-3 md:px-0 bg-surface-card md:bg-transparent border border-line-strong md:border-0">
+                    <div className="flex-1 min-w-0 flex items-center gap-2.5 md:gap-3.5 h-11 md:h-full px-3 md:px-0 bg-[rgba(17,17,20,0.6)] md:bg-transparent border border-line-strong md:border-0">
                         <Search size={18} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 text-fg ${!index && !failed ? 'motion-safe:animate-pulse' : ''}`} />
                         <input
                             ref={inputRef}
@@ -451,11 +450,13 @@ const GlobalSearch: FC = () => {
                                         </div>
                                         <dl className="grid grid-cols-2 pl-px pt-px">
                                             {[
+                                                // A system the search asked about comes first, with its grade.
+                                                res.system && preview.emu[res.system] !== undefined
+                                                    ? { k: SYSTEM_LABELS[res.system], v: GRADE_LABELS[preview.emu[res.system]!], g: preview.emu[res.system]! } : null,
+                                                playsUpTo(preview) ? { k: 'Plays well up to', v: playsUpTo(preview)! } : null,
                                                 preview.chips[0] ? { k: 'Chip', v: preview.chips[0] } : null,
                                                 preview.screen ? { k: 'Screen', v: `${preview.screen} inch` } : null,
-                                                ...(Array.from(new Set([res.system, 'ps2', 'switch'].filter(Boolean))) as SystemKey[])
-                                                    .filter((s) => preview.emu[s] !== undefined)
-                                                    .map((s) => ({ k: SYSTEM_LABELS[s], v: GRADE_LABELS[preview.emu[s]!], g: preview.emu[s]! })),
+                                                preview.os ? { k: 'Software', v: preview.os } : null,
                                             ].filter(Boolean).slice(0, 4).map((x) => (
                                                 <div key={x!.k} className="-ml-px -mt-px border border-line px-3 py-2.5">
                                                     <dt className="font-mono text-ds-caption text-fg-muted">{x!.k}</dt>

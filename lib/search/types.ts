@@ -25,6 +25,8 @@ export interface SearchConsole {
     configs: number;
     chips: string[];
     screen: number | null;
+    /** OS family of the configurations, e.g. "Android" or "Linux". */
+    os: string | null;
     models: string[];
     /** Best grade across configurations, 0 Unplayable .. 4 Perfect. Missing = unknown. */
     emu: Partial<Record<SystemKey, number>>;
