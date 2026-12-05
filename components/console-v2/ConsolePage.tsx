@@ -16,6 +16,7 @@ import ShareImageButton from '../share/ShareImageButton';
 import { renderConsoleCard } from '../../lib/share/console-card';
 import DeviceCard, { type CardDevice } from '../browse-v2/DeviceCard';
 import PlayabilityChips from './PlayabilityChips';
+import { SYSTEM_TIERS, SCORE_MAP } from '../../lib/config/emulation';
 import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import { storageLabel } from '../../lib/utils/storage';
@@ -46,7 +47,9 @@ type Merged = Record<string, any>;
 const OS_LABEL: Record<string, string> = {
     android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
 };
-const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC gaming', fpga: 'FPGA', legacy: 'Classic' };
+/** Kinds that run their own games natively: playability only shows when someone graded it. */
+const NATIVE_KINDS = new Set(['legacy', 'fpga']);
+const CATEGORY_LABEL: Record<string, string> = { emulation: 'Emulation', pc_gaming: 'PC', fpga: 'FPGA', legacy: 'Original' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Merged | null): number | null => {
     const p = v?.price_launch_usd ?? null;
@@ -132,6 +135,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const variant = variants.find((v) => v.id === variantId) ?? null;
     const specs: Merged = useMemo(() => ({ ...(c.specs || {}), ...(variant || {}) }), [c.specs, variant]);
     const profile = specs.emulation_profile || specs.emulation_profiles;
+    const hasGrades = !!profile && SYSTEM_TIERS.some((t) => t.systems.some((sys) => (SCORE_MAP[String((profile as any)[sys.key] ?? '')] ?? 0) > 0));
 
     const chooseVariant = (id: string) => {
         setVariantId(id);
@@ -336,13 +340,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2">
                             <div className="px-4 py-4 border-b sm:border-r border-line">
-                                <div className="font-mono text-ds-caption text-fg-muted">Price</div>
+                                <div className="font-mono text-ds-caption text-fg-muted" title="What it cost when it came out. Shops may charge more or less today.">Launch price</div>
                                 <div className="mt-2 text-ds-number text-fg leading-none tabular-nums">{price ? `$${price}` : 'Not known'}</div>
                                 <div className="mt-3 font-mono text-ds-caption text-fg-muted">
                                     {priceBand !== null
                                         ? <>{BAND_LABELS[priceBand]} for its tier{tierStats?.medianPrice ? <> · median ${tierStats.medianPrice}</> : null}</>
                                         : price ? 'Too few devices in its tier to compare' : 'No price recorded yet'}
                                 </div>
+                                {price && <div className="mt-1 font-mono text-ds-caption text-fg-muted">Today’s price may differ</div>}
                             </div>
                             <div className="px-4 py-4 border-b border-line">
                                 <div className="flex items-baseline justify-between gap-2">
@@ -478,10 +483,14 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 )}
 
                 {/* 6. Playability, compact, then the specs underneath: both on the page at once. */}
+                {/* Original and FPGA hardware plays its own games, so emulation is beside the point:
+                    without grades the section is left out rather than shown empty. */}
+                {(hasGrades || !NATIVE_KINDS.has(String(c.device_category ?? ''))) && (
                 <section id="playability" className="mt-12 scroll-mt-24" aria-labelledby="playability-title">
                     <H2 id="playability-title">Playability</H2>
-                    {profile ? <PlayabilityChips profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
+                    {hasGrades ? <PlayabilityChips profile={profile} /> : <p className="text-ds-body text-fg-muted">No emulation results recorded yet.</p>}
                 </section>
+                )}
 
                 <section id="specs" className="mt-12 scroll-mt-24" aria-labelledby="specs-title">
                     <H2

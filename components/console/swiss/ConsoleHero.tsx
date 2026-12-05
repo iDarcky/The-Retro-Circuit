@@ -45,7 +45,7 @@ interface Props {
 const OS_LABEL: Record<string, string> = {
     android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
 };
-const CATEGORY_LABEL: Record<string, string> = { pc_gaming: 'PC handheld', fpga: 'FPGA', legacy: 'Classic' };
+const CATEGORY_LABEL: Record<string, string> = { pc_gaming: 'PC handheld', fpga: 'FPGA', legacy: 'Original' };
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v?: Partial<ConsoleVariant> | null): number | null => {
     const p = v?.price_launch_usd ?? null;

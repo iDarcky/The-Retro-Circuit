@@ -15,7 +15,7 @@ export const INPUT_ENUM_LABELS: Record<string, Record<string, string>> = {
     rc_dpad_shape: {
         'cross': 'Cross',
         'disc': 'Disc',
-        'segmented': 'Segmented',
+        'segmented': 'Split (four buttons)',
         'unknown': 'Unknown',
     },
     rc_placement: {
