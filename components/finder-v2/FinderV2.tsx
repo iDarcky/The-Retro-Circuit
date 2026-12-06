@@ -4,15 +4,17 @@
  * match. On the design system since 2026-11-30 (tokens, Geist, sentence case). Same URL parameters and server action as the original Finder,
  * so links, analytics and the matching logic are shared. */
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react';
 import Bit from '../brand/Bit';
 import { DOT_GRID } from '../arena-v2/side';
-import { QUESTIONS, checkBudgetConflict } from '../finder/FinderFlow';
+import { checkBudgetConflict } from '../finder/FinderFlow';
+import { QUESTIONS } from '../../lib/finder/questions';
 import { getFinderResults, type FinderResultConsole } from '../../app/finder/actions';
+import { logEvent, setVia } from '../../lib/analytics/events';
 import { getBuyUrl } from '../../lib/affiliate';
 import AffiliateLink from '../console/AffiliateLink';
 import { pairKey } from '../../lib/arena/indexable';
@@ -178,7 +180,7 @@ function BuyButton({ r, placement, className }: { r: FinderResultConsole; placem
     const url = getBuyUrl({ asin: r.amazon_asin, name: r.name, manufacturer: r.manufacturer?.name });
     if (!url) return null;
     return (
-        <AffiliateLink href={url} productName={r.name} linkType={r.amazon_asin ? 'product' : 'search'} placement={placement} className={className}>
+        <AffiliateLink href={url} productName={r.name} linkType={r.amazon_asin ? 'product' : 'search'} placement={placement} price={r.price} className={className}>
             {r.amazon_asin ? 'Buy on Amazon' : 'Find on Amazon'}
         </AffiliateLink>
     );
@@ -199,13 +201,33 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
         setResults(null);
         const p: Record<string, string> = {};
         params.forEach((v, k) => { p[k] = v; });
-        getFinderResults(p).then((r) => { if (live) setResults(r); }).catch(() => { if (live) setResults([]); });
+        getFinderResults(p).then((r) => {
+            if (!live) return;
+            setResults(r);
+            setVia('finder');
+            logEvent('finder_results', { answers: p, top: r.slice(0, 3).map((x) => x.slug), count: r.length });
+        }).catch(() => { if (live) setResults([]); });
         return () => { live = false; };
     }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const gift = params.get('tone_mode') === 'gift';
     // Leaving for full specs or a comparison: remember the way back (FinderReturnBanner).
     const remember = () => rememberFinderResults(`${base}?${key}`);
+
+    // Which result people act on: full specs, buy, or compare (one listener for every link).
+    const onPick = (e: MouseEvent<HTMLDivElement>) => {
+        const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+        if (!a || !results) return;
+        const href = a.getAttribute('href') ?? '';
+        const action = a.getAttribute('data-placement') ? 'buy' : href.startsWith('/arena/') ? 'vs' : href.startsWith('/consoles/') ? 'page' : null;
+        if (!action) return;
+        const product = a.getAttribute('data-product');
+        const hit = action === 'buy' ? results.find((r) => r.name === product)
+            : action === 'page' ? results.find((r) => href === `/consoles/${r.slug}`)
+            : results.find((r, i) => i > 0 && href.includes(r.slug));
+        const rank = hit ? results.indexOf(hit) + 1 : null;
+        logEvent('finder_pick', { action, slug: hit?.slug ?? null, rank });
+    };
 
     if (results === null) {
         return (
@@ -251,7 +273,7 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
     const note = LINES.relaxedNote(winner._relaxed_features) ?? LINES.overBudgetNote(winner.price, params.get('budget_band'));
 
     return (
-        <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start">
+        <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start" onClickCapture={onPick}>
             <div className="lg:sticky lg:top-28">
                 <Host says={gift ? LINES.FOUND_GIFT : LINES.FOUND} sub={note} mood={note ? 'worried' : 'happy'} />
             </div>
@@ -379,6 +401,7 @@ function FinderV2Content({ base }: { base: string }) {
     const answer = useCallback((ids: string[]) => {
         const p = new URLSearchParams(params.toString());
         const value = ids.join(',');
+        logEvent('finder_answer', { step: step + 1, question: QS[step]?.id, answer: value });
         p.set(PARAM[step], value);
         if (step === 0) {
             if (value === 'gift') p.set('tone_mode', 'gift'); else p.delete('tone_mode');
@@ -405,6 +428,7 @@ function FinderV2Content({ base }: { base: string }) {
 
     if (stepParam === 'conflict' && conflict) {
         const resolve = (action: 'lower' | 'raise' | 'keep') => {
+            logEvent('finder_conflict', { choice: action, tier: params.get('target_tier'), budget: params.get('budget_band') });
             const p = new URLSearchParams(params.toString());
             if (action === 'lower') p.set('target_tier', conflict.lowerTierId);
             if (action === 'raise') p.set('budget_band', conflict.minRequiredBudgetId);
@@ -439,7 +463,7 @@ function FinderV2Content({ base }: { base: string }) {
     if (fresh) return <Intro base={base} />;
 
     if (step === QS.length) {
-        return <Results params={params} base={base} onRestart={() => { forgetFinderResults(); go(new URLSearchParams({ step: 'q1' })); }} editHref={editHref} />;
+        return <Results params={params} base={base} onRestart={() => { logEvent('finder_restart'); forgetFinderResults(); go(new URLSearchParams({ step: 'q1' })); }} editHref={editHref} />;
     }
 
     const initial = params.get(PARAM[step])?.split(',') ?? [];

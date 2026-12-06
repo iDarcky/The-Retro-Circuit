@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
 // Only the packages' own folders: each sharp-linux-x64 folder also holds a symlink to
 // libvips (pnpm's node_modules/@img/...), and a symlinked folder inside a function makes
 // Vercel reject the whole deployment ("invalid deployment package").
@@ -205,4 +206,15 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry (owner, 2026-12-06): reports go through /monitoring on our own domain, so ad
+// blockers don't drop them and the CSP needs no new host. Source maps upload only when
+// SENTRY_AUTH_TOKEN is set in Vercel; without it the build carries on as before.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  tunnelRoute: '/monitoring',
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});
