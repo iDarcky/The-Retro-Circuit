@@ -11,6 +11,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { OutboundClickTracker } from "../components/analytics/OutboundClickTracker";
 import { siteConfig } from "../config/site";
 import FinderReturnBanner from "../components/finder-v2/FinderReturnBanner";
+import InstallTip from "../components/layout/InstallTip";
 import SiteChromeOnly from "../components/layout/SiteChromeOnly";
 import { getSystemVersion } from "./actions/roadmap";
 
@@ -19,7 +20,7 @@ import { getSystemVersion } from "./actions/roadmap";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0f0f1b",
+  themeColor: "#0a0a0c",
   interactiveWidget: "resizes-content",
 };
 
@@ -36,7 +37,13 @@ export const metadata: Metadata = {
   icons: {
     icon: '/favicon-v2.png',
     shortcut: '/favicon-v2.png',
-    apple: '/favicon-v2.png',
+    apple: '/icons/apple-touch-icon.png',
+  },
+  // iPhone home-screen launches open full screen with this name under the icon.
+  appleWebApp: {
+    capable: true,
+    title: 'Retro Circuit',
+    statusBarStyle: 'black',
   },
   openGraph: {
     type: 'website',
@@ -117,6 +124,7 @@ export default async function RootLayout({
             {children}
           </div>
           <SiteChromeOnly><Footer version={version} /></SiteChromeOnly>
+          <SiteChromeOnly><InstallTip /></SiteChromeOnly>
         </ClientShell>
 
         {/* Both analytics tools are cookieless and store no personal data, so they load for
