@@ -23,7 +23,6 @@ interface EmulationFormProps {
  * SYSTEM_TIERS, so adding a console generation cannot leave this form behind the site.
  */
 const ADMIN_LABELS: Record<string, string> = {
-    master_system: 'Sega Master System',
     genesis_state: 'Genesis / Mega Drive',
     gbc_state: 'Game Boy Color',
     gba_state: 'Game Boy Advance',
@@ -31,7 +30,6 @@ const ADMIN_LABELS: Record<string, string> = {
     saturn_state: 'Sega Saturn',
     psp_state: 'PlayStation Portable',
     x3ds_state: 'Nintendo 3DS',
-    vita_state: 'PlayStation Vita',
     ps2_state: 'PlayStation 2',
     ps3_state: 'PlayStation 3',
     switch_state: 'Nintendo Switch',

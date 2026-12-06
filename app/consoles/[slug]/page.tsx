@@ -296,7 +296,7 @@ export default async function ConsoleSpecsPage(props: Props) {
           worstRating: '0',
         },
         reviewBody: consoleData.description
-          || `Circuit Score ${cs.score}/100, from measured emulation performance up to tier ${cs.reach}.`,
+          || `Circuit Score ${cs.score}/100, from reported emulation results up to tier ${cs.reach}.`,
       };
     }
   }
