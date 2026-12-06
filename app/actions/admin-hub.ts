@@ -20,6 +20,19 @@ export interface HubClicks {
     byConsole: { name: string; slug: string | null; total: number; byShop: Record<string, number> }[];
     byButton: { button: string; count: number }[];
     monthTotal: number;
+    /** Every click of the last 30 days, newest first, so one day can be looked at on its own. */
+    list: HubClick[];
+}
+
+export interface HubClick {
+    at: string;
+    /** UTC day, the same bucket the daily chart uses. */
+    day: string;
+    shop: string;
+    name: string;
+    slug: string | null;
+    button: string;
+    from: string;
 }
 
 export interface HubRecent {
@@ -115,6 +128,7 @@ async function fetchClicks(): Promise<HubClicks | null> {
         const days = new Map<string, Record<string, number>>();
         for (let i = 29; i >= 0; i--) days.set(new Date(Date.now() - i * DAY).toISOString().slice(0, 10), {});
         let week = 0, previousWeek = 0;
+        const list: HubClick[] = [];
 
         for (const r of rows) {
             const t = new Date(r.created_at).getTime();
@@ -136,7 +150,10 @@ async function fetchClicks(): Promise<HubClicks | null> {
             const e = perConsole.get(key) ?? { ...c, total: 0, byShop: {} };
             e.total++; e.byShop[shop] = (e.byShop[shop] || 0) + 1;
             perConsole.set(key, e);
+
+            list.push({ at: r.created_at, day: r.created_at.slice(0, 10), shop, name: c.name, slug: c.slug, button: b, from: r.from_path || '/' });
         }
+        list.sort((a, b) => (a.at < b.at ? 1 : -1));
         const sorted = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]);
         return {
             week,
@@ -147,6 +164,7 @@ async function fetchClicks(): Promise<HubClicks | null> {
             byConsole: [...perConsole.values()].sort((a, b) => b.total - a.total),
             byButton: sorted(buttons).map(([button, count]) => ({ button, count })),
             monthTotal: rows.length,
+            list,
         };
     } catch (e: any) {
         console.error('[hub] clicks:', e?.message ?? e);
