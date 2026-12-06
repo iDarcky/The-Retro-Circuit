@@ -3,7 +3,7 @@ import type { EmulationProfile } from '../types';
 
 /* THE CIRCUIT SCORE
  *
- *   Circuit Score = 40·Reach + 35·Polish + 25·Feel      (0–100)
+ *   Circuit Score = 30·Reach + 40·Polish + 30·Feel      (0–100)
  *
  * Reach   what the device can attempt at all. Each of the five tiers is worth a fifth
  *         and pays out the share of its graded systems running Playable or better, so
@@ -16,22 +16,22 @@ import type { EmulationProfile } from '../types';
  * Feel    what it is like to own — the mean of the two hand-scored 1-5 columns,
  *         setup_ease_score and community_score.
  *
- * The weights are the argument. Reach leads because it is a hard ceiling: no amount
- * of polish makes a Tier 1 chip run PS2. Polish is nearly as heavy because a device
- * that reaches high and stutters is worse than one that reaches lower and is solid —
- * that is the whole reason this is not a raw sum of grades, which punished a device
- * for not attempting things it never claimed. Feel is a quarter: enough to move a
- * device several points, not enough to let an opinion outvote the measurements.
+ * The weights are the argument (v2, Dec 2026, owner's call). Polish leads: a device that
+ * runs what it reaches well beats one that reaches high and stutters. Reach is a hard
+ * ceiling but weighs less than in v1 (40), so a small device that is excellent at its
+ * job (Miyoo Mini Plus: 65 under v1, 71 now) sits closer to the big ones without
+ * pretending it plays PS2. Feel is the only opinion; at 30 it moves a device but cannot
+ * outvote the grades.
  *
  * Price is deliberately NOT in here. "Is this good" and "is this good value" are
  * different questions, and a blended number answers neither — see valueRating below,
  * which derives value from the score rather than baking it in.
  *
- * v2 (Dec 2026) on the 83 published emulation handhelds: S 90+ 11, A 80s 26, B 70s 18,
- * C 60s 20, D under 60 8.
+ * v2 (Dec 2026) on the 83 published emulation handhelds: 90+ 5, 80s 27, 70s 26,
+ * 60s 19, under 60 6.
  */
 
-export const SCORE_WEIGHTS = { reach: 40, polish: 35, feel: 25 } as const;
+export const SCORE_WEIGHTS = { reach: 30, polish: 40, feel: 30 } as const;
 
 /** Grades that count as "this actually runs". */
 const PLAYABLE = new Set(['Playable', 'Great', 'Perfect']);

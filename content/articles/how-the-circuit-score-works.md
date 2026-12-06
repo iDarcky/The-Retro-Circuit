@@ -16,21 +16,21 @@ Every console page shows a **Circuit Score** out of 100. It answers one question
 
 | Part | Points | The question it answers |
 | --- | --- | --- |
-| Reach | 40 | How far up the list of systems can it go? |
-| Polish | 35 | How well does it run what it reaches? |
-| Feel | 25 | What is it like to set up and live with? |
+| Reach | 30 | How far up the list of systems can it go? |
+| Polish | 40 | How well does it run what it reaches? |
+| Feel | 30 | What is it like to set up and live with? |
 
 ## Reach: how far it can go
 
 Systems are sorted into five tiers, from easiest to hardest:
 
-1. **Classic 2D**: NES, SNES, Master System, Genesis, Game Boy, Game Boy Color, GBA
+1. **Classic 2D**: NES, SNES, Genesis, Game Boy, Game Boy Color, GBA
 2. **Early 3D**: PlayStation, N64, Saturn, Nintendo DS, Dreamcast
-3. **Advanced handhelds**: PSP, 3DS, PS Vita
+3. **Advanced handhelds**: PSP, 3DS
 4. **Classic home**: PS2, GameCube, Xbox
 5. **Modern and HD**: Wii, Wii U, PS3, Xbox 360, Switch
 
-Each tier is worth 8 points. A device gets the share of a tier's systems that run at Playable or better. If it plays 2 of the 4 graded tier 5 systems, it gets 4 of those 8 points.
+Each tier is worth 6 points. A device gets the share of a tier's systems that run at Playable or better. If it plays 2 of the 4 graded tier 5 systems, it gets 3 of those 6 points.
 
 ## Polish: how well it runs
 
@@ -53,7 +53,7 @@ Feel is two marks out of 5 that we give by hand, averaged:
 | 2 | Lots of tinkering / few updates, small community |
 | 1 | Hard to get going / abandoned |
 
-Feel is a quarter of the score. That's enough to move a device a few points, but not enough for an opinion to outweigh the grades. If a device has no Feel marks yet, Reach and Polish are scaled up to fill the 100.
+Feel is 30 of the 100 points. That's enough to lift a device people love, but not enough for an opinion to outweigh the grades. If a device has no Feel marks yet, Reach and Polish are scaled up to fill the 100.
 
 ## What the grades mean
 
@@ -68,9 +68,9 @@ Feel is a quarter of the score. That's enough to move a device a few points, but
 
 ## A worked example: Retroid Pocket 6
 
-- Reach: tiers 1 to 4 play fully (32). In tier 5, Wii and Switch play but Wii U and PS3 struggle, so that tier gives half (4). **36**
-- Polish: 17 of the 19 graded systems run Great or Perfect. 17 ÷ 19 × 35 = **31**
-- Feel: Setup 4, Support 4, so 4 out of 5. 25 × 0.8 = **20**
+- Reach: tiers 1 to 4 play fully (24). In tier 5, Wii and Switch play but Wii U and PS3 struggle, so that tier gives half (3). **27**
+- Polish: 17 of the 19 graded systems run Great or Perfect. 17 ÷ 19 × 40 = **36**
+- Feel: Setup 4, Support 4, so 4 out of 5. 30 × 0.8 = **24**
 
 Circuit Score: **87**.
 
@@ -81,7 +81,7 @@ Circuit Score: **87**.
 
 ## Changes to the score
 
-- **Dec 2026, version 2**: systems that aren't graded no longer count against a device. Reach now gives part points for a partly playable tier. Most scores moved by a few points.
+- **Dec 2026, version 2**: systems that aren't graded no longer count against a device. Reach now gives part points for a partly playable tier. New weights: Reach 30, Polish 40, Feel 30, so a small device that is great at its job sits closer to the big ones. Master System and PS Vita were dropped from the list. Most scores moved by a few points.
 - **Nov 2026, version 1**: first published.
 
 Think a grade is wrong? Use **Suggest a fix** on the console page, or email contact@theretrocircuit.com.
