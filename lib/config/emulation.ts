@@ -28,7 +28,6 @@ export const SYSTEM_TIERS = [
         systems: [
             { key: 'nes_state', label: 'NES' },
             { key: 'snes_state', label: 'SNES' },
-            { key: 'master_system', label: 'Master System' },
             { key: 'genesis_state', label: 'Genesis' },
             { key: 'gb_state', label: 'Game Boy' },
             { key: 'gbc_state', label: 'GB Color' },
@@ -52,7 +51,6 @@ export const SYSTEM_TIERS = [
         systems: [
             { key: 'psp_state', label: 'PSP' },
             { key: 'x3ds_state', label: '3DS' },
-            { key: 'vita_state', label: 'PS Vita' },
         ]
     },
     {

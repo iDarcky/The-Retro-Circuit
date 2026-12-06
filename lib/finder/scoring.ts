@@ -38,7 +38,6 @@ const PROFILE_WEIGHTS: Record<string, FinderWeights> = {
 const SYSTEM_WEIGHTS: Record<SystemKey, number> = {
     // 8-16 bit -> 0.25
     nes_state: 0.25, snes_state: 0.25, gb_state: 0.25, gba_state: 0.25, genesis_state: 0.25, gbc_state: 0.25,
-    master_system: 0.25,
     // 32/64 bit -> 0.5
     ps1_state: 0.5, n64_state: 0.5, dreamcast_state: 0.5, saturn_state: 0.5,
     // Handheld 2000s -> 0.75
@@ -47,7 +46,6 @@ const SYSTEM_WEIGHTS: Record<SystemKey, number> = {
     ps2_state: 1.0, gamecube_state: 1.0, wii_state: 1.0, xbox: 1.0,
     // Modern -> 1.25
     switch_state: 1.25, ps3_state: 1.25, x3ds_state: 1.0,
-    vita_state: 0.75,
     wii_u: 1.25, xbox_360: 1.25
 };
 
