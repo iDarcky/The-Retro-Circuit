@@ -35,8 +35,9 @@ export default async function LandingPage() {
 
                 <div className="relative flex-1 flex items-center px-5 md:px-12 py-12 md:py-16">
                     <div className="w-full max-w-[1200px] mx-auto grid md:grid-cols-[1fr_auto] items-center gap-10 md:gap-16">
-                        <div>
-                            <div className="mb-6"><FaceButtons /></div>
+                        {/* Phones: everything centred (owner, 2026-12-06). md and up: left-aligned as before. */}
+                        <div className="text-center md:text-left">
+                            <div className="mb-6 flex justify-center md:block"><FaceButtons /></div>
                             <h1 className="font-pixel text-[26px] sm:text-[40px] lg:text-[52px] xl:text-[60px] leading-[1.25] text-fg">
                                 Welcome to<br />the{' '}
                                 <span className="bg-gradient-to-r from-page to-page-2 bg-clip-text text-transparent">Circuit</span>
@@ -45,7 +46,7 @@ export default async function LandingPage() {
                             <p className="mt-6 text-xl md:text-3xl font-semibold tracking-[-0.02em] text-text-secondary">
                                 Every handheld. <span className="text-white">Every spec.</span>
                             </p>
-                            <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-6 max-w-[320px] sm:max-w-none">
+                            <div className="mt-10 mx-auto md:mx-0 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center md:justify-start gap-3 sm:gap-6 max-w-[320px] sm:max-w-none">
                                 {/* Purple, with the corner brackets that grow into a frame on hover (as on the live site) */}
                                 <span className="relative group inline-flex">
                                     <span aria-hidden className="absolute -top-1.5 -left-1.5 w-3 h-3 border-t-2 border-l-2 border-violet-500 transition-[width,height,border-color] duration-500 group-hover:w-[calc(100%+12px)] group-hover:h-[calc(100%+12px)] group-hover:border-violet-300" />
@@ -61,7 +62,7 @@ export default async function LandingPage() {
                         </div>
 
                         {/* Bit offers the Finder */}
-                        <Link href="/finder" className={`group flex items-end md:flex-col md:items-center gap-3 md:gap-5 ${focus}`}>
+                        <Link href="/finder" className={`group flex items-end justify-center md:flex-col md:items-center gap-3 md:gap-5 ${focus}`}>
                             <span className="relative order-2 md:order-1 bg-white text-black font-pixel text-[9px] md:text-[11px] leading-relaxed px-3 py-2 md:px-4 md:py-3 mb-8 md:mb-0 group-hover:bg-violet-500 group-hover:text-white transition-colors">
                                 Psst. I can help.
                                 {/* stepped pixel tail, pointing at Bit */}
