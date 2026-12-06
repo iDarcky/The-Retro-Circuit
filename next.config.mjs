@@ -1,4 +1,4 @@
-import { withSentryConfig } from '@sentry/nextjs';
+import { withSentryConfig } from '@sentry/nextjs/config';
 // Only the packages' own folders: each sharp-linux-x64 folder also holds a symlink to
 // libvips (pnpm's node_modules/@img/...), and a symlinked folder inside a function makes
 // Vercel reject the whole deployment ("invalid deployment package").
