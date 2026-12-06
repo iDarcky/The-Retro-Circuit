@@ -158,7 +158,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                                 <span className="text-ds-label font-normal text-fg-secondary"><span className="text-fg font-semibold tabular-nums">{clicks.monthTotal}</span> clicks to shops</span>
                                 <ShopLegend clicks={clicks} />
                             </div>
-                            <DailyClicks clicks={clicks} height="h-56" />
+                            <DailyClicks clicks={clicks} height="h-56" hrefFor={d => `/admin/revenue?day=${d}#hub-clicks`} />
                         </>
                     )}
                 </Panel>
