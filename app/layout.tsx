@@ -11,6 +11,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { OutboundClickTracker } from "../components/analytics/OutboundClickTracker";
 import { siteConfig } from "../config/site";
 import FinderReturnBanner from "../components/finder-v2/FinderReturnBanner";
+import InstallTip from "../components/layout/InstallTip";
 import SiteChromeOnly from "../components/layout/SiteChromeOnly";
 import { getSystemVersion } from "./actions/roadmap";
 
@@ -123,6 +124,7 @@ export default async function RootLayout({
             {children}
           </div>
           <SiteChromeOnly><Footer version={version} /></SiteChromeOnly>
+          <SiteChromeOnly><InstallTip /></SiteChromeOnly>
         </ClientShell>
 
         {/* Both analytics tools are cookieless and store no personal data, so they load for
