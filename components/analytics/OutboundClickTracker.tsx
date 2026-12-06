@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { getVia } from "@/lib/analytics/events";
 
 // Only the live site counts. Previews and localhost would inflate the numbers.
 const PRODUCTION_HOSTS = new Set(["theretrocircuit.com", "www.theretrocircuit.com"]);
@@ -59,6 +60,9 @@ export function OutboundClickTracker() {
       const placement = anchor.closest("[data-placement]")?.getAttribute("data-placement") ?? null;
       // The device the button is for (data-product), so search links count per console too.
       const product = anchor.closest("[data-product]")?.getAttribute("data-product") ?? null;
+      // Launch price shown with the button, when the button names one (data-price).
+      const priceRaw = Number(anchor.closest("[data-price]")?.getAttribute("data-price"));
+      const price = Number.isFinite(priceRaw) && priceRaw > 0 && priceRaw < 100000 ? priceRaw : null;
 
       try {
         void fetch(`${SUPABASE_URL}/rest/v1/outbound_clicks`, {
@@ -78,6 +82,9 @@ export function OutboundClickTracker() {
             placement: placement ? placement.slice(0, 50) : null,
             product: product ? product.slice(0, 120) : null,
             device: deviceType(),
+            price_usd: price,
+            // The last site tool used in this tab before the click (finder / search / vs).
+            via: getVia(),
           }),
         }).catch(() => {});
       } catch {

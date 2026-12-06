@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import * as Sentry from '@sentry/nextjs';
 import ErrorScreen from '../errors/ErrorScreen';
 import { Button } from '../ds';
 
@@ -22,6 +23,7 @@ export default function RouteError({
 }) {
   useEffect(() => {
     console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (
