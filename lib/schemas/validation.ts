@@ -1,10 +1,13 @@
 
 import { z } from 'zod';
 
-const safeString = z.any().transform(val => {
-  if (val === null || val === undefined) return '';
-  return String(val);
-});
+// Zod 4 skips a missing key for z.any(), so this is a preprocess: a missing field still
+// becomes '' exactly as it did under Zod 3. The helpers below drop `.optional()` for the
+// same reason: a missing key still comes out as null rather than vanishing.
+const safeString = z.preprocess(
+  (val) => (val === null || val === undefined ? '' : String(val)),
+  z.string()
+);
 
 /**
  * Postgres enum columns reject '' — only a real label or NULL is valid. safeString
@@ -14,7 +17,7 @@ const safeString = z.any().transform(val => {
 const safeEnum = <T extends readonly [string, ...string[]]>(values: T) =>
   z.preprocess(
     (val) => (val === '' || val === null || val === undefined ? null : val),
-    z.enum(values).nullable().optional()
+    z.enum(values).nullable()
   );
 
 const safeNumber = z.preprocess((val) => {
@@ -38,14 +41,14 @@ const safeTriBoolean = z.preprocess((val) => {
   if (val === true || val === 'true') return true;
   if (val === false || val === 'false') return false;
   return null;
-}, z.boolean().nullable().optional());
+}, z.boolean().nullable());
 
 /** Postgres text[] from the multi-select. Empty selection stores NULL, not []. */
 const safeStringArray = z.preprocess((val) => {
   if (!Array.isArray(val)) return val === '' || val == null ? null : [String(val)];
   const out = val.map(String).filter(Boolean);
   return out.length ? out : null;
-}, z.array(z.string()).nullable().optional());
+}, z.array(z.string()).nullable());
 
 export const ManufacturerSchema = z.object({
   id: z.string().optional(),
