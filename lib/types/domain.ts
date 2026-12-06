@@ -388,6 +388,8 @@ export interface ConsoleDetails {
   /** Where the device is in its life: shipping, announced, rumoured, or dead. */
   release_status?: ReleaseStatus | null;
   is_featured?: boolean;
+  /** Saved copy of the maker's own product page (Wayback Machine), for when the real one is gone. */
+  archived_official_url?: string | null;
 }
 
 export interface Release {

@@ -86,6 +86,7 @@ export const ConsoleSchema = z.object({
   // Postgres enum — safeEnum, not safeString, so a blank select does not reject the save.
   release_status: safeEnum(['released', 'upcoming', 'rumoured', 'discontinued']),
   is_featured: safeBoolean,
+  archived_official_url: safeString,
 });
 
 // Every column below except the counts, booleans and free text is a Postgres enum, so all

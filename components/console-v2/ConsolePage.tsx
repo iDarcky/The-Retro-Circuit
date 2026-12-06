@@ -149,6 +149,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
        specs and checked by hand. */
     const own = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x) => typeof x === 'string' && x.trim()) as string[] : []);
     const prosCons = { pros: own((c as any).pros), cons: own((c as any).cons) };
+    const archivedOfficial = /^https:\/\//.test(String(c.archived_official_url ?? '')) ? c.archived_official_url! : null;
 
     /* Facts */
     const brand = c.manufacturer?.name;
@@ -509,6 +510,16 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         Specs
                     </H2>
                     <TechnicalReference mergedSpecs={specs as any} />
+                    {/* A saved copy of the maker's own page, set by hand in the admin. Shown only when filled. */}
+                    {archivedOfficial && (
+                        <p className="mt-4 font-mono text-ds-caption text-fg-muted">
+                            <a href={archivedOfficial} target="_blank" rel="noopener noreferrer nofollow"
+                                className="text-fg-secondary underline underline-offset-2 hover:text-fg">
+                                Official page, archived<span aria-hidden="true"> &#8599;</span>
+                            </a>
+                            <span> · saved copy on the Wayback Machine</span>
+                        </p>
+                    )}
                 </section>
 
 
