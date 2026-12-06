@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ErrorScreen from '../components/errors/ErrorScreen';
 import { Button } from '../components/ds';
+import { NotFoundLogger } from '../components/analytics/NotFoundLogger';
 
 export const metadata: Metadata = {
     title: 'Page not found | The Retro Circuit',
@@ -9,6 +10,8 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
     return (
+        <>
+        <NotFoundLogger />
         <ErrorScreen
             code="Error 404"
             lead="Signal"
@@ -21,5 +24,6 @@ export default function NotFound() {
                 </>
             }
         />
+        </>
     );
 }

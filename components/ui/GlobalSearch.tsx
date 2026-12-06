@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FC, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FC, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import Image from 'next/image';
 import Link from './HoverPrefetchLink';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Clock, Search, X } from 'lucide-react';
 import { useSearch } from './SearchContext';
+import { logEvent, setVia } from '../../lib/analytics/events';
 import { runSearch, displayName, playsUpTo, SYSTEM_LABELS, type SearchResults, type PairHit } from '../../lib/search/engine';
 import { GRADE_LABELS, type SearchBrand, type SearchConsole, type SearchGuide, type SearchIndex, type SystemKey } from '../../lib/search/types';
 
@@ -128,6 +129,32 @@ const GlobalSearch: FC = () => {
         ];
     }, [q, view, popular, res]);
 
+    // Logging (owner, 2026-12-06): one "search" event per open search with the last words
+    // typed, how many results they got and where the person went (or nowhere). Searches that
+    // find nothing are also saved on their own once typing pauses, so a retyped query can't hide them.
+    const resultCount = res ? res.consoles.length + res.brands.length + res.pairs.length + res.guides.length : null;
+    const logged = useRef({ q: '', resultCount: null as number | null, to: null as string | null, none: new Set<string>(), wasOpen: false });
+    useEffect(() => { logged.current.q = q; logged.current.resultCount = resultCount; }, [q, resultCount]);
+    useEffect(() => {
+        if (resultCount !== 0 || q.length < 2) return;
+        const key = q.toLowerCase();
+        if (logged.current.none.has(key)) return;
+        const t = setTimeout(() => { logged.current.none.add(key); logEvent('search_none', { q: key }); }, 1500);
+        return () => clearTimeout(t);
+    }, [q, resultCount]);
+    useEffect(() => {
+        const l = logged.current;
+        if (isOpen) { l.wasOpen = true; l.to = null; l.q = ''; l.resultCount = null; l.none = new Set(); return; }
+        if (!l.wasOpen) return;
+        l.wasOpen = false;
+        if (l.q.length >= 2) logEvent('search', { q: l.q.toLowerCase(), results: l.resultCount, to: l.to });
+        if (l.to) setVia('search');
+    }, [isOpen]);
+    const onPanelClick = (e: ReactMouseEvent) => {
+        const a = (e.target as Element).closest?.('a[href]');
+        if (a) logged.current.to = a.getAttribute('href');
+    };
+
     const selected = items[Math.min(sel, items.length - 1)];
     // The right-hand preview follows the highlighted row, whatever kind it is.
     const shown = q ? (selected ?? items[0]) : undefined;
@@ -148,7 +175,7 @@ const GlobalSearch: FC = () => {
         try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
     }, [q]);
 
-    const go = useCallback((href: string) => { remember(); closeSearch(); router.push(href); }, [remember, closeSearch, router]);
+    const go = useCallback((href: string) => { logged.current.to = href; remember(); closeSearch(); router.push(href); }, [remember, closeSearch, router]);
 
     const removeRecent = (r: string) => {
         const next = readRecent().filter((x) => x !== r);
@@ -231,6 +258,7 @@ const GlobalSearch: FC = () => {
                 aria-modal="true"
                 aria-label="Search"
                 onClick={(e) => e.stopPropagation()}
+                onClickCapture={onPanelClick}
                 // Frosted like the phone nav bar (owner, 2026-12-05). One width, typing or not.
                 className="w-full h-[100dvh] md:h-auto md:max-h-[calc(100dvh-120px)] md:max-w-[960px] flex flex-col bg-[rgba(10,10,12,0.85)] md:bg-[rgba(17,17,20,0.78)] backdrop-blur-xl md:border md:border-line-strong"
             >

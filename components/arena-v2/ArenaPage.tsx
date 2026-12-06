@@ -14,6 +14,7 @@ import { Dropdown } from '../ds';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
 import { SIDE } from './side';
+import { logEvent, setVia } from '../../lib/analytics/events';
 import ShareImageButton from '../share/ShareImageButton';
 import { renderVsCard, type VsCardSide } from '../../lib/share/vs-card';
 import VsCurtain from './VsCurtain';
@@ -298,6 +299,9 @@ export default function ArenaPage({ a, b, consoles, related }: {
                                             href={buy.url}
                                             target="_blank"
                                             rel="noopener noreferrer sponsored"
+                                            data-price={priceOf(v) ?? undefined}
+                                            data-product={s.name}
+                                            data-placement={key === 'a' ? 'arena_a' : 'arena_b'}
                                             className={`flex items-center justify-center px-3 py-2.5 font-mono text-ds-label transition-colors ${
                                                 buy.confidence === 'direct'
                                                     ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
@@ -322,7 +326,13 @@ export default function ArenaPage({ a, b, consoles, related }: {
                     })}
                 </div>
                 {picking && (
-                    <div className={`mt-2 border ${SIDE[picking].box} p-4`}>
+                    <div className={`mt-2 border ${SIDE[picking].box} p-4`}
+                        onClickCapture={(e) => {
+                            // Swapping one side counts as a new pair picked (owner, 2026-12-06).
+                            const href = (e.target as Element).closest?.('a[href]')?.getAttribute('href');
+                            const pair = href?.replace(/^\/arena\//, '').split('-vs-');
+                            if (pair?.length === 2) { logEvent('vs_pick', { a: pair[0], b: pair[1], from: 'swap' }); setVia('vs'); }
+                        }}>
                         <DevicePicker
                             consoles={consoles.filter((c) => c.slug !== a.slug && c.slug !== b.slug)}
                             hrefFor={(slug) => `/arena/${picking === 'a' ? pairKey(slug, b.slug) : pairKey(a.slug, slug)}`}
