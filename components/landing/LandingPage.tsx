@@ -8,14 +8,15 @@ import Newsletter from './Newsletter';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500';
 
-/** The four signal colours set out like a controller's face buttons: the page's small mark. */
+/** The four signal colours set out like a controller's face buttons: the page's small mark.
+ * Square, in the same four colours as the logo in the header (DesktopHeader FaceButtons). */
 function FaceButtons() {
-    const dot = 'w-[9px] h-[9px] rounded-full';
+    const dot = 'w-[9px] h-[9px]';
     return (
         <span aria-hidden className="inline-grid grid-cols-3 gap-[2px] motion-safe:animate-[faceTurn_6s_cubic-bezier(.5,1.8,.5,1)_infinite]">
-            <span /><span className={`${dot} bg-violet-500`} /><span />
-            <span className={`${dot} bg-cyan-500`} /><span /><span className={`${dot} bg-rose-500`} />
-            <span /><span className={`${dot} bg-orange-500`} /><span />
+            <span /><span className={`${dot} bg-[#8b5cf6]`} /><span />
+            <span className={`${dot} bg-[#22d3ee]`} /><span /><span className={`${dot} bg-[#ef4444]`} />
+            <span /><span className={`${dot} bg-[#fb923c]`} /><span />
         </span>
     );
 }
