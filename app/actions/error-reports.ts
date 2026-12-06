@@ -39,7 +39,7 @@ const optional = (max: number) =>
 
 const ReportSchema = z.object({
     targetType: z.enum(['console', 'brand']),
-    targetId: z.string().uuid().optional().nullable(),
+    targetId: z.guid().optional().nullable(),
     targetSlug: z.string().trim().min(1).max(200),
     targetName: optional(200),
     variantName: optional(200),
