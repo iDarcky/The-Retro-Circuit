@@ -5,19 +5,21 @@ import Image from 'next/image';
 
 export type HeroSprite = { slug: string; image: string };
 
+// Phones get eight smaller sprites: five across the top and three in the gap between Bit
+// and the "Just added" strip. sm/md/lg keep the earlier sizes and spots.
 const SPOTS = [
-    'left-[2%] top-[6%] w-24 md:w-32',
-    'left-[24%] top-[3%] w-16 md:w-20 hidden md:block',
-    'left-[44%] top-[8%] w-20 md:w-24 hidden lg:block',
-    'right-[24%] top-[4%] w-16 md:w-20 hidden md:block',
-    'right-[3%] top-[9%] w-20 md:w-28',
+    'left-[2%] top-[6%] w-16 sm:w-24 md:w-32',
+    'left-[24%] top-[3%] w-12 sm:w-16 md:w-20',
+    'left-[40%] lg:left-[44%] top-[8%] w-14 lg:w-24 md:hidden lg:block',
+    'right-[24%] top-[4%] w-12 sm:w-16 md:w-20',
+    'right-[3%] top-[9%] w-16 sm:w-20 md:w-28',
     'right-[1%] top-[44%] w-16 md:w-24 hidden lg:block',
     'left-[1%] top-[42%] w-16 md:w-20 hidden md:block',
-    'left-[5%] bottom-[14%] w-20 md:w-28 hidden sm:block',
+    'left-[5%] bottom-[14%] w-14 sm:w-20 md:w-28',
     'left-[28%] bottom-[6%] w-16 md:w-20 hidden md:block',
-    'left-[50%] bottom-[11%] w-16 md:w-24 hidden md:block',
+    'left-[44%] md:left-[50%] bottom-[14%] md:bottom-[11%] w-14 md:w-24',
     'right-[22%] bottom-[5%] w-16 md:w-20 hidden lg:block',
-    'right-[3%] bottom-[14%] w-24 md:w-32 hidden sm:block',
+    'right-[3%] bottom-[14%] w-16 sm:w-24 md:w-32',
 ];
 
 export default function HeroBackground({ sprites }: { sprites: HeroSprite[] }) {
