@@ -152,7 +152,7 @@ editors autosave (about a second after a change) and only send changed fields.
 | `DESIGNAUDIT.md` | Old UI inconsistency tracker against the Swiss system (historical) |
 | `docs/CLAUDEAUDIT.md` | Product/code audit (March 2026) — historical snapshot |
 | `lib/bestof/collections.ts` | "Best Of" buying guides — filter+rank functions over live data, drive `/best/*` |
-| `lib/scoring/circuit-score.ts` | The Circuit Score: reach 40 / polish 35 / feel 25, plus percentile banding |
+| `lib/scoring/circuit-score.ts` | The Circuit Score: reach 30 / polish 40 / feel 30 (v2, Dec 2026), plus percentile banding |
 | `lib/scoring/verdict.ts` | Spec-derived verdict, summary and tags. `noEmDash` is applied to everything it emits |
 | `lib/arena/resolve.ts` | Arena URL grammar — `console~variant`, `-vs-`, and legacy-token fallback |
 | `lib/arena/pairs.ts` | Which comparison pages get prebuilt, shared by the route and the sitemap |
