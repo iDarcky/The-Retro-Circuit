@@ -24,6 +24,8 @@ This policy applies to all visitors and users of theretrocircuit.com. The Site i
 
 - **Analytics data** — we use Vercel Analytics (cookieless, no personal data stored) to understand how the Site is used.
 - **Page counts** — we use GoatCounter (cookieless, no personal data stored) to count page views, referrers and broad device/country information. No personally identifiable information is collected through analytics.
+- **What people look for** — when you search, answer the Finder, pick a VS pair, click a shop link or land on a missing page, we save what you typed or picked, the page, and your device type (phone, tablet or desktop) in our own database. No cookies, no IP address and no account are attached; a random id kept only in the open browser tab links the steps of one visit and is gone when you close the tab.
+- **Error reports** — if a page breaks, Sentry receives the error, the page address and your browser type so we can fix it. Your IP address is not stored.
 
 We do not use advertising cookies, tracking pixels, or third-party ad networks.
 
@@ -47,6 +49,7 @@ Your data is stored and processed by the following third-party services:
 - **Vercel** — website hosting (US-based infrastructure, EU edge network)
 - **Resend** — transactional and newsletter email delivery
 - **GoatCounter** — cookieless page-view counting (no personal data stored)
+- **Sentry** — error reports when a page breaks (no IP address stored)
 
 All third-party processors are bound by data processing agreements and handle your data in accordance with applicable law.
 
