@@ -2,7 +2,7 @@
 
 **Last updated:** March 2026
 
-We are **The Retro Circuit** ("we", "us", "our"). We operate the website [theretrocircuit.com](https://theretrocircuit.com) (the "Site"). You can contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+We are **The Retro Circuit** ("we", "us", "our"). We operate the website [theretrocircuit.com](https://theretrocircuit.com) (the "Site"). You can contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).
 
 By accessing or using the Site, you agree to these Terms. If you do not agree, please do not use the Site.
 
@@ -84,7 +84,7 @@ The Site may link to third-party websites, including manufacturer sites and reta
 
 ## 12. Dispute resolution
 
-If a dispute arises between you and us, we ask that you first contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com) to attempt to resolve the matter informally. If we cannot resolve it within **30 days**, either party may initiate arbitration proceedings in **Timișoara, Romania**, conducted in the **English language**.
+If a dispute arises between you and us, we ask that you first contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com) to attempt to resolve the matter informally. If we cannot resolve it within **30 days**, either party may initiate arbitration proceedings in **Timișoara, Romania**, conducted in the **English language**.
 
 ---
 
@@ -102,4 +102,4 @@ We may update these Terms from time to time. The "Last updated" date at the top 
 
 ## 15. Contact
 
-For any questions about these Terms, contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+For any questions about these Terms, contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).

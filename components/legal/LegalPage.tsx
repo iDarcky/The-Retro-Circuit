@@ -11,7 +11,7 @@ export default function LegalPage({ file, lead, accent, page }: { file: string; 
         md = fs.readFileSync(path.join(process.cwd(), 'content', 'legal', file), 'utf8');
     } catch (err) {
         console.error(`Error reading ${file}:`, err);
-        md = 'This page could not be loaded. Please email contact@theretrocircuit.com.';
+        md = 'This page could not be loaded. Please email hello@theretrocircuit.com.';
     }
 
     // The header shows the title and date, so drop them from the body.

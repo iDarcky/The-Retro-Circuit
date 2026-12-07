@@ -3,7 +3,7 @@
 import { Mail, ArrowUpRight, Check } from "lucide-react";
 import { useState } from "react";
 
-const EMAIL = "contact@theretrocircuit.com";
+const EMAIL = "hello@theretrocircuit.com";
 
 /** Email row on the About page. On desktop a click copies the address; on phones it opens the mail app. */
 export default function EmailActionCard() {

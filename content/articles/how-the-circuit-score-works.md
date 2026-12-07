@@ -84,4 +84,4 @@ Circuit Score: **87**.
 - **Dec 2026, version 2**: systems that aren't graded no longer count against a device. Reach now gives part points for a partly playable tier. New weights: Reach 30, Polish 40, Feel 30, so a small device that is great at its job sits closer to the big ones. Master System and PS Vita were dropped from the list. Most scores moved by a few points.
 - **Nov 2026, version 1**: first published.
 
-Think a grade is wrong? Use **Suggest a fix** on the console page, or email contact@theretrocircuit.com.
+Think a grade is wrong? Use **Suggest a fix** on the console page, or email hello@theretrocircuit.com.

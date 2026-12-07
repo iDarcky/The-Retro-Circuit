@@ -4,7 +4,7 @@
 
 We are **The Retro Circuit** ("we", "us", "our"). We operate the website [theretrocircuit.com](https://theretrocircuit.com). This Privacy Policy explains what data we collect, why we collect it, and how we handle it.
 
-You can contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+You can contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).
 
 ---
 
@@ -74,13 +74,13 @@ If you are located in the EU, UK, Iceland, Liechtenstein, or Norway, you have th
 - **Portability** — request your data in a machine-readable format
 - **Objection** — object to processing based on legitimate interest
 
-To exercise any of these rights, contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com). We will respond within 30 days.
+To exercise any of these rights, contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com). We will respond within 30 days.
 
 ---
 
 ## 7. Your rights (US, California)
 
-If you are a California resident, you have rights under the CCPA, including the right to know what personal information we collect, the right to delete it, and the right not to be discriminated against for exercising these rights. We do not sell personal information. To exercise your rights, contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+If you are a California resident, you have rights under the CCPA, including the right to know what personal information we collect, the right to delete it, and the right not to be discriminated against for exercising these rights. We do not sell personal information. To exercise your rights, contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).
 
 ---
 
@@ -93,7 +93,7 @@ The Site sets no tracking cookies, so there is no cookie banner. Newsletter cons
 ## 9. Data requests
 
 To exercise any of your data rights, contact us at:
-contact@theretrocircuit.com
+hello@theretrocircuit.com
 
 Subject line: DATA REQUEST
 We will respond within 30 days.
@@ -102,7 +102,7 @@ We will respond within 30 days.
 
 ## 10. Email communications
 
-If you subscribe to our newsletter, we will send you a monthly update about new consoles, spec changes, and features on The Retro Circuit. You can unsubscribe at any time by clicking the unsubscribe link in any email, or by emailing us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+If you subscribe to our newsletter, we will send you a monthly update about new consoles, spec changes, and features on The Retro Circuit. You can unsubscribe at any time by clicking the unsubscribe link in any email, or by emailing us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).
 
 We send emails from [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com) using Resend. We will never sell or share your email address with third parties for marketing purposes.
 
@@ -134,4 +134,4 @@ We may update this Privacy Policy from time to time. The "Last updated" date at 
 
 ## 15. Contact
 
-For any questions about this Privacy Policy or to exercise your data rights, contact us at [contact@theretrocircuit.com](mailto:contact@theretrocircuit.com).
+For any questions about this Privacy Policy or to exercise your data rights, contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).
