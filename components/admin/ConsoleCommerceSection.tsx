@@ -15,7 +15,13 @@ import { noAutofill } from './kit/fields';
  */
 
 const input = 'h-10 min-w-0 bg-surface-raised border border-line px-3 text-ds-body text-fg placeholder:text-fg-muted hover:border-line-strong focus:outline-none focus:border-fg-secondary';
-const KIND_LABEL: Record<string, string> = { vendor: 'Shop', review: 'Review', video: 'Video' };
+/** Links are listed in these groups so YouTube reviews are easy to find per console. */
+const LINK_GROUPS: { title: string; match: (kind: string) => boolean }[] = [
+    { title: 'Shops', match: k => k === 'vendor' },
+    { title: 'YouTube reviews', match: k => k === 'video_review' || k === 'video' },
+    { title: 'Written reviews', match: k => k === 'written_review' || k === 'review' },
+];
+const isOtherKind = (k: string) => !LINK_GROUPS.some(g => g.match(k));
 
 export default function ConsoleCommerceSection({ console: c, initialLinks }: { console: ConsoleDetails; initialLinks: LinkReviewRow[] }) {
     const variants = (c.variants ?? []) as ConsoleVariant[];
@@ -38,7 +44,7 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
     const toggle = (l: LinkReviewRow) => startTransition(async () => {
         const res = await setLinkApproval(l.id, !l.approved);
         if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not change it' }); return; }
-        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved } : x));
+        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved, url: res.url ?? x.url } : x));
     });
 
     return (
@@ -74,24 +80,37 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
             {links.length === 0 ? (
                 <p className="text-ds-caption text-fg-muted">No links on this console yet.</p>
             ) : (
-                <ul className="border border-line divide-y divide-line">
-                    {links.map(l => (
-                        <li key={l.id} className="flex items-center gap-3 px-3 h-12">
-                            <span className="w-14 shrink-0 text-ds-caption text-fg-muted">{KIND_LABEL[l.kind] ?? l.kind}</span>
-                            <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}
-                                className="flex-1 min-w-0 truncate text-ds-label font-normal text-fg-secondary hover:text-fg">
-                                {l.label || l.domain}{l.label && <span className="text-fg-muted"> · {l.domain}</span>}
-                            </a>
-                            <button type="button" role="switch" aria-checked={l.approved} onClick={() => toggle(l)} disabled={pending}
-                                className="shrink-0 flex items-center gap-2 text-ds-caption text-fg-secondary disabled:opacity-40">
-                                <span className={`relative w-8 h-4 border ${l.approved ? 'bg-violet-600 border-violet-600' : 'bg-surface-raised border-line-strong'}`}>
-                                    <span className={`absolute top-0.5 w-2.5 h-2.5 bg-fg transition-[left] duration-150 ${l.approved ? 'left-[18px]' : 'left-0.5'}`} />
-                                </span>
-                                <span className="w-16 text-left">{l.approved ? 'On the site' : 'Hidden'}</span>
-                            </button>
-                        </li>
-                    ))}
-                </ul>
+                [...LINK_GROUPS, { title: 'Other links', match: isOtherKind }].map(g => {
+                    const rows = links.filter(l => g.match(l.kind));
+                    if (rows.length === 0) return null;
+                    return (
+                        <div key={g.title} className="space-y-2">
+                            <p className="text-ds-label font-normal text-fg-secondary">{g.title} <span className="text-fg-muted">({rows.length})</span></p>
+                            <ul className="border border-line divide-y divide-line">
+                                {rows.map(l => (
+                                <li key={l.id} className="flex items-center gap-3 px-3 h-12">
+                                    <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}
+                                        className="flex-1 min-w-0 truncate text-ds-label font-normal text-fg-secondary hover:text-fg">
+                                        {l.label || l.domain}{l.label && <span className="text-fg-muted"> · {l.domain}</span>}
+                                    </a>
+                                    {/aliexpress\./i.test(l.url) && (
+                                        /^https:\/\/s\.click\.aliexpress\.com\//i.test(l.url)
+                                            ? <span className="shrink-0 text-ds-caption text-status-success">Tagged</span>
+                                            : <span className="shrink-0 text-ds-caption text-status-warning" title="Earns nothing. Turn it on to tag it, or paste a fresh product link.">Not tagged</span>
+                                    )}
+                                    <button type="button" role="switch" aria-checked={l.approved} onClick={() => toggle(l)} disabled={pending}
+                                        className="shrink-0 flex items-center gap-2 text-ds-caption text-fg-secondary disabled:opacity-40">
+                                        <span className={`relative w-8 h-4 border ${l.approved ? 'bg-violet-600 border-violet-600' : 'bg-surface-raised border-line-strong'}`}>
+                                            <span className={`absolute top-0.5 w-2.5 h-2.5 bg-fg transition-[left] duration-150 ${l.approved ? 'left-[18px]' : 'left-0.5'}`} />
+                                        </span>
+                                        <span className="w-16 text-left">{l.approved ? 'On the site' : 'Hidden'}</span>
+                                    </button>
+                                </li>
+                                ))}
+                            </ul>
+                        </div>
+                    );
+                })
             )}
         </div>
     );

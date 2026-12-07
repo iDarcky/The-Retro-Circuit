@@ -36,6 +36,13 @@ export const AMAZON_STORES: Record<string, AmazonStore> = {
   NL: { domain: 'amazon.nl', tag: null },
 };
 
+/**
+ * AliExpress Portals tracking ID. Public like the Amazon tag. Used by lib/aliexpress.ts,
+ * which converts plain AliExpress product links into tracked ones through the Affiliates
+ * API (keys in the ALIEXPRESS_APP_KEY / ALIEXPRESS_APP_SECRET env vars). null = off.
+ */
+export const ALIEXPRESS_TRACKING_ID: string | null = 'theretrocircuit';
+
 export interface ShopProgramme {
   /** Shop name, for comments and debugging. */
   name: string;
