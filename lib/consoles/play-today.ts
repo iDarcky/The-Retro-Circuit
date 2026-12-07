@@ -1,5 +1,5 @@
 import type { ConsoleDetails } from '../types';
-import { pickBuyTarget } from '../affiliate';
+import { pickShops, type BuyTarget } from '../affiliate';
 import { pairKey } from '../arena/indexable';
 import { getConsoleImage } from '../utils';
 
@@ -50,7 +50,8 @@ export interface PlayToday {
     image: string | null;
     price: number | null;
     why: string;
-    buy: { url: string; vendor: string; direct: boolean } | null;
+    /** Amazon and AliExpress, shown as equal buttons. */
+    shops: BuyTarget[];
     compareUrl: string;
 }
 
@@ -63,7 +64,7 @@ export function playTodayFor(classicSlug: string, all: ConsoleDetails[]): PlayTo
     // normalizeConsoleList puts the default variant on `specs`.
     const v: any = pick.specs ?? pick.variants?.[0] ?? {};
     const brand = pick.manufacturer?.name ?? null;
-    const target = pickBuyTarget({ asin: v.amazon_asin, name: pick.name, manufacturer: brand, links: pick.links });
+    const shops = pickShops({ asin: v.amazon_asin, name: pick.name, manufacturer: brand, links: pick.links });
     const price = Number(v.price_launch_usd) || null;
     return {
         slug: pick.slug,
@@ -72,7 +73,7 @@ export function playTodayFor(classicSlug: string, all: ConsoleDetails[]): PlayTo
         image: getConsoleImage({ console: pick, variant: v }) ?? null,
         price: price && price >= 20 ? Math.round(price) : null,
         why: entry.why,
-        buy: target ? { url: target.url, vendor: target.vendor, direct: target.confidence === 'direct' } : null,
+        shops,
         compareUrl: `/arena/${pairKey(classicSlug, pick.slug)}`,
     };
 }

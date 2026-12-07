@@ -46,7 +46,7 @@ const SCORES = ['1', '2', '3', '4', '5'].map(v => ({ value: v, label: v }));
 const EDITABLE = [
     'name', 'manufacturer_id', 'form_factor', 'device_category', 'status', 'release_status', 'is_featured',
     'image_url', 'description', 'pros', 'cons', 'setup_ease_score', 'community_score',
-    'has_cartridge_slot', 'supported_cartridge_types', 'chassis_features', 'archived_official_url',
+    'has_cartridge_slot', 'supported_cartridge_types', 'chassis_features', 'archived_official_url', 'official_url',
 ] as const;
 type Key = typeof EDITABLE[number];
 
@@ -90,7 +90,7 @@ export default function ConsoleDetailsEditor({
         if (k === 'name' && !String(v ?? '').trim()) { setErrors(e => ({ ...e, name: 'A console needs a name.' })); return; }
         if (k === 'manufacturer_id' && !v) { setErrors(e => ({ ...e, manufacturer_id: 'Pick a brand.' })); return; }
         if (k === 'status' && v === 'published' && !data.image_url) { setErrors(e => ({ ...e, status: 'Add a main photo before publishing.' })); return; }
-        if (k === 'archived_official_url' && v && !/^https:\/\/\S+$/.test(String(v))) { setErrors(e => ({ ...e, archived_official_url: 'Paste a full link that starts with https://' })); return; }
+        if ((k === 'archived_official_url' || k === 'official_url') && v && !/^https:\/\/\S+$/.test(String(v))) { setErrors(e => ({ ...e, [k]: 'Paste a full link that starts with https://' })); return; }
         if (k === 'image_url' && !v && data.status === 'published') { setErrors(e => ({ ...e, image_url: 'A published console needs a main photo.' })); return; }
         setErrors(e => ({ ...e, [k]: undefined }));
         setData(p => ({ ...p, [k]: v }));
@@ -209,9 +209,12 @@ export default function ConsoleDetailsEditor({
                     <Switch label="Featured on the home page" checked={!!data.is_featured} onCommit={set('is_featured')} />
                 </div>
                 <Group title="Official page" />
+                <TextInput label="Official page" type="url" mono wide value={data.official_url} onCommit={set('official_url')}
+                    placeholder="https://…" error={errors.official_url}
+                    hint="Optional. The maker's own page for this console. Shows under Links on the console page." />
                 <TextInput label="Archived official page" type="url" mono wide value={data.archived_official_url} onCommit={set('archived_official_url')}
                     placeholder="https://web.archive.org/web/…" error={errors.archived_official_url}
-                    hint="Optional. A saved copy of the maker's own page for this console, from the Wayback Machine. Shows as a small link under Specs." />
+                    hint="Optional. A saved copy of the maker's own page for this console, from the Wayback Machine. Shows under Links on the console page." />
             </Section>
 
             <Section title="Photos" {...sec('cs-photos')} {...count(['image_url'])}>

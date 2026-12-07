@@ -2,8 +2,8 @@ import Link from '../ui/HoverPrefetchLink';
 import Image from 'next/image';
 import type { ConsoleDetails } from '../../lib/types';
 import type { ConsoleBlock } from '../../lib/articles';
-import { pickBuyTarget } from '../../lib/affiliate';
-import AffiliateLink from '../console/AffiliateLink';
+import { pickShops } from '../../lib/affiliate';
+import ShopButtons from '../shop/ShopButtons';
 import { buttonClass } from '../ds';
 
 /**
@@ -17,9 +17,9 @@ export default function ConsolePick({ block, console: c, rival, n }: { block: Co
     const spec: any = c.specs || {};
     const brand = c.manufacturer?.name;
     const discontinued = (c as any).release_status === 'discontinued';
-    const buy = discontinued
-        ? null
-        : pickBuyTarget({ asin: spec.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links });
+    const shops = discontinued
+        ? []
+        : pickShops({ asin: spec.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links });
     const launch = Number(spec.price_launch_usd) > 0 ? `$${Math.round(Number(spec.price_launch_usd))}` : null;
     const price = block.price || launch;
 
@@ -91,20 +91,15 @@ export default function ConsolePick({ block, console: c, rival, n }: { block: Co
             )}
 
             <div className="flex flex-wrap gap-2.5 p-4 border-t border-line">
-                {buy && (
-                    <AffiliateLink
-                        href={buy.url}
-                        productName={c.name}
-                        linkType={buy.confidence === 'direct' ? 'product' : 'search'}
-                        placement="article"
-                        className={`inline-flex items-center px-4 font-mono text-ds-label text-white bg-violet-600 hover:bg-violet-500 transition-colors ${btn}`}
-                    >
-                        <span>
-                            {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
-                            {price ? ` · ${price}` : ''}
-                        </span>
-                    </AffiliateLink>
-                )}
+                <ShopButtons
+                    shops={shops}
+                    placement="article"
+                    product={c.name}
+                    price={Number(spec.price_launch_usd) > 0 ? Number(spec.price_launch_usd) : null}
+                    tone="violet"
+                    label="long"
+                    className="w-full sm:w-auto [&>a]:h-11 [&>a]:py-0 [&>a]:px-4"
+                />
                 {discontinued && (
                     <span className={`inline-flex items-center px-4 border border-line font-mono text-sm text-fg-muted ${btn}`}>No longer sold new</span>
                 )}

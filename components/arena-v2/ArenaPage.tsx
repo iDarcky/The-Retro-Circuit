@@ -6,7 +6,8 @@ import { ArrowLeftRight, ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { emulationRows, keySpecs, priceOf, reasons, RATING_LABEL, specGroups, type SpecRow } from '../../lib/arena/compare-view';
 import { pairKey } from '../../lib/arena/indexable';
 import { buildArenaToken } from '../../lib/arena/resolve';
-import { pickBuyTarget } from '../../lib/affiliate';
+import { pickShops } from '../../lib/affiliate';
+import ShopButtons from '../shop/ShopButtons';
 import { circuitScore } from '../../lib/scoring/circuit-score';
 import { variantLabel } from '../../lib/variants/label';
 import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
@@ -279,7 +280,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 md:gap-6">
                     {sides.map(({ key, s, v, i }) => {
-                        const buy = s.discontinued ? null : pickBuyTarget({ asin: v.amazon_asin, name: s.name, manufacturer: s.brand, links: s.links });
+                        const shops = s.discontinued ? [] : pickShops({ asin: v.amazon_asin, name: s.name, manufacturer: s.brand, links: s.links });
                         return (
                             <div key={key} className="min-w-0 flex flex-col gap-2">
                                 {s.variants.length > 1 && (
@@ -294,23 +295,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                                     />
                                 )}
                                 <div className="mt-auto flex flex-col gap-2">
-                                    {buy && (
-                                        <a
-                                            href={buy.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer sponsored"
-                                            data-price={priceOf(v) ?? undefined}
-                                            data-product={s.name}
-                                            data-placement={key === 'a' ? 'arena_a' : 'arena_b'}
-                                            className={`flex items-center justify-center px-3 py-2.5 font-mono text-ds-label transition-colors ${
-                                                buy.confidence === 'direct'
-                                                    ? 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page'
-                                                    : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
-                                            }`}
-                                        >
-                                            {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
-                                        </a>
-                                    )}
+                                    <ShopButtons shops={shops} placement={key === 'a' ? 'arena_a' : 'arena_b'} product={s.name} price={priceOf(v)} stack="phone" label="responsive" />
                                     {s.discontinued && <span className="flex items-center justify-center px-3 py-2.5 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">Discontinued</span>}
                                     <button
                                         type="button"

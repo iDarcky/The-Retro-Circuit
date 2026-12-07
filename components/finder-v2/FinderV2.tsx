@@ -15,8 +15,7 @@ import { checkBudgetConflict } from '../finder/FinderFlow';
 import { QUESTIONS } from '../../lib/finder/questions';
 import { getFinderResults, type FinderResultConsole } from '../../app/finder/actions';
 import { logEvent, setVia } from '../../lib/analytics/events';
-import { getBuyUrl } from '../../lib/affiliate';
-import AffiliateLink from '../console/AffiliateLink';
+import ShopButtons from '../shop/ShopButtons';
 import { pairKey } from '../../lib/arena/indexable';
 import * as LINES from './bit-lines';
 import { rememberFinderResults, forgetFinderResults } from './FinderReturnBanner';
@@ -176,13 +175,16 @@ function Question({ step, onAnswer, initial }: { step: number; onAnswer: (ids: s
 
 const LABEL_COLOR = ['bg-violet-500', 'bg-cyan-500', 'bg-rose-500'];
 
-function BuyButton({ r, placement, className }: { r: FinderResultConsole; placement: 'finder_winner' | 'finder_alternative'; className: string }) {
-    const url = getBuyUrl({ asin: r.amazon_asin, name: r.name, manufacturer: r.manufacturer?.name });
-    if (!url) return null;
+/* Alternatives name their shops as small links; the winner gets equal buttons. */
+function ShopLinks({ r, className }: { r: FinderResultConsole; className: string }) {
     return (
-        <AffiliateLink href={url} productName={r.name} linkType={r.amazon_asin ? 'product' : 'search'} placement={placement} price={r.price} className={className}>
-            {r.amazon_asin ? 'Buy on Amazon' : 'Find on Amazon'}
-        </AffiliateLink>
+        <>
+            {(r.shops ?? []).map((s) => (
+                <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer sponsored" data-placement="finder_alternative" data-product={r.name} data-price={r.price ?? undefined} className={className}>
+                    {s.confidence === 'direct' ? s.vendor : `Search ${s.vendor}`}
+                </a>
+            ))}
+        </>
     );
 }
 
@@ -300,7 +302,7 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
                         {winner.price ? <p className="mt-3 text-ds-number tabular-nums">${winner.price}</p> : null}
                         {winner.match_reason && <p className="mt-4 text-ds-body text-violet-50 leading-relaxed max-w-[56ch]">{winner.match_reason}</p>}
                         <div className="mt-6 flex flex-wrap gap-3">
-                            <BuyButton r={winner} placement="finder_winner" className={`bg-white text-black font-mono text-ds-label px-5 py-3 hover:bg-black hover:text-white transition-colors ${focus}`} />
+                            <ShopButtons shops={winner.shops ?? []} placement="finder_winner" product={winner.name} price={winner.price} tone="white" label="long" className="w-full sm:w-auto [&>a]:px-5" />
                             <Link href={`/consoles/${winner.slug}`} onClick={remember} className={`border border-white/60 font-mono text-ds-label px-5 py-3 hover:bg-white hover:text-black transition-colors ${focus}`}>Full specs</Link>
                         </div>
                     </div>
@@ -323,7 +325,7 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
                                 <div className="mt-auto pt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-ds-caption">
                                     <Link href={`/consoles/${r.slug}`} onClick={remember} className={`text-fg hover:text-violet-400 ${focus}`}>Full specs</Link>
                                     <Link href={`/arena/${pairKey(winner.slug, r.slug)}`} onClick={remember} className={`text-violet-400 hover:text-fg ${focus}`}>Compare with {winner.name}</Link>
-                                    <BuyButton r={r} placement="finder_alternative" className={`text-fg-secondary hover:text-fg ${focus}`} />
+                                    <ShopLinks r={r} className={`text-fg-secondary hover:text-fg underline underline-offset-4 decoration-line ${focus}`} />
                                 </div>
                             </article>
                         ))}

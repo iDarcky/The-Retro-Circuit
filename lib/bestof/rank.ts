@@ -1,6 +1,6 @@
 import type { ConsoleDetails } from '../types';
 import { circuitScore } from '../scoring/circuit-score';
-import { pickBuyTarget } from '../affiliate';
+import { pickShops, type BuyTarget } from '../affiliate';
 
 /* One ranked row, shared by the best-of pages and the chip / OS / chip-maker pages, so
  * both read as the same kind of page: a top pick, then a scoreboard. */
@@ -15,9 +15,8 @@ export interface RankItem {
     price: number | null;
     /** Grade for the page's system, when the page is about one ("Perfect"). */
     grade: string | null;
-    buyUrl: string | null;
-    buyLabel: string;
-    buyDirect: boolean;
+    /** Amazon and AliExpress, equal (or one Amazon search when neither is known). */
+    shops: BuyTarget[];
     pros: string[];
     cons: string[];
     facts: string[];
@@ -46,7 +45,7 @@ export function toRankItem(c: ConsoleDetails, systemKey?: string | null): RankIt
     const cs = circuitScore(profile, c.setup_ease_score, c.community_score);
     const price = typeof s.price_launch_usd === 'number' && s.price_launch_usd > 0 ? s.price_launch_usd : null;
     const brand = c.manufacturer?.name ?? '';
-    const buy = pickBuyTarget({ asin: s.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links });
+    const shops = pickShops({ asin: s.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links });
 
     // Facts for the top-pick card when no pros are written yet: plain specs, no adjectives.
     const facts: string[] = [];
@@ -63,9 +62,7 @@ export function toRankItem(c: ConsoleDetails, systemKey?: string | null): RankIt
         score: cs?.score ?? null,
         price,
         grade: systemKey ? bestGrade(c, systemKey) : null,
-        buyUrl: buy?.url ?? null,
-        buyLabel: buy?.confidence === 'direct' ? `Buy on ${buy.vendor}` : 'Check price',
-        buyDirect: buy?.confidence === 'direct',
+        shops,
         pros: lines((c as any).pros),
         cons: lines((c as any).cons),
         facts,

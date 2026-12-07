@@ -1,7 +1,7 @@
 import Link from '../ui/HoverPrefetchLink';
 import type { ReactNode } from 'react';
 import { buttonClass } from '../ds';
-import AffiliateLink from '../console/AffiliateLink';
+import ShopButtons from '../shop/ShopButtons';
 import type { RankItem } from '../../lib/bestof/rank';
 
 /* A ranked buying page: breadcrumb, title, top-pick card, a scoreboard of the rest,
@@ -44,18 +44,28 @@ function Thumb({ src, alt, big = false }: { src: string | null; alt: string; big
     );
 }
 
-function BuyButton({ item, main }: { item: RankItem; main?: boolean }) {
-    if (!item.buyUrl) return null;
+/* Each row names its shops as small links, so you can see where it is sold. */
+function ShopLinks({ item }: { item: RankItem }) {
+    if (item.shops.length === 0) return null;
     return (
-        <AffiliateLink
-            href={item.buyUrl}
-            productName={item.name}
-            linkType={item.buyDirect ? 'product' : 'search'}
-            placement="best_of"
-            className={main ? buttonClass('main') : `${buttonClass('outline')} h-9 px-3 whitespace-nowrap`}
-        >
-            {main ? item.buyLabel : item.buyDirect ? 'Buy' : 'Check price'}
-        </AffiliateLink>
+        <span className="flex items-center gap-2 font-mono text-ds-caption whitespace-nowrap">
+            {item.shops.map((s, i) => (
+                <span key={s.url} className="flex items-center gap-2">
+                    {i > 0 && <span aria-hidden className="text-fg-muted">·</span>}
+                    <a
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        data-placement="best_of"
+                        data-product={item.name}
+                        data-price={item.price ?? undefined}
+                        className={`text-fg-secondary hover:text-fg underline underline-offset-4 ${s.confidence === 'direct' ? 'decoration-line' : 'decoration-dashed decoration-line-strong'}`}
+                    >
+                        {s.confidence === 'direct' ? s.vendor : `Search ${s.vendor}`}
+                    </a>
+                </span>
+            ))}
+        </span>
     );
 }
 
@@ -147,7 +157,7 @@ export default function RankedPage({
                                 )}
                                 <div className="mt-5 flex flex-wrap items-center gap-3">
                                     {top.price !== null && <span className="text-ds-heading font-semibold text-fg mr-1">{money(top.price)}</span>}
-                                    <BuyButton item={top} main />
+                                    <ShopButtons shops={top.shops} placement="best_of" product={top.name} price={top.price} tone="violet" label="long" className="w-full sm:w-auto" />
                                     <Link href={`/consoles/${top.slug}`} className={buttonClass('outline')}>Full specs</Link>
                                 </div>
                             </div>
@@ -184,7 +194,7 @@ export default function RankedPage({
                                             </div>
                                             <div className="col-start-2 col-span-2 md:col-auto flex items-center justify-between md:justify-end gap-3">
                                                 <span className="font-semibold text-fg tabular-nums">{it.price !== null ? money(it.price) : ''}</span>
-                                                <BuyButton item={it} />
+                                                <ShopLinks item={it} />
                                             </div>
                                         </li>
                                     ))}
@@ -228,7 +238,7 @@ export default function RankedPage({
                     <p className="text-ds-body text-fg-secondary">Not sure which fits you? Answer eight quick questions.</p>
                     <Link href="/finder" className={buttonClass('outline')}>Run the Finder</Link>
                 </div>
-                <p className="mt-6 font-mono text-ds-caption text-fg-muted">As an Amazon Associate we earn from qualifying purchases.</p>
+                <p className="mt-6 font-mono text-ds-caption text-fg-muted">As an Amazon Associate we earn from qualifying purchases. AliExpress links may also earn us a commission.</p>
             </div>
         </div>
     );
