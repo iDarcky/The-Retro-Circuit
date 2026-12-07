@@ -38,7 +38,7 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
     const toggle = (l: LinkReviewRow) => startTransition(async () => {
         const res = await setLinkApproval(l.id, !l.approved);
         if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not change it' }); return; }
-        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved } : x));
+        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved, url: res.url ?? x.url } : x));
     });
 
     return (
@@ -82,6 +82,11 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
                                 className="flex-1 min-w-0 truncate text-ds-label font-normal text-fg-secondary hover:text-fg">
                                 {l.label || l.domain}{l.label && <span className="text-fg-muted"> · {l.domain}</span>}
                             </a>
+                            {/aliexpress\./i.test(l.url) && (
+                                /^https:\/\/s\.click\.aliexpress\.com\//i.test(l.url)
+                                    ? <span className="shrink-0 text-ds-caption text-status-success">Tagged</span>
+                                    : <span className="shrink-0 text-ds-caption text-status-warning" title="Earns nothing. Turn it on to tag it, or paste a fresh product link.">Not tagged</span>
+                            )}
                             <button type="button" role="switch" aria-checked={l.approved} onClick={() => toggle(l)} disabled={pending}
                                 className="shrink-0 flex items-center gap-2 text-ds-caption text-fg-secondary disabled:opacity-40">
                                 <span className={`relative w-8 h-4 border ${l.approved ? 'bg-violet-600 border-violet-600' : 'bg-surface-raised border-line-strong'}`}>

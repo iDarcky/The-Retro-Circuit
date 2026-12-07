@@ -21,35 +21,6 @@ export interface AsinRow {
     status: string;
 }
 
-/** Admin: every variant with its ASIN, published devices first — the backfill worklist. */
-export const fetchAsinWorklist = async (): Promise<AsinRow[]> => {
-    try {
-        const supabase = await createClient();
-        const { data, error } = await supabase
-            .from('console_variants')
-            .select('id, variant_name, amazon_asin, consoles!inner(slug, name, status, release_status, manufacturer:manufacturer_id(name))')
-            // Same rule as the buy-path queue: a discontinued device has nothing to sell,
-            // so a missing ASIN is the right answer rather than an outstanding task.
-            .neq('consoles.release_status', 'discontinued')
-            .order('variant_name');
-
-        if (error) { console.error('[API] fetchAsinWorklist:', error.message); return []; }
-
-        return (data || []).map((v: any) => ({
-            variant_id: v.id,
-            variant_name: v.variant_name,
-            amazon_asin: v.amazon_asin,
-            console_slug: v.consoles?.slug,
-            console_name: v.consoles?.name,
-            brand: v.consoles?.manufacturer?.name ?? null,
-            status: v.consoles?.status,
-        }));
-    } catch (e: any) {
-        console.error('[API] fetchAsinWorklist exception:', e?.message);
-        return [];
-    }
-};
-
 /** Admin: set or clear a variant's Amazon ASIN. */
 export const setVariantAsin = async (
     variantId: string,
@@ -85,65 +56,6 @@ export const setVariantAsin = async (
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message };
-    }
-};
-
-// --- Buy-link worklist -------------------------------------------------------------
-
-export interface BuyLinkRow {
-    console_id: string;
-    slug: string;
-    name: string;
-    brand: string | null;
-    status: string;
-    has_asin: boolean;
-    vendor_count: number;
-}
-
-/**
- * Admin: published consoles first, worst-off first — the ones with no buy path at all.
- *
- * The spreadsheet import attached 1,332 vendor links, but every one landed on a DRAFT
- * console. None of the published pages gained a buy path from it, so this list is how the
- * live pages get one.
- */
-export const fetchBuyLinkWorklist = async (): Promise<BuyLinkRow[]> => {
-    try {
-        const supabase = await createClient();
-        const { data, error } = await supabase
-            .from('consoles')
-            .select(`id, slug, name, status, release_status,
-                     manufacturer:manufacturer_id(name),
-                     console_links(id, kind),
-                     console_variants(amazon_asin)`)
-            // A discontinued device has nothing to sell, so a missing buy path is the
-            // correct state, not a gap. Eleven of the fifty-two published consoles with
-            // no buy path are discontinued; listing them made the backlog look a quarter
-            // bigger than it is and buried the ones worth acting on. The dashboard has
-            // always excluded them — this is the query that disagreed with it.
-            .neq('release_status', 'discontinued');
-
-        if (error) { console.error('[API] fetchBuyLinkWorklist:', error.message); return []; }
-
-        const rows: BuyLinkRow[] = (data || []).map((c: any) => ({
-            console_id: c.id,
-            slug: c.slug,
-            name: c.name,
-            brand: c.manufacturer?.name ?? null,
-            status: c.status,
-            has_asin: (c.console_variants || []).some((v: any) => !!v.amazon_asin),
-            vendor_count: (c.console_links || []).filter((l: any) => l.kind === 'vendor').length,
-        }));
-
-        // Published-and-empty is the only group costing money today; everything else follows.
-        const rank = (r: BuyLinkRow) =>
-            r.status === 'published' && !r.has_asin && r.vendor_count === 0 ? 0
-            : r.status === 'published' ? 1
-            : 2;
-        return rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-    } catch (e: any) {
-        console.error('[API] fetchBuyLinkWorklist exception:', e?.message);
-        return [];
     }
 };
 
@@ -244,71 +156,8 @@ export interface LinkReviewRow {
     domain: string;
 }
 
-export interface LinkReviewConsole {
-    id: string;
-    name: string;
-    slug: string;
-    status: string;
-    brand: string;
-    links: LinkReviewRow[];
-    approvedCount: number;
-}
-
 const domainOf = (url: string): string => {
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return '—'; }
-};
-
-/**
- * Every console that has imported links, with the links themselves.
- *
- * Published consoles first, then most links: the pages that are live and showing nothing
- * are the ones worth triaging first.
- */
-export const fetchLinkReview = async (): Promise<LinkReviewConsole[]> => {
-    try {
-        const supabase = await createClient();
-        const { data, error } = await supabase
-            .from('consoles')
-            .select(`
-                id, name, slug, status,
-                manufacturer:manufacturer(name),
-                console_links(id, kind, url, label, approved, sort_order)
-            `)
-            .order('name');
-        if (error) throw error;
-
-        const rows: LinkReviewConsole[] = (data || [])
-            .map((c: any) => {
-                const mfg = Array.isArray(c.manufacturer) ? c.manufacturer[0] : c.manufacturer;
-                const links: LinkReviewRow[] = (c.console_links || [])
-                    .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-                    .map((l: any) => ({
-                        id: l.id,
-                        kind: String(l.kind),
-                        url: l.url,
-                        label: l.label,
-                        approved: Boolean(l.approved),
-                        domain: domainOf(l.url),
-                    }));
-                return {
-                    id: c.id,
-                    name: c.name,
-                    slug: c.slug,
-                    status: c.status ?? 'draft',
-                    brand: mfg?.name ?? '',
-                    links,
-                    approvedCount: links.filter(l => l.approved).length,
-                };
-            })
-            .filter(c => c.links.length > 0);
-
-        const rank = (s: string) => (s === 'published' ? 0 : s === 'review' ? 1 : 2);
-        rows.sort((a, b) => rank(a.status) - rank(b.status) || b.links.length - a.links.length);
-        return rows;
-    } catch (e: any) {
-        console.error('[API] fetchLinkReview error:', e?.message ?? e);
-        return [];
-    }
 };
 
 /** Greenlight or pull one link. Revalidates the console page when it is live. */
@@ -347,19 +196,27 @@ export const fetchConsoleLinks = async (consoleId: string): Promise<LinkReviewRo
 export const setLinkApproval = async (
     linkId: string,
     approved: boolean,
-): Promise<{ success: boolean; message?: string }> => {
+): Promise<{ success: boolean; message?: string; url?: string }> => {
     try {
         const supabase = await createClient();
         const { data: link, error: fetchError } = await supabase
             .from('console_links')
-            .select('console_id')
+            .select('console_id, url')
             .eq('id', linkId)
             .single();
         if (fetchError) return { success: false, message: fetchError.message };
 
+        // Approving a plain AliExpress link (from the old spreadsheet import) is the moment
+        // it starts showing, so tag it then.
+        const update: Record<string, unknown> = { approved, approved_at: approved ? new Date().toISOString() : null };
+        if (approved) {
+            const tagged = await tagAliExpressUrl(link.url);
+            if (tagged) update.url = tagged;
+        }
+
         const { error } = await supabase
             .from('console_links')
-            .update({ approved, approved_at: approved ? new Date().toISOString() : null })
+            .update(update)
             .eq('id', linkId);
         if (error) return { success: false, message: error.message };
 
@@ -371,37 +228,7 @@ export const setLinkApproval = async (
             revalidatePath(`/consoles/${c.slug}`);
             revalidateCatalogueCollections();
         }
-        return { success: true };
-    } catch (e: any) {
-        return { success: false, message: e.message };
-    }
-};
-
-/** Approve or pull every link on one console at once. */
-export const setConsoleLinksApproval = async (
-    consoleId: string,
-    approved: boolean,
-    kind?: string,
-): Promise<{ success: boolean; message?: string }> => {
-    try {
-        const supabase = await createClient();
-        let q = supabase
-            .from('console_links')
-            .update({ approved, approved_at: approved ? new Date().toISOString() : null })
-            .eq('console_id', consoleId);
-        if (kind) q = q.eq('kind', kind);
-        const { error } = await q;
-        if (error) return { success: false, message: error.message };
-
-        const { data: c } = await supabase
-            .from('consoles').select('slug, status').eq('id', consoleId).maybeSingle();
-        // Buy paths render on the arena bar and the buying guides as well as the
-        // console page, so the ranked collections have to go stale with it.
-        if (c?.status === 'published' && c.slug) {
-            revalidatePath(`/consoles/${c.slug}`);
-            revalidateCatalogueCollections();
-        }
-        return { success: true };
+        return { success: true, url: (update.url as string | undefined) ?? link.url };
     } catch (e: any) {
         return { success: false, message: e.message };
     }
@@ -411,73 +238,14 @@ export const setConsoleLinksApproval = async (
  * ALIEXPRESS TAGGING
  * ------------------------------------------------------------------------- */
 
-/** Admin: how many stored AliExpress links are still plain (earn nothing). */
-export const countUntaggedAliExpressLinks = async (): Promise<number> => {
+/** Our tracked link for a plain AliExpress product URL, or null (not AliExpress, API off or failed). */
+async function tagAliExpressUrl(url: string): Promise<string | null> {
+    const id = aliexpressItemId(url);
+    if (!id || !aliexpressApiReady()) return null;
     try {
-        const supabase = await createClient();
-        const { data, error } = await supabase
-            .from('console_links')
-            .select('url')
-            .ilike('url', '%aliexpress.%');
-        if (error) return 0;
-        return (data || []).filter((r: any) => aliexpressItemId(r.url)).length;
-    } catch {
-        return 0;
-    }
-};
-
-/**
- * Admin: convert every plain AliExpress product link in console_links into our tracked
- * link, in place. Approval is left as it was. Links the API can't convert (delisted or
- * not in the programme) stay plain and are counted as skipped.
- */
-export const tagAliExpressLinks = async (): Promise<{ success: boolean; message: string; tagged?: number; skipped?: number }> => {
-    if (!aliexpressApiReady()) {
-        return { success: false, message: 'The AliExpress API is not set up yet (keys in Vercel and tracking ID in config).' };
-    }
-    try {
-        const supabase = await createClient();
-        const { data: rows, error } = await supabase
-            .from('console_links')
-            .select('id, url, console_id')
-            .ilike('url', '%aliexpress.%');
-        if (error) return { success: false, message: error.message };
-
-        const plain = (rows || [])
-            .map((r: any) => ({ ...r, itemId: aliexpressItemId(r.url) }))
-            .filter((r: any) => r.itemId);
-        if (plain.length === 0) return { success: true, message: 'Every AliExpress link is already tagged.', tagged: 0, skipped: 0 };
-
-        const links = await generateAliExpressLinks(plain.map((r: any) => r.itemId));
-
-        let tagged = 0;
-        const touched = new Set<string>();
-        for (const r of plain) {
-            const link = links.get(r.itemId);
-            if (!link) continue;
-            const { error: upErr } = await supabase.from('console_links').update({ url: link }).eq('id', r.id);
-            if (upErr) return { success: false, message: `Stopped after ${tagged}: ${upErr.message}`, tagged };
-            tagged++;
-            touched.add(r.console_id);
-        }
-
-        if (touched.size > 0) {
-            const { data: cs } = await supabase
-                .from('consoles').select('slug, status').in('id', Array.from(touched));
-            let anyPublished = false;
-            for (const c of cs || []) {
-                if (c.status === 'published' && c.slug) { revalidatePath(`/consoles/${c.slug}`); anyPublished = true; }
-            }
-            if (anyPublished) revalidateCatalogueCollections();
-        }
-        const skipped = plain.length - tagged;
-        return {
-            success: true,
-            message: `Tagged ${tagged} link${tagged === 1 ? '' : 's'}.` + (skipped ? ` ${skipped} couldn't be converted (product gone or not in the programme).` : ''),
-            tagged,
-            skipped,
-        };
+        return (await generateAliExpressLinks([id])).get(id) ?? null;
     } catch (e: any) {
-        return { success: false, message: e.message };
+        console.error('[API] AliExpress tag on approve:', e?.message);
+        return null;
     }
-};
+}
