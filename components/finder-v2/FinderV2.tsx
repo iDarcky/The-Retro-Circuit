@@ -357,11 +357,39 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
     );
 }
 
+/* ---------- Start screen ----------
+ * What /finder shows before the first question: one clear way in. The eight blocks are
+ * the eight questions in the answer colours. Room is left below for more quizzes later. */
+
+function Intro({ base }: { base: string }) {
+    return (
+        <Link
+            href={`${base}?step=q1`}
+            className={`group flex flex-col md:flex-row md:items-center gap-8 md:gap-10 justify-between bg-surface-card border border-violet-500 hover:bg-surface-raised transition-colors px-6 py-8 md:px-10 md:py-10 ${focus}`}
+        >
+            <div className="flex flex-col gap-3 max-w-[60ch]">
+                <span className="self-start bg-violet-500 text-black font-mono text-ds-caption px-2 py-1">Start here</span>
+                <h2 className="text-3xl md:text-4xl font-semibold tracking-[-0.02em] text-fg">Find my handheld</h2>
+                <p className="text-ds-body text-fg-secondary">
+                    Eight quick questions about how you play, what you want to play and what you want to spend. About one minute.
+                </p>
+            </div>
+            <div className="flex items-center gap-6 shrink-0">
+                <span className="flex gap-1.5" aria-hidden="true">
+                    {QS.map((_, i) => <span key={i} className={`w-4 h-4 md:w-5 md:h-5 ${KEY_BG[i % KEY_BG.length]}`} />)}
+                </span>
+                <span className="bg-violet-600 group-hover:bg-violet-500 text-white font-semibold text-ds-body px-5 py-3 transition-colors">Start</span>
+            </div>
+        </Link>
+    );
+}
+
 /* ---------- Flow ---------- */
 
 function FinderV2Content({ base }: { base: string }) {
     const router = useRouter();
     const params = useSearchParams();
+    const fresh = !params.get('step') && PARAM.every((k) => !params.get(k));
     const stepParam = params.get('step') || 'q1';
     const step = stepParam === 'results' ? QS.length : stepParam === 'conflict' ? -1 : Math.max(0, Math.min(QS.length - 1, (parseInt(stepParam.slice(1)) || 1) - 1));
 
@@ -432,8 +460,10 @@ function FinderV2Content({ base }: { base: string }) {
         );
     }
 
+    if (fresh) return <Intro base={base} />;
+
     if (step === QS.length) {
-        return <Results params={params} base={base} onRestart={() => { logEvent('finder_restart'); forgetFinderResults(); go(new URLSearchParams()); }} editHref={editHref} />;
+        return <Results params={params} base={base} onRestart={() => { logEvent('finder_restart'); forgetFinderResults(); go(new URLSearchParams({ step: 'q1' })); }} editHref={editHref} />;
     }
 
     const initial = params.get(PARAM[step])?.split(',') ?? [];

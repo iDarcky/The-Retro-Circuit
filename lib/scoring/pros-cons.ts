@@ -59,7 +59,7 @@ function reachTier(p: EmulationProfile): number {
  * rarely why anyone buys a handheld, so they stay out of the sentences. */
 const HEADLINE = new Set([
     'ps1_state', 'n64_state', 'nds_state', 'dreamcast_state',
-    'psp_state', 'x3ds_state', 'vita_state',
+    'psp_state', 'x3ds_state',
     'ps2_state', 'gamecube_state',
     'wii_state', 'wii_u', 'ps3_state', 'switch_state',
 ]);
