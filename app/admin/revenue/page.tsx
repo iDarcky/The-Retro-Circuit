@@ -15,7 +15,8 @@ import { StatRow, StatTile, Change, Spark } from '../../../components/admin/kit/
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Buy clicks | Admin' };
 
-export default async function RevenueAdminPage() {
+export default async function RevenueAdminPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
+    const { day } = await searchParams;
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) redirect('/login');
@@ -53,7 +54,7 @@ export default async function RevenueAdminPage() {
                             href={topConsole ? `/admin/consoles/${topConsole.slug}` : undefined}
                             sub={<span className="text-ds-caption text-fg-secondary truncate block">{topConsole ? topConsole.name : 'No clicks yet'}</span>} />
                     </StatRow>
-                    <HubClicks clicks={clicks} />
+                    <HubClicks clicks={clicks} initialDay={typeof day === 'string' ? day : null} />
                 </>
             )}
 
