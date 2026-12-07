@@ -158,8 +158,13 @@ export const addConsoleVendorLink = async (
     }
     // The sheets arrived carrying other people's affiliate IDs. Refuse to store one rather
     // than silently hand our outbound clicks to somebody else's account.
-    if (/[?&](tag|aff|affiliate_id|clickid|irclickid|custlinkid|pubid|publisher)=/i.test(clean)
-        || /(s\.click\.aliexpress|rover\.ebay|affiliate-transfer|amzn\.to)/i.test(clean)) {
+    // Exception: AliExpress Portals short links (s.click.aliexpress.com/e/_xxx). Portals has
+    // no deep-link pattern we can apply ourselves, so the owner makes these in the Portals
+    // link generator and pastes them here by hand. The sheets never contained them.
+    const ownAliExpressLink = /^https:\/\/s\.click\.aliexpress\.com\/e\/_[A-Za-z0-9]+\/?$/i.test(clean);
+    if (!ownAliExpressLink && (
+        /[?&](tag|aff|affiliate_id|clickid|irclickid|custlinkid|pubid|publisher)=/i.test(clean)
+        || /(s\.click\.aliexpress|rover\.ebay|affiliate-transfer|amzn\.to)/i.test(clean))) {
         return {
             success: false,
             message: 'That URL carries affiliate tracking. Paste the plain product URL — the site adds our own tag.',
