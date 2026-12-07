@@ -10,7 +10,8 @@ import type { FC, ReactNode } from 'react';
 
 type Kind = 'emulation' | 'legacy' | 'pc_gaming' | 'fpga';
 
-/* Palette letters: w body, k dark, K Bit's dark, c accent, C Bit cyan, P Bit pink, m colour-changing body. */
+/* Shared palette letters: w body, k dark, K Bit's dark, c accent, C Bit cyan, P Bit pink,
+ * m colour-changing body. A buddy can add its own letters with `ink`. */
 const INK: Record<string, string> = {
     w: '#f4f4f5',
     k: '#0a0a0c',
@@ -25,6 +26,10 @@ interface Buddy {
     line: string;
     accent: string;
     art: string[];
+    /** Colours for this buddy's own letters, on top of the shared ones. */
+    ink?: Record<string, string>;
+    /** Pixel size on desktop, when this buddy is drawn bigger or smaller than the rest. */
+    px?: number;
 }
 
 export const TYPE_BUDDIES: Record<Kind, Buddy> = {
@@ -34,24 +39,29 @@ export const TYPE_BUDDIES: Record<Kind, Buddy> = {
         art: ['..mmmmmm..', '.mmmmmmmm.', 'mmkmmmmkmm', 'mmkmmmmkmm', 'mmmmmmmmmm', 'mmmkkkkmmm', 'mmmmmmmmmm', 'mmmmmmmmmm', 'm.mm..mm.m', 'm..m..m..m'],
     },
     legacy: {
-        name: 'Bitty', label: 'Original', line: 'The real console, plays its own games', accent: '#22EAF8',
-        // Bit's little sibling: the same handheld body, cyan screen face, pink arms and legs.
+        name: 'Bitty', label: 'Original', line: 'The real console, plays its own games', accent: '#9bbc0f', px: 3,
+        // Bit's little sibling as a classic grey brick handheld: green screen face, d-pad,
+        // two buttons, speaker slots, violet arms and legs. Owner picked grey, 2026-12-08.
+        ink: { B: '#c4c0b8', O: '#28282f', Q: '#9bbc0f', E: '#0f380f', D: '#3c3c46', S: '#aaa69e', L: '#8b5cf6' },
         art: [
-            '.CCCCCCCCCC.',
-            '.CKKKKKKKKC.',
-            '.CKCCCCCCKC.',
-            '.CKCkCCkCKCP',
-            '.CKCkCCkCKCP',
-            '.CKCCCCCCKC.',
-            '.CKCkCCkCKC.',
-            '.CKCCkkCCKC.',
-            '.CKKKKKKKKC.',
-            '.CKKCKKKCKC.',
-            'PCKCCCKCKKC.',
-            'PCKKCKKKKKC.',
-            '.CCCCCCCCCC.',
-            '..PP....PP..',
-            '.PPP...PPP..',
+            '..OOOOOOOOOO..',
+            '.OBBBBBBBBBBO.',
+            '.OBOOOOOOOOBO.',
+            '.OBOQQQQQQOBO.',
+            '.OBOQEQQEQOBOL',
+            '.OBOQEQQEQOBOL',
+            '.OBOQQQQQQOBO.',
+            '.OBOQEQQEQOBO.',
+            '.OBOQQEEQQOBO.',
+            '.OBOOOOOOOOBO.',
+            '.OBBBBBBBBBBO.',
+            '.OBBDBBBBBDBO.',
+            'LOBDDDBBBDBBO.',
+            'LOBBDBBBBBBBO.',
+            '.OBBBBBBSSBBO.',
+            '..OOOOOOOOOO..',
+            '...LL....LL...',
+            '..LLL...LLL...',
         ],
     },
     pc_gaming: {
@@ -65,8 +75,9 @@ export const TYPE_BUDDIES: Record<Kind, Buddy> = {
 };
 
 /** The buddy as an SVG of square pixels. `px` is the size of one pixel. */
-export const PixelBuddy: FC<{ kind: Kind; px?: number; className?: string }> = ({ kind, px = 3, className = '' }) => {
+export const PixelBuddy: FC<{ kind: Kind; px?: number; className?: string }> = ({ kind, px: pxIn, className = '' }) => {
     const b = TYPE_BUDDIES[kind];
+    const px = b.px ?? pxIn ?? 3;
     const rows = b.art;
     const w = Math.max(...rows.map((r) => r.length));
     const rects: ReactNode[] = [];
@@ -77,7 +88,7 @@ export const PixelBuddy: FC<{ kind: Kind; px?: number; className?: string }> = (
                 rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} className="type-buddy-mimic" fill="#8b5cf6" />);
                 return;
             }
-            const fill = ch === 'c' ? b.accent : (INK[ch] ?? INK.w);
+            const fill = ch === 'c' ? b.accent : (b.ink?.[ch] ?? INK[ch] ?? INK.w);
             rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} className={ch === 'c' ? 'type-buddy-blink' : undefined} />);
         });
     });
