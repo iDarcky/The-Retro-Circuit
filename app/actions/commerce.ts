@@ -9,6 +9,7 @@
 import { createClient } from "../../lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { revalidateCatalogueCollections } from "../../lib/revalidate-console";
+import { aliexpressApiReady, aliexpressItemId, generateAliExpressLinks, isOwnAliExpressShortLink } from "../../lib/aliexpress";
 
 export interface AsinRow {
     variant_id: string;
@@ -161,7 +162,7 @@ export const addConsoleVendorLink = async (
     // Exception: AliExpress Portals short links (s.click.aliexpress.com/e/_xxx). Portals has
     // no deep-link pattern we can apply ourselves, so the owner makes these in the Portals
     // link generator and pastes them here by hand. The sheets never contained them.
-    const ownAliExpressLink = /^https:\/\/s\.click\.aliexpress\.com\/e\/_[A-Za-z0-9]+\/?$/i.test(clean);
+    const ownAliExpressLink = isOwnAliExpressShortLink(clean);
     if (!ownAliExpressLink && (
         /[?&](tag|aff|affiliate_id|clickid|irclickid|custlinkid|pubid|publisher)=/i.test(clean)
         || /(s\.click\.aliexpress|rover\.ebay|affiliate-transfer|amzn\.to)/i.test(clean))) {
@@ -169,6 +170,20 @@ export const addConsoleVendorLink = async (
             success: false,
             message: 'That URL carries affiliate tracking. Paste the plain product URL — the site adds our own tag.',
         };
+    }
+
+    // A plain AliExpress product link is converted to our tracked link on the way in, when
+    // the Affiliates API is set up. If the API is down the plain link is stored and the
+    // "Tag AliExpress links" sweep at /admin/revenue picks it up later.
+    let toStore = clean;
+    const itemId = aliexpressItemId(clean);
+    if (itemId && aliexpressApiReady()) {
+        try {
+            const tagged = (await generateAliExpressLinks([itemId])).get(itemId);
+            if (tagged) toStore = tagged;
+        } catch (e: any) {
+            console.error('[API] addConsoleVendorLink AliExpress convert:', e?.message);
+        }
     }
 
     try {
@@ -184,7 +199,7 @@ export const addConsoleVendorLink = async (
         const { data: row, error } = await supabase.from('console_links').insert([{
             console_id: consoleId,
             kind: 'vendor',
-            url: clean,
+            url: toStore,
             label: label.trim() || null,
             sort_order: (last?.sort_order ?? -1) + 1,
             // Typed in by hand, so it is approved by the act of adding it. Only the
@@ -387,6 +402,81 @@ export const setConsoleLinksApproval = async (
             revalidateCatalogueCollections();
         }
         return { success: true };
+    } catch (e: any) {
+        return { success: false, message: e.message };
+    }
+};
+
+/* ---------------------------------------------------------------------------
+ * ALIEXPRESS TAGGING
+ * ------------------------------------------------------------------------- */
+
+/** Admin: how many stored AliExpress links are still plain (earn nothing). */
+export const countUntaggedAliExpressLinks = async (): Promise<number> => {
+    try {
+        const supabase = await createClient();
+        const { data, error } = await supabase
+            .from('console_links')
+            .select('url')
+            .ilike('url', '%aliexpress.%/item/%');
+        if (error) return 0;
+        return (data || []).filter((r: any) => aliexpressItemId(r.url)).length;
+    } catch {
+        return 0;
+    }
+};
+
+/**
+ * Admin: convert every plain AliExpress product link in console_links into our tracked
+ * link, in place. Approval is left as it was. Links the API can't convert (delisted or
+ * not in the programme) stay plain and are counted as skipped.
+ */
+export const tagAliExpressLinks = async (): Promise<{ success: boolean; message: string; tagged?: number; skipped?: number }> => {
+    if (!aliexpressApiReady()) {
+        return { success: false, message: 'The AliExpress API is not set up yet (keys in Vercel and tracking ID in config).' };
+    }
+    try {
+        const supabase = await createClient();
+        const { data: rows, error } = await supabase
+            .from('console_links')
+            .select('id, url, console_id')
+            .ilike('url', '%aliexpress.%/item/%');
+        if (error) return { success: false, message: error.message };
+
+        const plain = (rows || [])
+            .map((r: any) => ({ ...r, itemId: aliexpressItemId(r.url) }))
+            .filter((r: any) => r.itemId);
+        if (plain.length === 0) return { success: true, message: 'Every AliExpress link is already tagged.', tagged: 0, skipped: 0 };
+
+        const links = await generateAliExpressLinks(plain.map((r: any) => r.itemId));
+
+        let tagged = 0;
+        const touched = new Set<string>();
+        for (const r of plain) {
+            const link = links.get(r.itemId);
+            if (!link) continue;
+            const { error: upErr } = await supabase.from('console_links').update({ url: link }).eq('id', r.id);
+            if (upErr) return { success: false, message: `Stopped after ${tagged}: ${upErr.message}`, tagged };
+            tagged++;
+            touched.add(r.console_id);
+        }
+
+        if (touched.size > 0) {
+            const { data: cs } = await supabase
+                .from('consoles').select('slug, status').in('id', Array.from(touched));
+            let anyPublished = false;
+            for (const c of cs || []) {
+                if (c.status === 'published' && c.slug) { revalidatePath(`/consoles/${c.slug}`); anyPublished = true; }
+            }
+            if (anyPublished) revalidateCatalogueCollections();
+        }
+        const skipped = plain.length - tagged;
+        return {
+            success: true,
+            message: `Tagged ${tagged} link${tagged === 1 ? '' : 's'}.` + (skipped ? ` ${skipped} couldn't be converted (product gone or not in the programme).` : ''),
+            tagged,
+            skipped,
+        };
     } catch (e: any) {
         return { success: false, message: e.message };
     }

@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/server';
-import { fetchAsinWorklist, fetchBuyLinkWorklist, fetchLinkReview } from '../../actions/commerce';
+import { countUntaggedAliExpressLinks, fetchAsinWorklist, fetchBuyLinkWorklist, fetchLinkReview } from '../../actions/commerce';
+import { aliexpressApiReady } from '../../../lib/aliexpress';
+import TagAliExpressButton from '../../../components/admin/TagAliExpressButton';
 import { fetchBuyClicks } from '../../actions/admin-hub';
 import RevenueClient from '../../../components/admin/RevenueClient';
 import HubClicks from '../../../components/admin/HubClicks';
@@ -23,11 +25,12 @@ export default async function RevenueAdminPage({ searchParams }: { searchParams:
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
     if (profile?.role !== 'admin') redirect('/');
 
-    const [clicks, asinRows, buyLinkRows, linkReview] = await Promise.all([
+    const [clicks, asinRows, buyLinkRows, linkReview, untaggedAli] = await Promise.all([
         fetchBuyClicks(),
         fetchAsinWorklist(),
         fetchBuyLinkWorklist(),
         fetchLinkReview(),
+        countUntaggedAliExpressLinks(),
     ]);
     const noPath = buyLinkRows.filter(r => r.status === 'published' && !r.has_asin && r.vendor_count === 0).length;
     const perDay = clicks ? clicks.daily.map(d => Object.values(d.byShop).reduce((a, b) => a + b, 0)) : [];
@@ -63,6 +66,7 @@ export default async function RevenueAdminPage({ searchParams }: { searchParams:
                 {noPath > 0 ? `${noPath} published console${noPath === 1 ? ' has' : 's have'} no buy path. ` : ''}
                 Paste plain product links. Affiliate tags are added by the site, so a pasted tag is rejected.
             </p>
+            <TagAliExpressButton untagged={untaggedAli} ready={aliexpressApiReady()} />
             {/* useSearchParams needs a Suspense boundary on a statically-analysed route. */}
             <Suspense fallback={<div className="text-ds-label text-fg-muted">Loading…</div>}>
                 <RevenueClient asinRows={asinRows} buyLinkRows={buyLinkRows} linkReview={linkReview} />
