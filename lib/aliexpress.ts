@@ -18,8 +18,20 @@ const METHOD = 'aliexpress.affiliate.link.generate';
 /** The API takes a comma-separated list; keep batches small so one bad URL costs little. */
 const BATCH = 20;
 
-/** A plain AliExpress product page we know how to convert: .../item/<id>.html */
-const ITEM_RE = /^https?:\/\/([a-z]+\.)?aliexpress\.(com|us)\/item\/(\d+)\.html/i;
+/** A plain AliExpress product page we know how to convert: .../item/<id>.html or .../i/<id>.html */
+const ITEM_RE = /^https?:\/\/([a-z]+\.)?aliexpress\.(com|us)\/(?:item|i)\/(\d+)\.html/i;
+
+/**
+ * aliexpress.us (and some /i/ links) show a different id for the same product: the global
+ * id plus 2^51. 3256806634518300 on .us is 1005006820833052 on .com (checked by opening
+ * it). The Affiliates API only knows the global id, so we map back before converting.
+ */
+const US_OFFSET = BigInt(2) ** BigInt(51);
+function globalId(id: string): string {
+    // Only the 3256... range is known to be shifted; leave every other id alone.
+    if (!/^3256\d{12}$/.test(id)) return id;
+    return (BigInt(id) - US_OFFSET).toString();
+}
 
 export const isOwnAliExpressShortLink = (url: string): boolean =>
     /^https:\/\/s\.click\.aliexpress\.com\/e\/_[A-Za-z0-9]+\/?$/i.test(url.trim());
@@ -27,7 +39,7 @@ export const isOwnAliExpressShortLink = (url: string): boolean =>
 /** The product id of a plain AliExpress product URL, or null. */
 export function aliexpressItemId(url: string): string | null {
     const m = url.trim().match(ITEM_RE);
-    return m ? m[3] : null;
+    return m ? globalId(m[3]) : null;
 }
 
 /** The clean product URL we send to the API (no tracking or variant junk in the query). */

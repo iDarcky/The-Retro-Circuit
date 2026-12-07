@@ -418,7 +418,7 @@ export const countUntaggedAliExpressLinks = async (): Promise<number> => {
         const { data, error } = await supabase
             .from('console_links')
             .select('url')
-            .ilike('url', '%aliexpress.%/item/%');
+            .ilike('url', '%aliexpress.%');
         if (error) return 0;
         return (data || []).filter((r: any) => aliexpressItemId(r.url)).length;
     } catch {
@@ -440,7 +440,7 @@ export const tagAliExpressLinks = async (): Promise<{ success: boolean; message:
         const { data: rows, error } = await supabase
             .from('console_links')
             .select('id, url, console_id')
-            .ilike('url', '%aliexpress.%/item/%');
+            .ilike('url', '%aliexpress.%');
         if (error) return { success: false, message: error.message };
 
         const plain = (rows || [])
