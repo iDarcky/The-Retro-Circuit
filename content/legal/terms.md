@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Last updated:** March 2026
+**Last updated:** December 2026
 
 We are **The Retro Circuit** ("we", "us", "our"). We operate the website [theretrocircuit.com](https://theretrocircuit.com) (the "Site"). You can contact us at [hello@theretrocircuit.com](mailto:hello@theretrocircuit.com).
 
@@ -52,9 +52,11 @@ The materials contained on this site — including the architecture, code, desig
 
 ## 7. Affiliate links
 
-The Site contains affiliate links to third-party retailers, including Amazon. When you click one of these links and make a purchase, we may earn a small commission at no additional cost to you. We only link to products that are genuinely relevant to the content on the Site. We are not responsible for the content, policies, or practices of any third-party websites.
+The Site contains affiliate links to third-party retailers, including Amazon and AliExpress. When you click one of these links and make a purchase, we may earn a small commission at no additional cost to you. We only link to products that are genuinely relevant to the content on the Site. We are not responsible for the content, policies, or practices of any third-party websites.
 
 *The Retro Circuit is a participant in the Amazon Associates Programme, an affiliate advertising programme designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.*
+
+*The Retro Circuit is also a member of the AliExpress Affiliate Programme and may earn a commission on purchases made through AliExpress links.*
 
 ---
 

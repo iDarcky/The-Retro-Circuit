@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** November 2026
+**Last updated:** December 2026
 
 We are **The Retro Circuit** ("we", "us", "our"). We operate the website [theretrocircuit.com](https://theretrocircuit.com). This Privacy Policy explains what data we collect, why we collect it, and how we handle it.
 
@@ -57,9 +57,11 @@ All third-party processors are bound by data processing agreements and handle yo
 
 ## 5. Affiliate links
 
-The Site contains affiliate links to Amazon and other retailers. When you click an affiliate link, you leave our Site and are subject to the privacy policy of the destination site. We do not share your personal data with affiliate partners.
+The Site contains affiliate links to Amazon, AliExpress and other retailers. When you click an affiliate link, you leave our Site and are subject to the privacy policy of the destination site. We do not share your personal data with affiliate partners.
 
 *The Retro Circuit is a participant in the Amazon Associates Programme.*
+
+*The Retro Circuit is also a member of the AliExpress Affiliate Programme and may earn a commission on purchases made through AliExpress links.*
 
 ---
 
