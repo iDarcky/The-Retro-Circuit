@@ -23,6 +23,7 @@ import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import { storageLabel } from '../../lib/utils/storage';
 import CheckedBit from './CheckedBit';
+import TypeRibbon, { isTypeKind } from './TypeRibbon';
 import PlayTodayBox from './PlayTodayBox';
 import type { PlayToday } from '../../lib/consoles/play-today';
 
@@ -59,7 +60,7 @@ const priceOf = (v?: Merged | null): number | null => {
 };
 
 /* ---------- Photo: arrows, position bars and swipe when there is more than one ---------- */
-const Photo: FC<{ shots: Shot[]; name: string; pixel: boolean; className?: string }> = ({ shots, name, pixel, className = '' }) => {
+const Photo: FC<{ shots: Shot[]; name: string; pixel: boolean; kind?: string | null; className?: string }> = ({ shots, name, pixel, kind, className = '' }) => {
     const [i, setI] = useState(0);
     const startX = useRef<number | null>(null);
     const n = shots.length;
@@ -91,6 +92,7 @@ const Photo: FC<{ shots: Shot[]; name: string; pixel: boolean; className?: strin
             ) : (
                 <span className="font-mono text-ds-label text-fg-muted">No photo yet</span>
             )}
+            {isTypeKind(kind) && <TypeRibbon kind={kind} />}
             {n > 1 && (
                 <>
                     {([-1, 1] as const).map((d) => (
@@ -327,7 +329,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                 <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-stretch">
                     {/* On desktop the photo stretches to the buy box's height, so no gap opens under it. */}
                     <div className="mx-auto w-full max-w-[420px] lg:max-w-none lg:flex">
-                        <Photo shots={shots} name={c.name} pixel={pixelFallback} className="lg:aspect-auto lg:min-h-[320px] lg:h-full" />
+                        <Photo shots={shots} name={c.name} pixel={pixelFallback} kind={c.device_category} className="lg:aspect-auto lg:min-h-[320px] lg:h-full" />
                     </div>
 
                     <div className="mt-6 lg:mt-0">
