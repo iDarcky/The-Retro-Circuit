@@ -129,7 +129,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
             {/* The numbers that matter, at a glance. */}
             <div className="mt-5">
                 <StatRow>
-                    <StatTile label="Buy clicks, 7 days" href="/admin/revenue"
+                    <StatTile label="Buy clicks, 7 days" href="/admin/insights"
                         value={clicks ? clicks.week : '-'}
                         sub={clicks ? <Delta now={clicks.week} before={clicks.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Counter unavailable</span>}
                         foot={clicks && <Spark values={perDay.slice(-14)} label="Buy clicks per day, last 14 days" />} />
@@ -149,7 +149,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
                 <Panel title="Buy clicks, last 30 days" className="lg:col-span-2"
-                    action={<Link href="/admin/revenue" className="hover:text-fg">All buy clicks →</Link>}>
+                    action={<Link href="/admin/insights" className="hover:text-fg">All buy clicks →</Link>}>
                     {clicks === null ? (
                         <p className="text-ds-label font-normal text-fg-muted">Couldn’t read the click counter right now.</p>
                     ) : (
@@ -158,7 +158,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                                 <span className="text-ds-label font-normal text-fg-secondary"><span className="text-fg font-semibold tabular-nums">{clicks.monthTotal}</span> clicks to shops</span>
                                 <ShopLegend clicks={clicks} />
                             </div>
-                            <DailyClicks clicks={clicks} height="h-56" hrefFor={d => `/admin/revenue?day=${d}#hub-clicks`} />
+                            <DailyClicks clicks={clicks} height="h-56" hrefFor={d => `/admin/insights?day=${d}`} />
                         </>
                     )}
                 </Panel>
@@ -194,7 +194,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                     </div>
                 </Panel>
 
-                <Panel title="Most clicked consoles" action={<Link href="/admin/revenue" className="hover:text-fg">Details →</Link>}>
+                <Panel title="Most clicked consoles" action={<Link href="/admin/insights" className="hover:text-fg">Details →</Link>}>
                     {!clicks || clicks.byConsole.length === 0 ? (
                         <p className="text-ds-label font-normal text-fg-muted">No clicks in the last 30 days.</p>
                     ) : (

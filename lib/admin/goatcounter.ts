@@ -62,3 +62,70 @@ export async function fetchGoatCounterWeek(): Promise<TrafficSummary | null> {
         return null;
     }
 }
+
+/** One period (last 7 or 30 days) with the period before it, for the Insights page. */
+export interface VisitorPeriod {
+    total: number;
+    previous: number;
+    refs: { name: string; count: number }[];
+    phone: number;
+    desktop: number;
+}
+
+export interface VisitorData {
+    /** Visitors per UTC day, oldest first, Romania taken out in proportion (see below). */
+    daily: { day: string; count: number }[];
+    periods: Record<'7' | '30', VisitorPeriod>;
+}
+
+/**
+ * 60 days of visitor numbers for /admin/insights. GoatCounter can only split by country
+ * over a range, not per day, so each day's count is scaled by the share of visits in the
+ * last 60 days that did not come from Romania. Period totals take Romania out exactly.
+ */
+export async function fetchGoatCounterInsights(): Promise<VisitorData | null> {
+    const token = process.env.GOATCOUNTER_API_TOKEN;
+    if (!token) return null;
+    try {
+        const now = new Date();
+        const ago = (n: number) => new Date(now.getTime() - n * 86400000);
+        const range = (a: Date, b: Date) => `start=${day(a)}&end=${day(b)}`;
+        const own = (loc: any) => (loc?.stats || []).find((l: any) => l.id === EXCLUDE_COUNTRY)?.count ?? 0;
+
+        const [total60, loc60, ...rest] = await Promise.all([
+            gc(`/stats/total?${range(ago(59), now)}`, token),
+            gc(`/stats/locations?${range(ago(59), now)}&limit=100`, token),
+            ...[7, 30].flatMap(n => [
+                gc(`/stats/total?${range(ago(n - 1), now)}`, token),
+                gc(`/stats/locations?${range(ago(n - 1), now)}&limit=100`, token),
+                gc(`/stats/total?${range(ago(2 * n - 1), ago(n))}`, token),
+                gc(`/stats/locations?${range(ago(2 * n - 1), ago(n))}&limit=100`, token),
+                gc(`/stats/toprefs?${range(ago(n - 1), now)}&limit=10`, token),
+                gc(`/stats/sizes?${range(ago(n - 1), now)}&limit=20`, token),
+            ]),
+        ]);
+
+        const all60 = total60?.total ?? 0;
+        const share = all60 ? Math.max(0, all60 - own(loc60)) / all60 : 1;
+        const daily = (total60?.stats || []).map((s: any) => ({ day: s.day, count: Math.round((s.daily ?? 0) * share) }));
+
+        const period = (i: number): VisitorPeriod => {
+            const [tot, loc, prevTot, prevLoc, refs, sizes] = rest.slice(i * 6, i * 6 + 6);
+            let phone = 0, desktop = 0;
+            for (const s of sizes?.stats || []) {
+                if (/phone/i.test(s.name || '')) phone += s.count ?? 0;
+                else if (!/unknown/i.test(s.name || '')) desktop += s.count ?? 0;
+            }
+            return {
+                total: Math.max(0, (tot?.total ?? 0) - own(loc)),
+                previous: Math.max(0, (prevTot?.total ?? 0) - own(prevLoc)),
+                refs: (refs?.stats || []).map((r: any) => ({ name: r.name || '(direct or unknown)', count: r.count ?? 0 })),
+                phone, desktop,
+            };
+        };
+        return { daily, periods: { '7': period(0), '30': period(1) } };
+    } catch (e: any) {
+        console.error('[insights] goatcounter:', e?.message ?? e);
+        return null;
+    }
+}

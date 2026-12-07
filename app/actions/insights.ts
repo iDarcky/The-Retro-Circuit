@@ -1,29 +1,37 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
 import { QUESTIONS } from '../../lib/finder/questions';
+import { shopName, buttonName, consoleResolver } from '../../lib/admin/clicks';
+import { fetchGoatCounterInsights, type VisitorData } from '../../lib/admin/goatcounter';
 
-/* "What people look for" (/admin/insights): the site_events log turned into short lists.
- * site_events is insert-only for the public, so it is read with the service client after
- * the admin check. */
+/* The Insights page (/admin/insights): buy clicks, what people look for, visitors and
+ * earnings in one place (owner, 2026-12-07). The server sends 60 days of raw rows and the
+ * page does the counting, so picking a day or switching 7/30 days needs no round trip.
+ * site_events and outbound_clicks are insert-only for the public, so they are read with
+ * the service client after the admin check. */
 
-export interface Count { label: string; n: number; extra?: string }
-
-export interface Insights {
-    days: number;
-    total: number;
-    searches: number;
-    topSearches: Count[];
-    noResults: Count[];
-    finderSteps: { step: number; question: string; answers: number; top: string }[];
-    finderResults: number;
-    finderNoMatch: number;
-    finderPicks: Count[];
-    vsPairs: Count[];
-    notFound: Count[];
-    via: Count[];
+export interface InsightClick {
+    at: string; day: string; shop: string; button: string; name: string; slug: string | null;
+    from: string; device: string | null; via: string | null; price: number | null;
 }
+export interface InsightEvent { day: string; name: string; props: Record<string, any>; device: string | null }
+export interface Earning { month: string; shop: 'amazon' | 'aliexpress'; amount: number }
+
+export interface InsightsData {
+    days: string[];
+    clicks: InsightClick[];
+    events: InsightEvent[];
+    finderQuestions: string[];
+    visitors: VisitorData | null;
+    hasVisitorToken: boolean;
+    earnings: Earning[];
+}
+
+const DAY = 86400000;
+const SPAN = 60;
 
 async function isAdmin(): Promise<boolean> {
     const supabase = await createClient();
@@ -33,107 +41,89 @@ async function isAdmin(): Promise<boolean> {
     return profile?.role === 'admin';
 }
 
-const top = (m: Map<string, number>, n = 15, extra?: Map<string, string>): Count[] =>
-    [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([label, c]) => ({ label, n: c, extra: extra?.get(label) }));
-
-const bump = (m: Map<string, number>, k: string | null | undefined) => {
-    if (!k) return;
-    m.set(k, (m.get(k) ?? 0) + 1);
-};
-
 // Paths that are only ever bots probing for other software, so the 404 list stays useful.
 const PROBE = /\.(php|asp|aspx|env|git|sql|bak|xml|txt|ini|cgi)(\?|$)|wp-|wordpress|xmlrpc|\/\.well-known|\/cgi-bin|phpmyadmin/i;
 
-export async function fetchInsights(days = 30): Promise<Insights | null> {
+export async function fetchInsightsData(): Promise<InsightsData | null> {
     if (!(await isAdmin())) return null;
     const admin = createAdminClient();
-    const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
 
-    const rows: { name: string; props: any }[] = [];
-    for (let page = 0; page < 50; page++) {
-        const { data, error } = await admin.from('site_events')
-            .select('name, props')
-            .gte('created_at', since)
-            .order('id', { ascending: true })
-            .range(page * 1000, page * 1000 + 999);
-        if (error) return null;
-        rows.push(...(data ?? []));
-        if (!data || data.length < 1000) break;
-    }
-    const { data: clicks } = await admin.from('outbound_clicks')
-        .select('via').gte('created_at', since).eq('is_shop', true).limit(50000);
+    const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime();
+    const days = Array.from({ length: SPAN }, (_, i) => new Date(today - (SPAN - 1 - i) * DAY).toISOString().slice(0, 10));
+    const since = days[0] + 'T00:00:00Z';
 
-    const searches = new Map<string, number>();
-    const searchTo = new Map<string, string>();
-    const none = new Map<string, number>();
-    const answers = new Map<number, Map<string, number>>();
-    const picks = new Map<string, number>();
-    const pairs = new Map<string, number>();
-    const missing = new Map<string, number>();
-    const missingFrom = new Map<string, string>();
-    let searchCount = 0, finderResults = 0, finderNoMatch = 0;
-
-    for (const r of rows) {
-        const p = r.props ?? {};
-        switch (r.name) {
-            case 'search': {
-                searchCount++;
-                const q = String(p.q ?? '').trim();
-                bump(searches, q);
-                if (p.results === 0) bump(none, q);
-                if (p.to && !searchTo.has(q)) searchTo.set(q, String(p.to));
-                break;
-            }
-            case 'search_none': bump(none, String(p.q ?? '').trim()); break;
-            case 'finder_answer': {
-                const step = Number(p.step);
-                if (!step) break;
-                const m = answers.get(step) ?? new Map<string, number>();
-                bump(m, String(p.answer ?? ''));
-                answers.set(step, m);
-                break;
-            }
-            case 'finder_results': finderResults++; if (!p.count) finderNoMatch++; break;
-            case 'finder_pick': if (p.slug) bump(picks, `${p.slug} (${p.action})`); break;
-            case 'vs_pick': if (p.a && p.b) bump(pairs, [p.a, p.b].sort().join(' vs ')); break;
-            case 'not_found': {
-                const url = String(p.url ?? '');
-                if (!url || PROBE.test(url)) break;
-                bump(missing, url);
-                if (p.from && !missingFrom.has(url)) missingFrom.set(url, `from ${p.from}`);
-                break;
-            }
+    const readEvents = async () => {
+        const rows: any[] = [];
+        for (let page = 0; page < 50; page++) {
+            const { data, error } = await admin.from('site_events')
+                .select('created_at, name, props, device')
+                .gte('created_at', since)
+                .order('id', { ascending: true })
+                .range(page * 1000, page * 1000 + 999);
+            if (error) throw error;
+            rows.push(...(data ?? []));
+            if (!data || data.length < 1000) break;
         }
+        return rows;
+    };
+
+    try {
+        const [events, clicks, consoleOf, visitors, earnings] = await Promise.all([
+            readEvents(),
+            admin.from('outbound_clicks')
+                .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
+                .gte('created_at', since).eq('is_shop', true).order('created_at', { ascending: false }).limit(50000),
+            consoleResolver(admin),
+            fetchGoatCounterInsights(),
+            admin.from('earnings').select('month, shop, amount_usd').order('month', { ascending: false }).limit(48),
+        ]);
+        if (clicks.error) throw clicks.error;
+
+        // Finder answer ids to the labels people saw.
+        const labelOf = (step: number, id: string) => {
+            const q = QUESTIONS[step - 1];
+            return id.split(',').map((x) => q?.options.find((o) => o.id === x)?.label ?? x).join(', ');
+        };
+
+        return {
+            days,
+            clicks: (clicks.data ?? []).map((r: any) => {
+                const c = consoleOf(r);
+                return {
+                    at: r.created_at, day: String(r.created_at).slice(0, 10), shop: shopName(r.to_host || ''),
+                    button: buttonName(r.placement), name: c.name, slug: c.slug, from: r.from_path || '',
+                    device: r.device ?? null, via: r.via ?? null, price: r.price_usd == null ? null : Number(r.price_usd),
+                };
+            }),
+            events: events
+                .filter((r) => !(r.name === 'not_found' && PROBE.test(String(r.props?.url ?? ''))))
+                .map((r) => {
+                    const props = { ...(r.props ?? {}) };
+                    if (r.name === 'finder_answer' && props.step && props.answer != null) props.label = labelOf(Number(props.step), String(props.answer));
+                    return { day: String(r.created_at).slice(0, 10), name: r.name, props, device: r.device ?? null };
+                }),
+            finderQuestions: QUESTIONS.map((q) => q.question),
+            visitors,
+            hasVisitorToken: !!process.env.GOATCOUNTER_API_TOKEN,
+            earnings: (earnings.data ?? []).map((e: any) => ({ month: String(e.month).slice(0, 7), shop: e.shop, amount: Number(e.amount_usd) })),
+        };
+    } catch (e: any) {
+        console.error('[insights]', e?.message ?? e);
+        return null;
     }
+}
 
-    // Answer ids to the labels people saw.
-    const labelOf = (step: number, id: string) => {
-        const q = QUESTIONS[step - 1];
-        return id.split(',').map((x) => q?.options.find((o) => o.id === x)?.label ?? x).join(', ');
-    };
-    const finderSteps = QUESTIONS.map((q, i) => {
-        const m = answers.get(i + 1) ?? new Map<string, number>();
-        const n = [...m.values()].reduce((a, b) => a + b, 0);
-        const best = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
-        return { step: i + 1, question: q.question, answers: n, top: best ? `${labelOf(i + 1, best[0])} (${best[1]})` : '' };
-    });
-
-    const via = new Map<string, number>();
-    for (const c of clicks ?? []) bump(via, (c as any).via ?? 'none');
-    const VIA_LABEL: Record<string, string> = { finder: 'After the Finder', search: 'After a search', vs: 'After VS', none: 'Straight from a page' };
-
-    return {
-        days,
-        total: rows.length,
-        searches: searchCount,
-        topSearches: top(searches, 20, searchTo),
-        noResults: top(none, 20),
-        finderSteps,
-        finderResults,
-        finderNoMatch,
-        finderPicks: top(picks, 10),
-        vsPairs: top(pairs, 15),
-        notFound: top(missing, 20, missingFrom),
-        via: top(via, 4).map((c) => ({ ...c, label: VIA_LABEL[c.label] ?? c.label })),
-    };
+/** Save (or clear, with null) one month's earnings for one shop. month is YYYY-MM. */
+export async function saveEarning(month: string, shop: 'amazon' | 'aliexpress', amount: number | null): Promise<{ ok: boolean; error?: string }> {
+    if (!(await isAdmin())) return { ok: false, error: 'Not allowed' };
+    if (!/^\d{4}-\d{2}$/.test(month) || !['amazon', 'aliexpress'].includes(shop)) return { ok: false, error: 'Bad month or shop' };
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 1e7)) return { ok: false, error: 'Bad amount' };
+    const admin = createAdminClient();
+    const key = { month: `${month}-01`, shop };
+    const { error } = amount === null
+        ? await admin.from('earnings').delete().match(key)
+        : await admin.from('earnings').upsert({ ...key, amount_usd: Math.round(amount * 100) / 100, updated_at: new Date().toISOString() });
+    if (error) return { ok: false, error: error.message };
+    revalidatePath('/admin/insights');
+    return { ok: true };
 }
