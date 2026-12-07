@@ -90,6 +90,7 @@ export const ConsoleSchema = z.object({
   release_status: safeEnum(['released', 'upcoming', 'rumoured', 'discontinued']),
   is_featured: safeBoolean,
   archived_official_url: safeString,
+  official_url: safeString,
 });
 
 // Every column below except the counts, booleans and free text is a Postgres enum, so all

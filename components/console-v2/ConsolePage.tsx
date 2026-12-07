@@ -7,7 +7,9 @@ import { ChevronLeft, ChevronRight, Info, Plus, Minus } from 'lucide-react';
 import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
-import { pickBuyTarget, getBuyUrl, vendorName } from '../../lib/affiliate';
+import { pickShops, withAffiliate, vendorName } from '../../lib/affiliate';
+import ShopButtons from '../shop/ShopButtons';
+import ConsoleLinksSection, { type LinkGroup } from './ConsoleLinksSection';
 import { circuitScore, percentileOf, bandOf, BAND_LABELS, MIN_POPULATION_FOR_RANK } from '../../lib/scoring/circuit-score';
 import { variantLabel } from '../../lib/variants/label';
 import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
@@ -26,7 +28,7 @@ import type { PlayToday } from '../../lib/consoles/play-today';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
- *   · About · Playability, then Specs · Similar handhelds. Other shops sit under Buy.
+ *   · About · Playability, then Specs · Links · Similar handhelds.
  * plus a bar that sticks once the top scrolls away. Phones use the same order. */
 
 export interface Shot { id: string; url: string; alt_text: string | null }
@@ -149,7 +151,9 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
        specs and checked by hand. */
     const own = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x) => typeof x === 'string' && x.trim()) as string[] : []);
     const prosCons = { pros: own((c as any).pros), cons: own((c as any).cons) };
-    const archivedOfficial = /^https:\/\//.test(String(c.archived_official_url ?? '')) ? c.archived_official_url! : null;
+    const httpsOnly = (u: unknown) => (/^https:\/\/\S+$/.test(String(u ?? '')) ? String(u) : null);
+    const archivedOfficial = httpsOnly(c.archived_official_url);
+    const officialPage = httpsOnly((c as any).official_url);
 
     /* Facts */
     const brand = c.manufacturer?.name;
@@ -198,19 +202,39 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     };
 
     const discontinued = (c as any).release_status === 'discontinued';
-    const buy = discontinued ? null : pickBuyTarget({
+    /* Shops: Amazon and AliExpress as equal buttons (owner, 2026-12-07). */
+    const shops = discontinued ? [] : pickShops({
         asin: variant?.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links,
     });
     const compareUrl = `/arena/${c.slug}${(variant as any)?.slug ? `-${(variant as any).slug}` : ''}-vs-select`;
-    /* Other approved shops, shown under Buy. Amazon is rebuilt through getBuyUrl so the
-     * affiliate tag applies; the one already behind the Buy button is skipped. */
-    const shops = (c.links ?? [])
-        .filter((l: any) => l.approved && l.kind === 'vendor' && l.url)
-        .map((l: any) => ({
-            url: /amazon\./i.test(l.url) ? (getBuyUrl({ name: c.name, manufacturer: brand }) ?? l.url) : l.url,
-            label: vendorName(l.url),
-        }))
-        .filter((l, i, all) => l.url !== buy?.url && all.findIndex((x) => x.label === l.label) === i);
+
+    /* Links section: plain links, grouped. Only approved rows from console_links. */
+    const approvedLinks = ((c.links ?? []) as any[]).filter((l) => l.approved && l.url);
+    const shopLinks = [
+        ...shops.filter((sh) => sh.confidence === 'direct').map((sh) => ({ url: sh.url, label: sh.vendor, sponsored: true })),
+        ...approvedLinks
+            .filter((l) => l.kind === 'vendor' && !/amazon\.|aliexpress\./i.test(l.url))
+            .map((l) => ({ url: withAffiliate(l.url), label: l.label || vendorName(l.url), sponsored: true })),
+    ].filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i);
+    const brandSite = httpsOnly(c.manufacturer?.website?.startsWith('http') ? c.manufacturer.website : c.manufacturer?.website ? `https://${c.manufacturer.website}` : null);
+    const linkGroups: LinkGroup[] = [
+        { title: 'Shops', links: shopLinks },
+        {
+            title: 'Official',
+            links: [
+                officialPage && { url: officialPage, label: 'Official page' },
+                archivedOfficial && { url: archivedOfficial, label: 'Official page, archived (Wayback Machine)' },
+                brandSite && { url: brandSite, label: `${brand ?? 'Brand'} website` },
+            ].filter(Boolean) as LinkGroup['links'],
+        },
+        {
+            title: 'Reviews',
+            links: approvedLinks
+                .filter((l) => l.kind === 'video_review' || l.kind === 'written_review')
+                .sort((x, y) => (x.sort_order ?? 0) - (y.sort_order ?? 0))
+                .map((l) => ({ url: l.url, label: `${l.label || vendorName(l.url)} · ${l.kind === 'video_review' ? 'video' : 'written'}` })),
+        },
+    ];
 
     /* Sticky bar appears once the top has scrolled away. */
     const { ref: barRef, past } = useScrollRoot(560);
@@ -227,24 +251,6 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
             </h1>
             {meta && <p className="mt-3 font-mono text-ds-label text-fg-muted">{meta}</p>}
         </>
-    );
-
-    const buyButton = (compact = false) => buy && (
-        <a
-            href={buy.url}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            data-placement={compact ? 'console_sticky' : 'console_buy'}
-            data-product={c.name}
-            data-price={price ?? undefined}
-            className={`flex items-center justify-center font-mono transition-colors ${compact ? 'px-3 h-9 text-ds-caption' : 'px-4 py-3 text-ds-label'} ${
-                buy.confidence === 'direct'
-                    ? (compact ? 'bg-fg text-surface-page hover:bg-fg-secondary' : 'border border-fg-muted text-fg hover:bg-fg hover:text-surface-page')
-                    : 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg'
-            }`}
-        >
-            {buy.confidence === 'direct' ? `Buy on ${buy.vendor}` : `Search ${buy.vendor}`}
-        </a>
     );
 
     return (
@@ -268,8 +274,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         {variants.length > 1 && <div className="font-mono text-ds-caption text-fg-muted truncate">{variantLabel(variant?.variant_name)}</div>}
                     </div>
                     <div className="ml-auto flex items-center gap-3 shrink-0">
-                        {price && <span className="font-mono text-ds-label text-fg tabular-nums">${price}</span>}
-                        {buyButton(true)}
+                        {price && <span className="hidden sm:inline font-mono text-ds-label text-fg tabular-nums">${price}</span>}
+                        <ShopButtons shops={shops} placement="console_sticky" product={c.name} price={price} size="sm" label="short" className="!gap-1.5" />
                     </div>
                 </div>
             </div>
@@ -389,29 +395,20 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                                     </>
                                 )}
                             </div>
-                            <div className="px-4 py-4 sm:col-span-2 flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
-                                <Link href={compareUrl} className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
-                                    Compare in VS Mode
-                                </Link>
-                                {buyButton()}
-                                {discontinued && (
-                                    <div className="flex items-center justify-center px-4 py-3 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">Discontinued</div>
-                                )}
+                            <div className="px-4 py-4 sm:col-span-2 flex flex-col gap-2">
+                                <div className="flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
+                                    <Link href={compareUrl} className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
+                                        Compare in VS Mode
+                                    </Link>
+                                    {discontinued && (
+                                        <div className="flex items-center justify-center px-4 py-3 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">Discontinued</div>
+                                    )}
+                                </div>
+                                <ShopButtons shops={shops} placement="console_buy" product={c.name} price={price} />
                             </div>
                         </div>
                     </div>
-                    {shops.length > 0 && (
-                        <p className="mt-3 font-mono text-ds-caption text-fg-muted text-left">
-                            Also at:{' '}
-                            {shops.map((sh, i) => (
-                                <span key={sh.url}>
-                                    {i > 0 && ', '}
-                                    <a href={sh.url} target="_blank" rel="noopener noreferrer sponsored nofollow" data-placement="console_also_at" data-product={c.name} data-price={price ?? undefined} className="text-fg-secondary underline underline-offset-2 hover:text-fg">{sh.label}</a>
-                                </span>
-                            ))}
-                        </p>
-                    )}
-                    {buy && <AffiliateDisclosure compact className="mt-2 text-left" />}
+                    {shops.length > 0 && <AffiliateDisclosure compact className="mt-3 text-left" />}
                     {/* Under the affiliate line, in the space beside the photo. */}
                     <CheckedBit checkedAt={(c as any).checked_at} className="mt-6" />
                     {discontinued && playToday && <PlayTodayBox pick={playToday} className="mt-6" />}
@@ -511,18 +508,11 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         Specs
                     </H2>
                     <TechnicalReference mergedSpecs={specs as any} />
-                    {/* A saved copy of the maker's own page, set by hand in the admin. Shown only when filled. */}
-                    {archivedOfficial && (
-                        <p className="mt-4 font-mono text-ds-caption text-fg-muted">
-                            <a href={archivedOfficial} target="_blank" rel="noopener noreferrer nofollow"
-                                className="text-fg-secondary underline underline-offset-2 hover:text-fg">
-                                Official page, archived<span aria-hidden="true"> &#8599;</span>
-                            </a>
-                            <span> · saved copy on the Wayback Machine</span>
-                        </p>
-                    )}
                 </section>
 
+
+                {/* Links: shops, official pages, reviews. Plain links only (owner, 2026-12-07). */}
+                <ConsoleLinksSection groups={linkGroups} product={c.name} price={price} className="mt-12" />
 
                 {/* 7. Suggest a fix */}
                 <div id="suggest-fix" className="scroll-mt-24" />

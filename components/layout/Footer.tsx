@@ -91,7 +91,7 @@ const Footer: FC<FooterProps> = ({ version }) => {
             {/* Amazon specifies this sentence verbatim. The second one covers the other
                 retailers, which Amazon's wording does not. */}
             <p>As an Amazon Associate I earn from qualifying purchases.</p>
-            <p>Some other retailer links may also earn a commission. It never affects what we list, how devices rank, or the specs we publish.</p>
+            <p>We also earn from qualifying purchases through the AliExpress affiliate programme. It never affects what we list, how devices rank, or the specs we publish.</p>
           </div>
           <div className="shrink-0 flex items-center gap-4 font-mono text-ds-caption text-fg-muted">
             <span>Ver {version}</span>

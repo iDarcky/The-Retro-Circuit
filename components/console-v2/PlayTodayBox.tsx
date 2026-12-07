@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from '../ui/HoverPrefetchLink';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
+import ShopButtons from '../shop/ShopButtons';
 import type { PlayToday } from '../../lib/consoles/play-today';
 
 /**
@@ -34,20 +35,9 @@ export default function PlayTodayBox({ pick, className = "" }: { pick: PlayToday
                 >
                     Compare
                 </Link>
-                {pick.buy && (
-                    <a
-                        href={pick.buy.url}
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        data-placement="console_play_today"
-                        data-product={pick.name}
-                        className="flex items-center justify-center px-3 h-10 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-caption transition-colors"
-                    >
-                        {pick.buy.direct ? `Buy on ${pick.buy.vendor}` : `Search ${pick.buy.vendor}`}
-                    </a>
-                )}
             </div>
-            {pick.buy && <AffiliateDisclosure compact className="px-4 pb-3" />}
+            <ShopButtons shops={pick.shops} placement="console_play_today" product={pick.name} price={pick.price} tone="violet" label="long" size="sm" className="px-4 pb-4 [&>a]:h-10" />
+            {pick.shops.length > 0 && <AffiliateDisclosure compact className="px-4 pb-3" />}
         </section>
     );
 }

@@ -70,7 +70,8 @@ export const fetchAllConsoles = async (includeHidden: boolean = false): Promise<
             .select(`
                 *,
                 manufacturer:manufacturer(*),
-                variants:console_variants(*, emulation_profiles(*), variant_input_profile(*)), og_icon_url
+                variants:console_variants(*, emulation_profiles(*), variant_input_profile(*)), og_icon_url,
+                links:console_links(kind, url, label, approved)
             `)
             .order('name', { ascending: true });
 

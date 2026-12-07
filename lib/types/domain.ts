@@ -390,6 +390,8 @@ export interface ConsoleDetails {
   is_featured?: boolean;
   /** Saved copy of the maker's own product page (Wayback Machine), for when the real one is gone. */
   archived_official_url?: string | null;
+  /** The maker's current product page for this console. Shown under Links. */
+  official_url?: string | null;
 }
 
 export interface Release {

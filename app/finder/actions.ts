@@ -3,6 +3,7 @@
 import { fetchAllConsoles } from '../../app/actions/consoles';
 import { calculateConsoleScore, ScoreBreakdown, getDeviceTierLevel } from '../../lib/finder/scoring';
 import { isBuyable, meetsMustHaves } from '../../lib/finder/features';
+import { pickShops, type BuyTarget } from '../../lib/affiliate';
 
 
 export interface FinderResultConsole {
@@ -19,6 +20,8 @@ export interface FinderResultConsole {
 
     /** Direct affiliate link when the default variant has an ASIN. */
     amazon_asin?: string | null;
+    /** Amazon and AliExpress, shown as equal buttons. */
+    shops?: BuyTarget[];
 
     // Match Metadata
     match_label?: string;
@@ -181,6 +184,7 @@ export async function getFinderResults(
                 release_date: releaseDate,
                 price: price,
                 amazon_asin: asin,
+                shops: pickShops({ asin, name: consoleItem.name, manufacturer: consoleItem.manufacturer?.name, links: (consoleItem as any).links }),
                 _score: scoreData.total,
                 _badges: scoreData.badges,
                 _breakdown: scoreData,

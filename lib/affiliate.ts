@@ -154,3 +154,45 @@ export function pickBuyTarget(opts: {
   const search = getBuyUrl({ name: opts.name, manufacturer: opts.manufacturer });
   return search ? { url: search, vendor: 'Amazon', confidence: 'search' } : null;
 }
+
+type ShopLinkRow = { kind?: string | null; url?: string | null; label?: string | null; approved?: boolean | null };
+
+/**
+ * Every shop to show for a device, in a fixed order: Amazon, then AliExpress. The two
+ * get equal buttons (owner, 2026-12-07), so neither is "the" buy link.
+ *
+ * - Amazon: the ASIN's product page, or a tagged search when an approved Amazon link
+ *   exists without an ASIN.
+ * - AliExpress: the approved AliExpress link (Portals s.click links already carry our ID;
+ *   plain product URLs go through withAffiliate).
+ * - Neither: the first other approved shop, else an Amazon search, as pickBuyTarget did.
+ *   There is no AliExpress search fallback because a search URL can't carry our tag.
+ */
+export function pickShops(opts: {
+  asin?: string | null;
+  name?: string | null;
+  manufacturer?: string | null;
+  links?: ShopLinkRow[] | null;
+}): BuyTarget[] {
+  const query = [opts.manufacturer, opts.name].filter(Boolean).join(' ').trim();
+  const vendors = (opts.links || []).filter(l => l.kind === 'vendor' && l.url && l.approved);
+  const shops: BuyTarget[] = [];
+
+  if (opts.asin) {
+    shops.push({ url: getAmazonProductUrl(opts.asin, query || undefined), vendor: 'Amazon', confidence: 'direct' });
+  } else if (vendors.some(l => /amazon\./i.test(l.url!))) {
+    const url = getBuyUrl({ name: opts.name, manufacturer: opts.manufacturer });
+    if (url) shops.push({ url, vendor: 'Amazon', confidence: 'direct' });
+  }
+
+  const ali = vendors.find(l => /aliexpress\./i.test(l.url!));
+  if (ali) shops.push({ url: withAffiliate(ali.url!), vendor: 'AliExpress', confidence: 'direct' });
+
+  if (shops.length > 0) return shops;
+
+  const other = vendors.find(l => !/amazon\./i.test(l.url!));
+  if (other) return [{ url: withAffiliate(other.url!), vendor: vendorName(other.url!), confidence: 'direct' }];
+
+  const search = query ? getAmazonSearchUrl(query) : null;
+  return search ? [{ url: search, vendor: 'Amazon', confidence: 'search' }] : [];
+}
