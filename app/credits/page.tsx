@@ -120,7 +120,7 @@ export default function CreditsPage() {
                             <h2 id="missing" className="font-pixel text-ds-title text-fg">Missing someone?</h2>
                             <p className="mt-3 text-ds-body text-fg-secondary">
                                 If your work helped this site and you are not here,{' '}
-                                <a href="mailto:contact@theretrocircuit.com" className="text-fg underline decoration-fg-muted underline-offset-4 hover:decoration-fg">tell us</a>{' '}
+                                <a href="mailto:hello@theretrocircuit.com" className="text-fg underline decoration-fg-muted underline-offset-4 hover:decoration-fg">tell us</a>{' '}
                                 and we will credit you properly. Or read the{' '}
                                 <Link href="/about" className="text-fg underline decoration-fg-muted underline-offset-4 hover:decoration-fg">story behind the site</Link>.
                             </p>

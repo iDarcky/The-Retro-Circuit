@@ -109,7 +109,7 @@ async function sendWelcomeEmail(normalizedEmail: string) {
 
     <div style="font-size: 12px; color: #a1a1aa; line-height: 1.6;">
       <p style="margin: 0;">This is a no-reply address.</p>
-      <p style="margin: 0;">Questions? <a href="mailto:contact@theretrocircuit.com" style="color: #a1a1aa; text-decoration: underline;">contact@theretrocircuit.com</a></p>
+      <p style="margin: 0;">Questions? <a href="mailto:hello@theretrocircuit.com" style="color: #a1a1aa; text-decoration: underline;">hello@theretrocircuit.com</a></p>
       <br/>
       <p style="margin: 0;">&copy; The Retro Circuit // Secure Transmission</p>
     </div>
@@ -120,7 +120,7 @@ async function sendWelcomeEmail(normalizedEmail: string) {
 
             await resend.emails.send({
                 from: 'The Retro Circuit <hello@theretrocircuit.com>',
-                replyTo: 'contact@theretrocircuit.com',
+                replyTo: 'hello@theretrocircuit.com',
                 to: normalizedEmail,
                 subject: 'SIGNAL LOCKED IN_',
                 html: htmlContent

@@ -5,7 +5,7 @@ export const siteConfig = {
   version: "Pre-Alpha 0.5.6",
   est: "2025",
   links: {
-    email: "mailto:contact@theretrocircuit.com",
+    email: "mailto:hello@theretrocircuit.com",
     linkedin: "https://linkedin.com/in/danielnmaghis"
   },
   routes: [
