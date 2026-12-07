@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 
 /** Filled / total, green when complete. */
@@ -20,15 +20,28 @@ export function Counter({ filled, total }: { filled: number; total: number }) {
 /**
  * One section of an editor: a header row that opens and closes it, then its fields in a
  * two-column grid (one column in focus mode or on a narrow window).
+ * In focus mode (`narrow`) an open section's header sticks to the top while you scroll
+ * through its fields, so it can be closed from anywhere; closing it brings you back to it.
  */
 export function Section({ id, title, hint, filled, total, open, onToggle, narrow = false, children }: {
     id: string; title: string; hint?: string; filled?: number; total?: number;
     open: boolean; onToggle: () => void; narrow?: boolean; children: ReactNode;
 }) {
+    const ref = useRef<HTMLElement>(null);
+    const pinned = narrow && open;
+    const toggle = (e: MouseEvent<HTMLButtonElement>) => {
+        // Closing from the pinned header, with the section's top scrolled away: once it folds
+        // up, bring its header back into view instead of leaving you further down the page.
+        const el = ref.current;
+        // The header is stuck when it sits lower than the section's own top edge.
+        const scrolledPast = pinned && !!el && el.getBoundingClientRect().top < e.currentTarget.getBoundingClientRect().top - 1;
+        onToggle();
+        if (scrolledPast) requestAnimationFrame(() => el?.scrollIntoView({ block: 'start' }));
+    };
     return (
-        <section id={id} className="border border-line bg-surface-card scroll-mt-4 -mt-px first:mt-0">
-            <button type="button" onClick={onToggle} aria-expanded={open}
-                className="w-full flex items-center gap-3 px-5 h-14 text-left hover:bg-surface-raised">
+        <section ref={ref} id={id} className="border border-line bg-surface-card scroll-mt-4 -mt-px first:mt-0">
+            <button type="button" onClick={toggle} aria-expanded={open}
+                className={`w-full flex items-center gap-3 px-5 h-14 text-left hover:bg-surface-raised ${pinned ? 'sticky top-0 z-[5] bg-surface-card border-b border-line' : ''}`}>
                 <ChevronRight size={16} strokeWidth={1.5} className={`shrink-0 text-fg-muted transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />
                 <span className="text-ds-body-lg font-semibold text-fg">{title}</span>
                 {hint && <span className="hidden md:inline text-ds-caption text-fg-muted truncate">{hint}</span>}
@@ -38,7 +51,7 @@ export function Section({ id, title, hint, filled, total, open, onToggle, narrow
                 // A form only so password managers can be told to stay out: Dashlane reads
                 // data-form-type from the form, not just the field. It never submits.
                 <form data-form-type="other" autoComplete="off" noValidate onSubmit={(e) => e.preventDefault()}
-                    className={`border-t border-line px-5 py-5 grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
+                    className={`${pinned ? '' : 'border-t border-line '}px-5 py-5 grid gap-x-6 gap-y-5 ${narrow ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
                     {children}
                 </form>
             )}
