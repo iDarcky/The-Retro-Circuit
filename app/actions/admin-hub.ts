@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
 import { fetchGoatCounterWeek, type TrafficSummary } from '../../lib/admin/goatcounter';
+import { shopName, buttonName, consoleResolver } from '../../lib/admin/clicks';
 
 /* The admin hub's three columns (to do, money, traffic) plus "pick up where you left
  * off". Each part fails on its own: a missing GoatCounter token or an empty click table
@@ -62,29 +63,6 @@ async function requireAdmin() {
     return profile?.role === 'admin' ? { supabase, user } : null;
 }
 
-/** Shop names people recognise, from the host the click went to. */
-function shopName(host: string): string {
-    const h = host.toLowerCase();
-    if (h === 'amazon' || h.includes('amazon.') || h === 'amzn.to') return 'Amazon';
-    if (h.includes('aliexpress')) return 'AliExpress';
-    return h.replace(/^www\./, '');
-}
-
-/** Button names people recognise, from data-placement. */
-const BUTTONS: Record<string, string> = {
-    console_buy: 'Console page, buy button',
-    console_sticky: 'Console page, sticky bar',
-    console_also_at: 'Console page, "also at"',
-    console_detail: 'Console page (old)',
-    console_links: 'Console page, links',
-    finder_winner: 'Finder, top pick',
-    finder_alternative: 'Finder, alternatives',
-    best_of: 'Buying guides',
-    arena_a: 'VS, left',
-    arena_b: 'VS, right',
-    article: 'Articles',
-};
-
 async function fetchClicks(): Promise<HubClicks | null> {
     // outbound_clicks is insert-only for the public and has no read policy, so the
     // count goes through the service client, and only after the admin check above.
@@ -92,32 +70,14 @@ async function fetchClicks(): Promise<HubClicks | null> {
         const admin = createAdminClient();
         const DAY = 24 * 3600 * 1000;
         const since = new Date(Date.now() - 30 * DAY).toISOString();
-        const [{ data, error }, consoles, asins] = await Promise.all([
+        const [{ data, error }, consoleOf] = await Promise.all([
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product')
                 .gte('created_at', since).eq('is_shop', true).limit(50000),
-            admin.from('consoles').select('name, slug'),
-            admin.from('console_variants').select('amazon_asin, consoles(name, slug)').not('amazon_asin', 'is', null),
+            consoleResolver(admin),
         ]);
         if (error) throw error;
         const rows = data || [];
-
-        // Which console a click was for: the button says so (newer clicks), or the page
-        // was that console's page, or the link was that console's Amazon listing.
-        const bySlug = new Map((consoles.data || []).map((c: any) => [c.slug, c]));
-        const byName = new Map((consoles.data || []).map((c: any) => [c.name.toLowerCase(), c]));
-        const byAsin = new Map((asins.data || []).map((v: any) => {
-            const c = Array.isArray(v.consoles) ? v.consoles[0] : v.consoles;
-            return [String(v.amazon_asin).toUpperCase(), c];
-        }));
-        const consoleOf = (r: any): { name: string; slug: string | null } => {
-            if (r.product) { const c: any = byName.get(String(r.product).toLowerCase()); return { name: c?.name ?? r.product, slug: c?.slug ?? null }; }
-            const m = /^\/consoles\/([^/]+)/.exec(r.from_path || '');
-            if (m && bySlug.has(m[1])) { const c: any = bySlug.get(m[1]); return { name: c.name, slug: c.slug }; }
-            const a = /\/dp\/([A-Z0-9]{10})/i.exec(r.to_path || '');
-            if (a && byAsin.has(a[1].toUpperCase())) { const c: any = byAsin.get(a[1].toUpperCase()); return { name: c.name, slug: c.slug }; }
-            return { name: 'Unknown (older click)', slug: null };
-        };
 
         const weekStart = Date.now() - 7 * DAY;
         const prevStart = Date.now() - 14 * DAY;
@@ -142,7 +102,7 @@ async function fetchClicks(): Promise<HubClicks | null> {
             const day = days.get(r.created_at.slice(0, 10));
             if (day) day[shop] = (day[shop] || 0) + 1;
 
-            const b = r.placement ? (BUTTONS[r.placement] ?? r.placement) : 'Not named (older click)';
+            const b = buttonName(r.placement);
             buttons.set(b, (buttons.get(b) || 0) + 1);
 
             const c = consoleOf(r);
