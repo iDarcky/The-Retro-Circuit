@@ -32,7 +32,7 @@ const ConsoleLinksSection: FC<{ groups: LinkGroup[]; product: string; price?: nu
                                         href={l.url}
                                         target="_blank"
                                         rel={l.sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer nofollow'}
-                                        {...(l.sponsored ? { 'data-placement': 'console_links', 'data-product': product, 'data-price': price ?? undefined } : {})}
+                                        {...(l.sponsored ? { 'data-placement': 'console_links', 'data-product': product, 'data-price': price ?? undefined } : { 'data-shop': 'no' })}
                                         className="text-fg underline decoration-line underline-offset-4 hover:decoration-fg break-words"
                                     >
                                         {l.label}<span aria-hidden="true"> &#8599;</span>

@@ -226,7 +226,9 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
             links: [
                 officialPage && { url: officialPage, label: 'Official page' },
                 archivedOfficial && { url: archivedOfficial, label: 'Official page, archived (Wayback Machine)' },
-                brandSite && { url: brandSite, label: `${brand ?? 'Brand'} website` },
+                // The brand's website only when there is no official page for this console:
+                // the official page is the more useful link, and both often sit on the same site.
+                !officialPage && brandSite && { url: brandSite, label: `${brand ?? 'Brand'} website` },
             ].filter(Boolean) as LinkGroup['links'],
         },
         {

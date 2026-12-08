@@ -34,21 +34,27 @@ export const buttonName = (placement: string | null | undefined) =>
  */
 export async function consoleResolver(admin: any) {
     const [consoles, asins] = await Promise.all([
-        admin.from('consoles').select('name, slug'),
-        admin.from('console_variants').select('amazon_asin, consoles(name, slug)').not('amazon_asin', 'is', null),
+        admin.from('consoles').select('name, slug, manufacturer(name)'),
+        admin.from('console_variants').select('amazon_asin, consoles(slug)').not('amazon_asin', 'is', null),
     ]);
-    const bySlug = new Map((consoles.data || []).map((c: any) => [c.slug, c]));
-    const byName = new Map((consoles.data || []).map((c: any) => [c.name.toLowerCase(), c]));
-    const byAsin = new Map((asins.data || []).map((v: any) => {
-        const c = Array.isArray(v.consoles) ? v.consoles[0] : v.consoles;
-        return [String(v.amazon_asin).toUpperCase(), c];
-    }));
+    // Brand + name ("KONKR Pocket Block"), so a click reads on its own (owner, 2026-12-08).
+    // Names that already start with the brand are left as they are.
+    const one = (x: any) => (Array.isArray(x) ? x[0] : x);
+    const rows = (consoles.data || []).map((c: any) => {
+        const brand = String(one(c.manufacturer)?.name ?? '').trim();
+        const full = brand && !c.name.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${c.name}` : c.name;
+        return { name: full as string, slug: c.slug as string, plain: String(c.name).toLowerCase() };
+    });
+    const bySlug = new Map(rows.map((c: any) => [c.slug, c]));
+    const byName = new Map(rows.map((c: any) => [c.plain, c]));
+    const byAsin = new Map((asins.data || []).map((v: any) => [String(v.amazon_asin).toUpperCase(), bySlug.get(one(v.consoles)?.slug)]));
     return (r: { product?: string | null; from_path?: string | null; to_path?: string | null }): { name: string; slug: string | null } => {
-        if (r.product) { const c: any = byName.get(String(r.product).toLowerCase()); return { name: c?.name ?? r.product, slug: c?.slug ?? null }; }
+        // On a console's own page the page says which console it was; names can repeat across brands.
         const m = /^\/consoles\/([^/]+)/.exec(r.from_path || '');
         if (m && bySlug.has(m[1])) { const c: any = bySlug.get(m[1]); return { name: c.name, slug: c.slug }; }
+        if (r.product) { const c: any = byName.get(String(r.product).toLowerCase()); return { name: c?.name ?? r.product, slug: c?.slug ?? null }; }
         const a = /\/dp\/([A-Z0-9]{10})/i.exec(r.to_path || '');
-        if (a && byAsin.has(a[1].toUpperCase())) { const c: any = byAsin.get(a[1].toUpperCase()); return { name: c.name, slug: c.slug }; }
+        if (a && byAsin.get(a[1].toUpperCase())) { const c: any = byAsin.get(a[1].toUpperCase()); return { name: c.name, slug: c.slug }; }
         return { name: 'Unknown (older click)', slug: null };
     };
 }

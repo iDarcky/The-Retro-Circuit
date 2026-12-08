@@ -17,6 +17,21 @@ const PRODUCTION_HOSTS = new Set(['theretrocircuit.com', 'www.theretrocircuit.co
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const TAB_KEY = 'trc-tab';
+/** Set on any browser that has opened the admin: the owner's own clicks and visits don't count. */
+const OWNER_KEY = 'trc-owner';
+
+/** Marks this browser as the owner's. Called by the admin shell, which only admins reach.
+ *  Also sets GoatCounter's own opt-out (`skipgc`), so the visitor count skips it too. */
+export function markOwnerBrowser() {
+    try {
+        localStorage.setItem(OWNER_KEY, '1');
+        localStorage.setItem('skipgc', 't');
+    } catch { /* private mode */ }
+}
+
+export function isOwnerBrowser(): boolean {
+    try { return localStorage.getItem(OWNER_KEY) === '1'; } catch { return false; }
+}
 const VIA_KEY = 'trc-via';
 
 export function deviceType(): 'mobile' | 'tablet' | 'desktop' {
@@ -32,6 +47,7 @@ export function canCount(): boolean {
     if (!PRODUCTION_HOSTS.has(window.location.hostname)) return false;
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
     if (navigator.webdriver || /bot|crawl|spider|Headless/i.test(navigator.userAgent)) return false;
+    if (isOwnerBrowser()) return false;
     return true;
 }
 
