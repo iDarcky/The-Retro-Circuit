@@ -381,7 +381,7 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                     <BarList rows={top(now.shops)} empty={`No clicks ${periodWord}.`} colourOf={colour} />
                 </Panel>
                 <Panel title="Official page clicks">
-                    <Hint>People who opened a console's official page from the Links section. Not counted as buy clicks.</Hint>
+                    <Hint>People who opened the official page of a console from its Links section. Not counted as buy clicks.</Hint>
                     <BarList rows={top(official, 12)} empty={`No clicks ${periodWord}.`} />
                 </Panel>
                 <Panel title="What led to the click">
