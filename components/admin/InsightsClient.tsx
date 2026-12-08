@@ -257,6 +257,13 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
     const thenKey = (day ? (prevDay ? [prevDay] : []) : beforeDays).join();
     const now = useMemo(() => countDays(data, nowKey), [data, nowKey]);
     const then = useMemo(() => countDays(data, thenKey), [data, thenKey]);
+    // Clicks on official page links, per console, for the same days (not buy clicks).
+    const official = useMemo(() => {
+        const s = new Set(nowKey ? nowKey.split(',') : []);
+        const m = new Map<string, number>();
+        for (const c of data.officialClicks ?? []) if (s.has(c.day)) bump(m, c.button.endsWith('archived official page') ? `${c.name} (archived)` : c.name);
+        return m;
+    }, [data, nowKey]);
     const what = day ? 'the day before' : `the ${range} days before`;
 
     // Visitors: exact for a period, scaled per day (see fetchGoatCounterInsights).
@@ -372,6 +379,10 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                 <Panel title="Which shop">
                     <Hint>Where the clicks went.</Hint>
                     <BarList rows={top(now.shops)} empty={`No clicks ${periodWord}.`} colourOf={colour} />
+                </Panel>
+                <Panel title="Official page clicks">
+                    <Hint>People who opened a console's official page from the Links section. Not counted as buy clicks.</Hint>
+                    <BarList rows={top(official, 12)} empty={`No clicks ${periodWord}.`} />
                 </Panel>
                 <Panel title="What led to the click">
                     <Hint>The last tool used in the same tab before the click. Counted from 7 Dec.</Hint>

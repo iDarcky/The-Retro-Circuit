@@ -218,17 +218,15 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
             .filter((l) => l.kind === 'vendor' && !/amazon\.|aliexpress\./i.test(l.url))
             .map((l) => ({ url: withAffiliate(l.url), label: l.label || vendorName(l.url), sponsored: true })),
     ].filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i);
-    const brandSite = httpsOnly(c.manufacturer?.website?.startsWith('http') ? c.manufacturer.website : c.manufacturer?.website ? `https://${c.manufacturer.website}` : null);
     const linkGroups: LinkGroup[] = [
         { title: 'Shops', links: shopLinks },
         {
             title: 'Official',
+            // Only what is filled in on this console. No fallback to the brand's website
+            // (owner, 2026-12-08); that lives on the brand page.
             links: [
-                officialPage && { url: officialPage, label: 'Official page' },
-                archivedOfficial && { url: archivedOfficial, label: 'Official page, archived (Wayback Machine)' },
-                // The brand's website only when there is no official page for this console:
-                // the official page is the more useful link, and both often sit on the same site.
-                !officialPage && brandSite && { url: brandSite, label: `${brand ?? 'Brand'} website` },
+                officialPage && { url: officialPage, label: 'Official page', kind: 'official' as const },
+                archivedOfficial && { url: archivedOfficial, label: 'Official page, archived (Wayback Machine)', kind: 'archived' as const },
             ].filter(Boolean) as LinkGroup['links'],
         },
         {

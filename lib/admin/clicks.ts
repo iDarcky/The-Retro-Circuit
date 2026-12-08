@@ -17,6 +17,8 @@ export const BUTTONS: Record<string, string> = {
     console_play_today: 'Console page, play today box',
     console_detail: 'Console page (old)',
     console_links: 'Console page, links',
+    console_official: 'Console page, official page',
+    console_archived: 'Console page, archived official page',
     finder_winner: 'Finder, top pick',
     finder_alternative: 'Finder, alternatives',
     best_of: 'Buying guides',
