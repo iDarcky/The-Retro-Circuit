@@ -64,7 +64,7 @@ export function playTodayFor(classicSlug: string, all: ConsoleDetails[]): PlayTo
     // normalizeConsoleList puts the default variant on `specs`.
     const v: any = pick.specs ?? pick.variants?.[0] ?? {};
     const brand = pick.manufacturer?.name ?? null;
-    const shops = pickShops({ asin: v.amazon_asin, name: pick.name, manufacturer: brand, links: pick.links });
+    const shops = pickShops({ asin: v.amazon_asin, condition: v.amazon_condition, name: pick.name, manufacturer: brand, links: pick.links });
     const price = Number(v.price_launch_usd) || null;
     return {
         slug: pick.slug,

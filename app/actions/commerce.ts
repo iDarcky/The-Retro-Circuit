@@ -59,6 +59,40 @@ export const setVariantAsin = async (
     }
 };
 
+/**
+ * Admin: what the variant's Amazon listing sells. 'renewed' (Amazon Renewed, refurbished)
+ * and 'used' make the site's button read "Amazon (renewed)" / "Amazon (used)", so a
+ * discontinued console can carry a buy link without anyone expecting a new unit.
+ */
+export const setVariantAmazonCondition = async (
+    variantId: string,
+    condition: 'new' | 'renewed' | 'used'
+): Promise<{ success: boolean; message?: string }> => {
+    if (!['new', 'renewed', 'used'].includes(condition)) return { success: false, message: 'Unknown condition.' };
+    try {
+        const supabase = await createClient();
+        const { error } = await supabase
+            .from('console_variants')
+            .update({ amazon_condition: condition })
+            .eq('id', variantId);
+        if (error) return { success: false, message: error.message };
+
+        const { data: v } = await supabase
+            .from('console_variants')
+            .select('consoles!inner(slug, status)')
+            .eq('id', variantId)
+            .maybeSingle();
+        const c: any = (v as any)?.consoles;
+        if (c?.status === 'published' && c.slug) {
+            revalidatePath(`/consoles/${c.slug}`);
+            revalidateCatalogueCollections();
+        }
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, message: e.message };
+    }
+};
+
 const YOUTUBE = /^https?:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//i;
 
 /** Channel name and video title from YouTube's public oEmbed endpoint (no key needed). */

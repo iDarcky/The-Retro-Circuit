@@ -243,7 +243,8 @@ export default async function ConsoleSpecsPage(props: Props) {
 
   // Google needs offers, review or aggregateRating for a Product to be eligible.
   if (hasPrice) {
-    const firstAsin = consoleData.variants?.find((v) => v.amazon_asin)?.amazon_asin;
+    const asinVariant = consoleData.variants?.find((v) => v.amazon_asin);
+    const firstAsin = asinVariant?.amazon_asin;
     const offerUrl = firstAsin
       ? amazonComProductUrl(firstAsin)
       : `${siteConfig.url}/consoles/${slug}`;
@@ -265,6 +266,10 @@ export default async function ConsoleSpecsPage(props: Props) {
           availability,
           url: offerUrl,
         };
+    // The linked Amazon listing is Amazon Renewed or used, not a new unit.
+    const condition = (asinVariant as any)?.amazon_condition;
+    if (condition === 'renewed') jsonLd.offers.itemCondition = 'https://schema.org/RefurbishedCondition';
+    else if (condition === 'used') jsonLd.offers.itemCondition = 'https://schema.org/UsedCondition';
   }
 
   /* The Circuit Score as an editorial Review.

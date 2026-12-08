@@ -152,6 +152,7 @@ export const ConsoleVariantSchema = z.object({
   model_no: safeString,
   price_launch_usd: safeNumber,
   amazon_asin: safeString.nullable().optional(),
+  amazon_condition: z.enum(['new', 'renewed', 'used']).nullable().optional(),
   image_url: safeString,
 
   // Silicon

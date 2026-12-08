@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { ExternalLink, Search } from 'lucide-react';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
-import { setVariantAsin, addConsoleVendorLink, setLinkApproval, updateConsoleLink, deleteConsoleLink, type LinkReviewRow } from '../../app/actions/commerce';
+import { setVariantAsin, setVariantAmazonCondition, addConsoleVendorLink, setLinkApproval, updateConsoleLink, deleteConsoleLink, type LinkReviewRow } from '../../app/actions/commerce';
 import { amazonComSearchUrl } from '../../lib/affiliate';
 import { Group } from './kit/layout';
 import { noAutofill } from './kit/fields';
@@ -198,6 +198,18 @@ function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: s
     const [value, setValue] = useState(initial);
     const [saved, setSaved] = useState(initial);
     const [busy, setBusy] = useState(false);
+    const initialCondition = ((variant as any).amazon_condition as 'new' | 'renewed' | 'used') || 'new';
+    const [condition, setCondition] = useState(initialCondition);
+
+    const changeCondition = async (next: 'new' | 'renewed' | 'used') => {
+        const prev = condition;
+        setCondition(next);
+        setBusy(true);
+        const res = await setVariantAmazonCondition(variant.id, next);
+        setBusy(false);
+        if (!res.success) { setCondition(prev); onNote(false, res.message ?? 'Could not save the condition'); return; }
+        onNote(true, next === 'new' ? `${variant.variant_name}: Amazon listing is new` : `${variant.variant_name}: shows as "Amazon (${next})"`);
+    };
 
     const commit = async () => {
         const next = value.trim().toUpperCase();
@@ -224,6 +236,14 @@ function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: s
                 onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                 placeholder="B0XXXXXXXX" spellCheck={false} maxLength={10} aria-label={`Amazon ID for ${variant.variant_name}`}
                 className={`${input} w-40 font-mono ${busy ? 'opacity-60' : ''}`} />
+            {/* Renewed / used listings (e.g. Amazon Renewed for a discontinued console) show
+                as "Amazon (renewed)" on the site, so nobody expects a new unit. */}
+            <select value={condition} onChange={e => changeCondition(e.target.value as 'new' | 'renewed' | 'used')} disabled={busy}
+                aria-label={`Amazon listing condition for ${variant.variant_name}`} className={`${input} w-32 ${busy ? 'opacity-60' : ''}`}>
+                <option value="new">New</option>
+                <option value="renewed">Renewed</option>
+                <option value="used">Used</option>
+            </select>
         </div>
     );
 }
