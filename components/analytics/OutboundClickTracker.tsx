@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { getVia } from "@/lib/analytics/events";
+import { getVia, isOwnerBrowser } from "@/lib/analytics/events";
 
 // Only the live site counts. Previews and localhost would inflate the numbers.
 const PRODUCTION_HOSTS = new Set(["theretrocircuit.com", "www.theretrocircuit.com"]);
@@ -39,6 +39,8 @@ export function OutboundClickTracker() {
     const onClick = (event: MouseEvent) => {
       // Left click and middle click (open in new tab) both count.
       if (event.button !== 0 && event.button !== 1) return;
+      // The owner's own test clicks: any browser that has opened the admin is skipped.
+      if (isOwnerBrowser()) return;
       const target = event.target as Element | null;
       const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor) return;
@@ -56,7 +58,10 @@ export function OutboundClickTracker() {
       if (internal && !goAmazon) return;
 
       const host = goAmazon ? "amazon" : url.hostname.replace(/^www\./, "");
-      const isShop = goAmazon || /\bsponsored\b/i.test(anchor.rel) || SHOP_HOSTS.test(host);
+      // Official pages and brand sites are never shop clicks, even on a shop's own domain
+      // (Ayaneo sells from ayaneo.com, which is also KONKR's official page).
+      const notShop = !!anchor.closest('[data-shop="no"]');
+      const isShop = !notShop && (goAmazon || /\bsponsored\b/i.test(anchor.rel) || SHOP_HOSTS.test(host));
       const placement = anchor.closest("[data-placement]")?.getAttribute("data-placement") ?? null;
       // The device the button is for (data-product), so search links count per console too.
       const product = anchor.closest("[data-product]")?.getAttribute("data-product") ?? null;

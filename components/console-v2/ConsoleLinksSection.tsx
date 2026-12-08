@@ -7,7 +7,7 @@ import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 
 export interface LinkGroup {
     title: string;
-    links: { url: string; label: string; sponsored?: boolean }[];
+    links: { url: string; label: string; sponsored?: boolean; kind?: 'official' | 'archived' }[];
 }
 
 const COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' };
@@ -32,7 +32,10 @@ const ConsoleLinksSection: FC<{ groups: LinkGroup[]; product: string; price?: nu
                                         href={l.url}
                                         target="_blank"
                                         rel={l.sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer nofollow'}
-                                        {...(l.sponsored ? { 'data-placement': 'console_links', 'data-product': product, 'data-price': price ?? undefined } : {})}
+                                        {...(l.sponsored
+                                            ? { 'data-placement': 'console_links', 'data-product': product, 'data-price': price ?? undefined }
+                                            // Official links are counted too, but never as buy clicks (Insights shows them apart).
+                                            : { 'data-shop': 'no', 'data-product': product, ...(l.kind ? { 'data-placement': l.kind === 'official' ? 'console_official' : 'console_archived' } : {}) })}
                                         className="text-fg underline decoration-line underline-offset-4 hover:decoration-fg break-words"
                                     >
                                         {l.label}<span aria-hidden="true"> &#8599;</span>

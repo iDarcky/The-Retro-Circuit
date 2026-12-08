@@ -215,18 +215,18 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     const shopLinks = [
         ...shops.filter((sh) => sh.confidence === 'direct').map((sh) => ({ url: sh.url, label: sh.vendor, sponsored: true })),
         ...approvedLinks
-            .filter((l) => l.kind === 'vendor' && !/amazon\.|aliexpress\./i.test(l.url))
+            .filter((l) => l.kind === 'vendor' && !/amazon\.|aliexpress\.|youtube\.com|youtu\.be/i.test(l.url))
             .map((l) => ({ url: withAffiliate(l.url), label: l.label || vendorName(l.url), sponsored: true })),
     ].filter((l, i, all) => all.findIndex((x) => x.url === l.url) === i);
-    const brandSite = httpsOnly(c.manufacturer?.website?.startsWith('http') ? c.manufacturer.website : c.manufacturer?.website ? `https://${c.manufacturer.website}` : null);
     const linkGroups: LinkGroup[] = [
         { title: 'Shops', links: shopLinks },
         {
             title: 'Official',
+            // Only what is filled in on this console. No fallback to the brand's website
+            // (owner, 2026-12-08); that lives on the brand page.
             links: [
-                officialPage && { url: officialPage, label: 'Official page' },
-                archivedOfficial && { url: archivedOfficial, label: 'Official page, archived (Wayback Machine)' },
-                brandSite && { url: brandSite, label: `${brand ?? 'Brand'} website` },
+                officialPage && { url: officialPage, label: 'Official page', kind: 'official' as const },
+                archivedOfficial && { url: archivedOfficial, label: 'Official page, archived (Wayback Machine)', kind: 'archived' as const },
             ].filter(Boolean) as LinkGroup['links'],
         },
         {
@@ -234,7 +234,8 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
             links: approvedLinks
                 .filter((l) => l.kind === 'video_review' || l.kind === 'written_review')
                 .sort((x, y) => (x.sort_order ?? 0) - (y.sort_order ?? 0))
-                .map((l) => ({ url: l.url, label: `${l.label || vendorName(l.url)} · ${l.kind === 'video_review' ? 'video' : 'written'}` })),
+                // "Channel · video title" (owner, 2026-12-08); the title is left out when unknown.
+                .map((l) => ({ url: l.url, label: [l.label || vendorName(l.url), l.title || (l.kind === 'video_review' ? 'video' : 'written')].join(' · ') })),
         },
     ];
 

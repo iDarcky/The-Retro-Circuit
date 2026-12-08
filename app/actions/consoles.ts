@@ -71,7 +71,7 @@ export const fetchAllConsoles = async (includeHidden: boolean = false): Promise<
                 *,
                 manufacturer:manufacturer(*),
                 variants:console_variants(*, emulation_profiles(*), variant_input_profile(*)), og_icon_url,
-                links:console_links(kind, url, label, approved)
+                links:console_links(kind, url, label, title, approved)
             `)
             .order('name', { ascending: true });
 

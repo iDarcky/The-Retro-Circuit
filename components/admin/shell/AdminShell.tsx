@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PanelLeftClose, PanelLeftOpen, ChevronDown, ExternalLink } from 'lucide-react';
 import { ADMIN_MAIN, ADMIN_MORE, type AdminNavItem } from '../../../lib/config/admin-nav';
+import { markOwnerBrowser } from '../../../lib/analytics/events';
 
 /* The admin owns the whole window (the site header, footer and menus are switched off in
  * MainLayout for /admin). Left: the sidebar. Right: one scrolling work area.
@@ -41,6 +42,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     const [focus, setFocusState] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
     const scroller = useRef<HTMLDivElement>(null);
+
+    // Only admins get here, so this browser is the owner's: their clicks and visits stop counting.
+    useEffect(() => { markOwnerBrowser(); }, []);
 
     useEffect(() => {
         try {

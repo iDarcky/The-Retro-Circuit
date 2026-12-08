@@ -23,6 +23,8 @@ export interface Earning { month: string; shop: 'amazon' | 'aliexpress'; amount:
 export interface InsightsData {
     days: string[];
     clicks: InsightClick[];
+    /** Clicks on a console's official page links (not buy clicks). */
+    officialClicks: InsightClick[];
     events: InsightEvent[];
     finderQuestions: string[];
     visitors: VisitorData | null;
@@ -68,16 +70,21 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
     };
 
     try {
-        const [events, clicks, consoleOf, visitors, earnings] = await Promise.all([
+        const [events, clicks, official, consoleOf, visitors, earnings] = await Promise.all([
             readEvents(),
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
                 .gte('created_at', since).eq('is_shop', true).order('created_at', { ascending: false }).limit(50000),
+            admin.from('outbound_clicks')
+                .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
+                .gte('created_at', since).in('placement', ['console_official', 'console_archived'])
+                .order('created_at', { ascending: false }).limit(10000),
             consoleResolver(admin),
             fetchGoatCounterInsights(),
             admin.from('earnings').select('month, shop, amount_usd').order('month', { ascending: false }).limit(48),
         ]);
         if (clicks.error) throw clicks.error;
+        if (official.error) throw official.error;
 
         // Finder answer ids to the labels people saw.
         const labelOf = (step: number, id: string) => {
@@ -93,6 +100,14 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
                     at: r.created_at, day: String(r.created_at).slice(0, 10), shop: shopName(r.to_host || ''),
                     button: buttonName(r.placement), name: c.name, slug: c.slug, from: r.from_path || '',
                     device: r.device ?? null, via: r.via ?? null, price: r.price_usd == null ? null : Number(r.price_usd),
+                };
+            }),
+            officialClicks: (official.data ?? []).map((r: any) => {
+                const c = consoleOf(r);
+                return {
+                    at: r.created_at, day: String(r.created_at).slice(0, 10), shop: shopName(r.to_host || ''),
+                    button: buttonName(r.placement), name: c.name, slug: c.slug, from: r.from_path || '',
+                    device: r.device ?? null, via: r.via ?? null, price: null,
                 };
             }),
             events: events

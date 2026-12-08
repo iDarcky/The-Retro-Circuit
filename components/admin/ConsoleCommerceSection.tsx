@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { ExternalLink, Search } from 'lucide-react';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
-import { setVariantAsin, addConsoleVendorLink, setLinkApproval, type LinkReviewRow } from '../../app/actions/commerce';
+import { setVariantAsin, addConsoleVendorLink, setLinkApproval, updateConsoleLink, deleteConsoleLink, type LinkReviewRow } from '../../app/actions/commerce';
 import { amazonComSearchUrl } from '../../lib/affiliate';
 import { Group } from './kit/layout';
 import { noAutofill } from './kit/fields';
@@ -30,6 +30,7 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
     const [pending, startTransition] = useTransition();
     const [url, setUrl] = useState('');
     const [label, setLabel] = useState('');
+    const [editing, setEditing] = useState<string | null>(null);
 
     const discontinued = (c as any).release_status === 'discontinued';
     const hasBuyPath = links.some(l => l.approved && l.kind === 'vendor') || variants.some(v => Boolean((v as any).amazon_asin));
@@ -39,12 +40,26 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
         if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not add the link' }); return; }
         if (res.link) setLinks(p => [...p, res.link!]);
         setUrl(''); setLabel('');
-        setNote({ ok: true, text: 'Link added. It shows on the site.' });
+        setNote({ ok: true, text: res.link?.kind === 'video_review' ? 'YouTube review added with its channel and title. It shows on the site.' : 'Link added. It shows on the site.' });
     });
     const toggle = (l: LinkReviewRow) => startTransition(async () => {
         const res = await setLinkApproval(l.id, !l.approved);
         if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not change it' }); return; }
-        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved, url: res.url ?? x.url } : x));
+        setLinks(p => p.map(x => x.id === l.id ? { ...x, approved: !l.approved, url: res.url ?? x.url, label: res.label ?? x.label, title: res.title ?? x.title } : x));
+    });
+    const save = (l: LinkReviewRow, patch: Parameters<typeof updateConsoleLink>[1]) => startTransition(async () => {
+        const res = await updateConsoleLink(l.id, patch);
+        if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not save the link' }); return; }
+        setLinks(p => p.map(x => x.id === l.id ? { ...x, ...res.link } : x));
+        if (!patch.refetch) setEditing(null);
+        setNote({ ok: true, text: 'Link saved.' });
+    });
+    const remove = (l: LinkReviewRow) => startTransition(async () => {
+        const res = await deleteConsoleLink(l.id);
+        if (!res.success) { setNote({ ok: false, text: res.message ?? 'Could not delete the link' }); return; }
+        setLinks(p => p.filter(x => x.id !== l.id));
+        setEditing(null);
+        setNote({ ok: true, text: 'Link deleted.' });
     });
 
     return (
@@ -68,7 +83,7 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
 
             <Group title="Shop and review links" />
             <div className="flex flex-wrap gap-2">
-                <input type="search" {...noAutofill} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://shop.example/product" spellCheck={false}
+                <input type="search" {...noAutofill} value={url} onChange={e => setUrl(e.target.value)} placeholder="Shop or YouTube link" spellCheck={false}
                     aria-label="Link" className={`${input} flex-1 basis-64 font-mono`} />
                 <input type="search" {...noAutofill} value={label} onChange={e => setLabel(e.target.value)} placeholder="Label, optional"
                     aria-label="Label" className={`${input} w-48`} />
@@ -87,12 +102,16 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
                         <div key={g.title} className="space-y-2">
                             <p className="text-ds-label font-normal text-fg-secondary">{g.title} <span className="text-fg-muted">({rows.length})</span></p>
                             <ul className="border border-line divide-y divide-line">
-                                {rows.map(l => (
+                                {rows.map(l => editing === l.id ? (
+                                <LinkEditor key={l.id} link={l} pending={pending} onSave={patch => save(l, patch)} onDelete={() => remove(l)} onCancel={() => setEditing(null)} />
+                                ) : (
                                 <li key={l.id} className="flex items-center gap-3 px-3 h-12">
                                     <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}
                                         className="flex-1 min-w-0 truncate text-ds-label font-normal text-fg-secondary hover:text-fg">
-                                        {l.label || l.domain}{l.label && <span className="text-fg-muted"> · {l.domain}</span>}
+                                        {l.label || l.domain}{l.title && <span className="text-fg-muted"> · {l.title}</span>}{!l.title && l.label && <span className="text-fg-muted"> · {l.domain}</span>}
                                     </a>
+                                    <button type="button" onClick={() => setEditing(l.id)} disabled={pending}
+                                        className="shrink-0 text-ds-caption text-fg-secondary hover:text-fg disabled:opacity-40">Edit</button>
                                     {/aliexpress\./i.test(l.url) && (
                                         /^https:\/\/s\.click\.aliexpress\.com\//i.test(l.url)
                                             ? <span className="shrink-0 text-ds-caption text-status-success">Tagged</span>
@@ -113,6 +132,63 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
                 })
             )}
         </div>
+    );
+}
+
+const KINDS: { value: 'vendor' | 'video_review' | 'written_review'; label: string }[] = [
+    { value: 'vendor', label: 'Shop' },
+    { value: 'video_review', label: 'YouTube review' },
+    { value: 'written_review', label: 'Written review' },
+];
+
+/** Edit one link in place: its name, title and type, or delete it. */
+function LinkEditor({ link, pending, onSave, onDelete, onCancel }: {
+    link: LinkReviewRow; pending: boolean;
+    onSave: (patch: { label?: string | null; title?: string | null; kind?: 'vendor' | 'video_review' | 'written_review'; refetch?: boolean }) => void;
+    onDelete: () => void; onCancel: () => void;
+}) {
+    const [label, setLabel] = useState(link.label ?? '');
+    const [title, setTitle] = useState(link.title ?? '');
+    const [kind, setKind] = useState<'vendor' | 'video_review' | 'written_review'>(
+        (['vendor', 'video_review', 'written_review'] as const).find(k => k === link.kind) ?? 'vendor');
+    const [sure, setSure] = useState(false);
+    const isReview = kind !== 'vendor';
+    const isYouTube = /^https?:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//i.test(link.url);
+    const btn = 'h-9 px-3 border text-ds-caption disabled:opacity-40';
+    return (
+        <li className="px-3 py-3 space-y-2 bg-surface-raised">
+            <p className="truncate font-mono text-ds-caption text-fg-muted" title={link.url}>{link.url}</p>
+            <div className="flex flex-wrap gap-2">
+                <select value={kind} onChange={e => setKind(e.target.value as any)} aria-label="Type" className={`${input} w-44`}>
+                    {KINDS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+                </select>
+                <input type="search" {...noAutofill} value={label} onChange={e => setLabel(e.target.value)}
+                    placeholder={isReview ? 'Channel or site name' : 'Shop name'} aria-label="Name" className={`${input} w-56`} />
+                {isReview && (
+                    <input type="search" {...noAutofill} value={title} onChange={e => setTitle(e.target.value)}
+                        placeholder={kind === 'video_review' ? 'Video title' : 'Article title'} aria-label="Title" className={`${input} flex-1 basis-64`} />
+                )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <button type="button" disabled={pending} onClick={() => onSave({ label, title: isReview ? title : null, kind })}
+                    className={`${btn} border-violet-600 bg-violet-600 text-white hover:bg-violet-500`}>Save</button>
+                <button type="button" disabled={pending} onClick={onCancel} className={`${btn} border-fg-muted text-fg hover:bg-fg hover:text-surface-page`}>Cancel</button>
+                {isYouTube && (
+                    <button type="button" disabled={pending} onClick={() => onSave({ kind: 'video_review', refetch: true })}
+                        className={`${btn} border-line-strong text-fg-secondary hover:text-fg`}>Fill from YouTube</button>
+                )}
+                <span className="flex-1" />
+                {sure ? (
+                    <>
+                        <span className="text-ds-caption text-fg-secondary">Delete this link for good?</span>
+                        <button type="button" disabled={pending} onClick={onDelete} className={`${btn} border-status-error text-status-error hover:bg-status-error hover:text-surface-page`}>Delete</button>
+                        <button type="button" disabled={pending} onClick={() => setSure(false)} className={`${btn} border-fg-muted text-fg`}>Keep</button>
+                    </>
+                ) : (
+                    <button type="button" disabled={pending} onClick={() => setSure(true)} className="text-ds-caption text-fg-muted hover:text-status-error">Delete</button>
+                )}
+            </div>
+        </li>
     );
 }
 
