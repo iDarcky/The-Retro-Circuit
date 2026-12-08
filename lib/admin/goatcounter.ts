@@ -22,13 +22,57 @@ export interface TrafficSummary {
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-async function gc(path: string, token: string): Promise<any> {
+/*
+ * GoatCounter allows 4 API requests a second (owner's key hit 429s when the Insights page
+ * fired 14 at once, 2026-12-08). So calls go out one at a time, 300 ms apart, a 429 waits
+ * for the reset and tries once more, and answers are kept in memory for 15 minutes on top
+ * of the fetch cache (force-dynamic admin pages skip the fetch cache).
+ */
+const GAP_MS = 300;
+const MEMO_MS = 15 * 60 * 1000;
+const memo = new Map<string, { at: number; body: any }>();
+let queue: Promise<unknown> = Promise.resolve();
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+async function request(path: string, token: string, retry = true): Promise<any> {
     const res = await fetch(`${SITE}/api/v0${path}`, {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         next: { revalidate: 3600 },
     });
-    if (!res.ok) throw new Error(`GoatCounter ${res.status}`);
+    if (res.status === 429 && retry) {
+        const reset = Number(res.headers.get('X-Rate-Limit-Reset')) || 1;
+        await sleep(Math.min(5, reset) * 1000 + 100);
+        return request(path, token, false);
+    }
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`GoatCounter ${res.status} on ${path.split('?')[0]}: ${text.slice(0, 200)}`);
+    }
     return res.json();
+}
+
+/** One API call, queued behind the others. Throws on failure. */
+function gcStrict(path: string, token: string): Promise<any> {
+    const hit = memo.get(path);
+    if (hit && Date.now() - hit.at < MEMO_MS) return Promise.resolve(hit.body);
+    const run = queue.then(async () => {
+        const body = await request(path, token);
+        memo.set(path, { at: Date.now(), body });
+        await sleep(GAP_MS);
+        return body;
+    });
+    queue = run.catch(() => sleep(GAP_MS));
+    return run;
+}
+
+/** Same, but a failed call is logged and comes back as null, so one bad answer doesn't blank the page. */
+async function gc(path: string, token: string): Promise<any> {
+    try {
+        return await gcStrict(path, token);
+    } catch (e: any) {
+        console.error('[goatcounter]', e?.message ?? e);
+        return null;
+    }
 }
 
 export async function fetchGoatCounterWeek(): Promise<TrafficSummary | null> {
@@ -41,8 +85,8 @@ export async function fetchGoatCounterWeek(): Promise<TrafficSummary | null> {
         const range = (a: Date, b: Date) => `start=${day(a)}&end=${day(b)}`;
 
         const [total, prev, hits, locations, prevLocations] = await Promise.all([
-            gc(`/stats/total?${range(start, now)}`, token),
-            gc(`/stats/total?${range(prevStart, start)}`, token),
+            gcStrict(`/stats/total?${range(start, now)}`, token),
+            gcStrict(`/stats/total?${range(prevStart, start)}`, token),
             gc(`/stats/hits?${range(start, now)}&limit=5`, token),
             gc(`/stats/locations?${range(start, now)}&limit=50`, token),
             gc(`/stats/locations?${range(prevStart, start)}&limit=50`, token),
@@ -93,7 +137,7 @@ export async function fetchGoatCounterInsights(): Promise<VisitorData | null> {
         const own = (loc: any) => (loc?.stats || []).find((l: any) => l.id === EXCLUDE_COUNTRY)?.count ?? 0;
 
         const [total60, loc60, ...rest] = await Promise.all([
-            gc(`/stats/total?${range(ago(59), now)}`, token),
+            gcStrict(`/stats/total?${range(ago(59), now)}`, token),
             gc(`/stats/locations?${range(ago(59), now)}&limit=100`, token),
             ...[7, 30].flatMap(n => [
                 gc(`/stats/total?${range(ago(n - 1), now)}`, token),
