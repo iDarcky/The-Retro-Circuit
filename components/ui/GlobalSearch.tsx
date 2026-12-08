@@ -152,7 +152,13 @@ const GlobalSearch: FC = () => {
     }, [isOpen]);
     const onPanelClick = (e: ReactMouseEvent) => {
         const a = (e.target as Element).closest?.('a[href]');
-        if (a) logged.current.to = a.getAttribute('href');
+        if (!a) return;
+        logged.current.to = a.getAttribute('href');
+        // Any link in the panel leaves search, so close it. Without this, result rows only
+        // saved the query and the overlay stayed on top of the new page. A modified click
+        // (new tab) or a link that opens elsewhere keeps search open.
+        const newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || a.getAttribute('target') === '_blank';
+        if (!newTab) closeSearch();
     };
 
     const selected = items[Math.min(sel, items.length - 1)];
