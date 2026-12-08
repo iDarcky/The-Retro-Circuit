@@ -314,13 +314,8 @@ html { --zoom: 1; }
 }
 
 /* Console type ribbon and its pixel buddy (components/console-v2/TypeRibbon.tsx).
- * The ribbon drops in once; the buddy walks slowly up and down the band, turns and hops.
+ * The ribbon stays still; the buddy walks slowly up and down the band, turns and hops.
  * Everything stands still for reduced-motion users. */
-@keyframes typeRibbonDrop {
-  0% { transform: translate(-36px, -36px) rotate(-45deg); }
-  60% { transform: translate(3px, 3px) rotate(-45deg); }
-  100% { transform: translate(0, 0) rotate(-45deg); }
-}
 @keyframes typeBuddyWalk {
   0%, 6% { transform: translateX(0); }
   44%, 56% { transform: translateX(28px); }
@@ -345,7 +340,6 @@ html { --zoom: 1; }
   50% { opacity: .35; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .type-ribbon-drop { animation: typeRibbonDrop .7s steps(6) both; }
   .type-buddy-walk { animation: typeBuddyWalk 16s steps(32) infinite; }
   .type-buddy-flip { animation: typeBuddyFlip 16s steps(1) infinite; }
   .type-buddy-hop { animation: typeBuddyHop 2.4s steps(3) infinite; }

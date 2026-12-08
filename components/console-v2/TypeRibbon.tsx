@@ -117,7 +117,7 @@ const TypeRibbon: FC<{ kind: Kind }> = ({ kind }) => {
     const frame = 'absolute top-[54px] -left-[54px] w-[260px] h-[32px] md:top-[66px] md:-left-[60px] md:w-[300px] md:h-[34px] -rotate-45';
     return (
         <div className="pointer-events-none absolute inset-0 z-10">
-            <div className={`${frame} type-ribbon-drop flex items-center justify-center bg-fg text-surface-page border-y-2 border-surface-page`}>
+            <div className={`${frame} flex items-center justify-center bg-fg text-surface-page border-y-2 border-surface-page`}>
                 <span className="font-pixel text-ds-caption leading-none">{b.label}</span>
                 <span className="sr-only">: {b.line}</span>
             </div>
