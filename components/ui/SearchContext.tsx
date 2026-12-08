@@ -2,6 +2,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, type FC, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface SearchContextType {
   isOpen: boolean;
@@ -26,6 +27,14 @@ export const SearchProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const openSearch = () => setIsOpen(true);
   const closeSearch = () => setIsOpen(false);
   const toggleSearch = () => setIsOpen(prev => !prev);
+
+  // Safety net: whenever the page changes, search closes, however the change happened.
+  const pathname = usePathname();
+  const [openedOn, setOpenedOn] = useState(pathname);
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname);
+    if (isOpen) setIsOpen(false);
+  }
 
   // Keyboard listener for Cmd+K / Ctrl+K
   useEffect(() => {
