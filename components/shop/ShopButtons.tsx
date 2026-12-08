@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import type { BuyTarget } from '../../lib/affiliate';
+import { shopName, type BuyTarget } from '../../lib/affiliate';
 
 /* Equal shop buttons (owner, 2026-12-07): Amazon and AliExpress side by side, same size,
  * same style, shop name only. One shop = one full-width button. A search link (no known
@@ -20,8 +20,9 @@ const TONES: Record<Tone, string> = {
 const SEARCH = 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg';
 
 export function shopLabel(s: BuyTarget, mode: 'long' | 'short' | 'responsive') {
-    const short = s.vendor;
-    const long = s.confidence === 'direct' ? `Buy on ${s.vendor}` : `Search ${s.vendor}`;
+    // "Amazon (renewed)" when the listing is refurbished or used, so nobody expects new.
+    const short = shopName(s);
+    const long = s.confidence === 'direct' ? `Buy on ${short}` : `Search ${s.vendor}`;
     if (s.confidence === 'search') return mode === 'short' ? `Search ${s.vendor}` : long;
     if (mode === 'short') return short;
     if (mode === 'long') return long;

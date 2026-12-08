@@ -170,6 +170,8 @@ export interface VariantInputProfile {
 export interface ConsoleVariant {
   id: string;
   amazon_asin?: string | null;
+  /** What the ASIN's listing sells: a new unit, Amazon Renewed, or used. */
+  amazon_condition?: 'new' | 'renewed' | 'used' | null;
   console_id: string;
   variant_name: string;
   slug?: string;

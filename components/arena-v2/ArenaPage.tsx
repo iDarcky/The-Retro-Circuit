@@ -280,7 +280,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 md:gap-6">
                     {sides.map(({ key, s, v, i }) => {
-                        const shops = s.discontinued ? [] : pickShops({ asin: v.amazon_asin, name: s.name, manufacturer: s.brand, links: s.links });
+                        const shops = pickShops({ asin: v.amazon_asin, condition: v.amazon_condition, name: s.name, manufacturer: s.brand, links: s.links, discontinued: s.discontinued });
                         return (
                             <div key={key} className="min-w-0 flex flex-col gap-2">
                                 {s.variants.length > 1 && (

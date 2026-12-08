@@ -97,6 +97,30 @@ export interface BuyTarget {
    * unrelated products is worse than an honest "no seller known".
    */
   confidence: 'direct' | 'search';
+  /**
+   * Set when the listing is not a new unit: Amazon Renewed (refurbished) or used. The
+   * button then reads "Amazon (renewed)" so nobody expects a sealed console.
+   */
+  condition?: AmazonCondition;
+}
+
+/** Condition of the Amazon listing a variant's ASIN points to (console_variants.amazon_condition). */
+export type AmazonCondition = 'renewed' | 'used';
+
+/** 'renewed' / 'used' from the database value, or undefined for a new unit. */
+export function amazonCondition(value: unknown): AmazonCondition | undefined {
+  return value === 'renewed' || value === 'used' ? value : undefined;
+}
+
+/** Shop name with the condition, e.g. "Amazon (renewed)". */
+export function shopName(s: Pick<BuyTarget, 'vendor' | 'condition'>): string {
+  return s.condition ? `${s.vendor} (${s.condition})` : s.vendor;
+}
+
+/** ASIN inside an Amazon product URL (/dp/XXXXXXXXXX or /gp/product/XXXXXXXXXX). */
+export function asinFromUrl(url: string): string | null {
+  const m = url.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?=[/?#]|$)/i);
+  return m ? m[1].toUpperCase() : null;
 }
 
 const VENDOR_LABELS: [RegExp, string][] = [
@@ -170,17 +194,32 @@ type ShopLinkRow = { kind?: string | null; url?: string | null; label?: string |
  */
 export function pickShops(opts: {
   asin?: string | null;
+  /** console_variants.amazon_condition of the variant the ASIN belongs to. */
+  condition?: string | null;
   name?: string | null;
   manufacturer?: string | null;
   links?: ShopLinkRow[] | null;
+  /**
+   * Discontinued consoles only get listings someone picked by hand (an ASIN or an approved
+   * link), usually Amazon Renewed. Never a search: a search for a dead console returns its
+   * successor or junk.
+   */
+  discontinued?: boolean;
 }): BuyTarget[] {
   const query = [opts.manufacturer, opts.name].filter(Boolean).join(' ').trim();
   const vendors = (opts.links || []).filter(l => l.kind === 'vendor' && l.url && l.approved);
   const shops: BuyTarget[] = [];
 
+  const amazonLink = vendors.find(l => /amazon\./i.test(l.url!));
+  const linkAsin = amazonLink ? asinFromUrl(amazonLink.url!) : null;
   if (opts.asin) {
-    shops.push({ url: getAmazonProductUrl(opts.asin, query || undefined), vendor: 'Amazon', confidence: 'direct' });
-  } else if (vendors.some(l => /amazon\./i.test(l.url!))) {
+    shops.push({ url: getAmazonProductUrl(opts.asin, query || undefined), vendor: 'Amazon', confidence: 'direct', condition: amazonCondition(opts.condition) });
+  } else if (linkAsin) {
+    // An approved Amazon product link without an ASIN on the variant: use the product it
+    // points to (with our tag) rather than a search. Its own URL says if it is refurbished.
+    const condition: AmazonCondition | undefined = /renewed|refurbished/i.test(amazonLink!.url!) ? 'renewed' : undefined;
+    shops.push({ url: getAmazonProductUrl(linkAsin, query || undefined), vendor: 'Amazon', confidence: 'direct', condition });
+  } else if (amazonLink && !opts.discontinued) {
     const url = getBuyUrl({ name: opts.name, manufacturer: opts.manufacturer });
     if (url) shops.push({ url, vendor: 'Amazon', confidence: 'direct' });
   }
@@ -193,6 +232,7 @@ export function pickShops(opts: {
   const other = vendors.find(l => !/amazon\./i.test(l.url!));
   if (other) return [{ url: withAffiliate(other.url!), vendor: vendorName(other.url!), confidence: 'direct' }];
 
+  if (opts.discontinued) return [];
   const search = query ? getAmazonSearchUrl(query) : null;
   return search ? [{ url: search, vendor: 'Amazon', confidence: 'search' }] : [];
 }

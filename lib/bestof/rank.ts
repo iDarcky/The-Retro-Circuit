@@ -45,7 +45,7 @@ export function toRankItem(c: ConsoleDetails, systemKey?: string | null): RankIt
     const cs = circuitScore(profile, c.setup_ease_score, c.community_score);
     const price = typeof s.price_launch_usd === 'number' && s.price_launch_usd > 0 ? s.price_launch_usd : null;
     const brand = c.manufacturer?.name ?? '';
-    const shops = pickShops({ asin: s.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links });
+    const shops = pickShops({ asin: s.amazon_asin, condition: s.amazon_condition, discontinued: (c as any).release_status === 'discontinued', name: c.name, manufacturer: brand, links: (c as any).links });
 
     // Facts for the top-pick card when no pros are written yet: plain specs, no adjectives.
     const facts: string[] = [];

@@ -17,9 +17,7 @@ export default function ConsolePick({ block, console: c, rival, n }: { block: Co
     const spec: any = c.specs || {};
     const brand = c.manufacturer?.name;
     const discontinued = (c as any).release_status === 'discontinued';
-    const shops = discontinued
-        ? []
-        : pickShops({ asin: spec.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links });
+    const shops = pickShops({ asin: spec.amazon_asin, condition: spec.amazon_condition, name: c.name, manufacturer: brand, links: (c as any).links, discontinued });
     const launch = Number(spec.price_launch_usd) > 0 ? `$${Math.round(Number(spec.price_launch_usd))}` : null;
     const price = block.price || launch;
 

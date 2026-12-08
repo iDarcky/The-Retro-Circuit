@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Info, Plus, Minus } from 'lucide-react';
 import { CIRCUIT_SCORE_ARTICLE } from '../../lib/articles/slugs';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import type { CatalogueStats } from '../../app/actions/scoring';
-import { pickShops, withAffiliate, vendorName } from '../../lib/affiliate';
+import { pickShops, withAffiliate, vendorName, shopName } from '../../lib/affiliate';
 import ShopButtons from '../shop/ShopButtons';
 import ConsoleLinksSection, { type LinkGroup } from './ConsoleLinksSection';
 import { circuitScore, percentileOf, bandOf, BAND_LABELS, MIN_POPULATION_FOR_RANK } from '../../lib/scoring/circuit-score';
@@ -204,16 +204,18 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     };
 
     const discontinued = (c as any).release_status === 'discontinued';
-    /* Shops: Amazon and AliExpress as equal buttons (owner, 2026-12-07). */
-    const shops = discontinued ? [] : pickShops({
-        asin: variant?.amazon_asin, name: c.name, manufacturer: brand, links: (c as any).links,
+    /* Shops: Amazon and AliExpress as equal buttons (owner, 2026-12-07). A discontinued
+     * console only shows a listing picked by hand, usually Amazon Renewed (owner, 2026-12-08). */
+    const shops = pickShops({
+        asin: variant?.amazon_asin, condition: (variant as any)?.amazon_condition, name: c.name, manufacturer: brand,
+        links: (c as any).links, discontinued,
     });
     const compareUrl = `/arena/${c.slug}${(variant as any)?.slug ? `-${(variant as any).slug}` : ''}-vs-select`;
 
     /* Links section: plain links, grouped. Only approved rows from console_links. */
     const approvedLinks = ((c.links ?? []) as any[]).filter((l) => l.approved && l.url);
     const shopLinks = [
-        ...shops.filter((sh) => sh.confidence === 'direct').map((sh) => ({ url: sh.url, label: sh.vendor, sponsored: true })),
+        ...shops.filter((sh) => sh.confidence === 'direct').map((sh) => ({ url: sh.url, label: shopName(sh), sponsored: true })),
         ...approvedLinks
             .filter((l) => l.kind === 'vendor' && !/amazon\.|aliexpress\.|youtube\.com|youtu\.be/i.test(l.url))
             .map((l) => ({ url: withAffiliate(l.url), label: l.label || vendorName(l.url), sponsored: true })),
