@@ -59,7 +59,33 @@ export const setVariantAsin = async (
     }
 };
 
-/** Admin: attach a vendor link to a console. */
+const YOUTUBE = /^https?:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//i;
+
+/** Channel name and video title from YouTube's public oEmbed endpoint (no key needed). */
+async function youtubeInfo(url: string): Promise<{ channel: string | null; title: string | null }> {
+    try {
+        const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+        if (!res.ok) return { channel: null, title: null };
+        const j = await res.json();
+        const clip = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+        return { channel: clip(j.author_name, 120), title: clip(j.title, 300) };
+    } catch {
+        return { channel: null, title: null };
+    }
+}
+
+async function revalidateConsole(supabase: any, consoleId: string) {
+    const { data: c } = await supabase.from('consoles').select('slug, status').eq('id', consoleId).maybeSingle();
+    if (c?.status === 'published' && c.slug) {
+        revalidatePath(`/consoles/${c.slug}`);
+        revalidateCatalogueCollections();
+    }
+}
+
+/**
+ * Admin: attach a link to a console. A YouTube link becomes a video review, with the
+ * channel name and video title filled in (owner, 2026-12-08); anything else is a shop.
+ */
 export const addConsoleVendorLink = async (
     consoleId: string,
     url: string,
@@ -69,13 +95,15 @@ export const addConsoleVendorLink = async (
     if (!/^https?:\/\/\S+$/i.test(clean)) {
         return { success: false, message: 'Enter a full http(s) URL.' };
     }
+    const isVideo = YOUTUBE.test(clean);
+    const video = isVideo ? await youtubeInfo(clean) : null;
     // The sheets arrived carrying other people's affiliate IDs. Refuse to store one rather
     // than silently hand our outbound clicks to somebody else's account.
     // Exception: AliExpress Portals short links (s.click.aliexpress.com/e/_xxx). Portals has
     // no deep-link pattern we can apply ourselves, so the owner makes these in the Portals
     // link generator and pastes them here by hand. The sheets never contained them.
     const ownAliExpressLink = isOwnAliExpressShortLink(clean);
-    if (!ownAliExpressLink && (
+    if (!isVideo && !ownAliExpressLink && (
         /[?&](tag|aff|affiliate_id|clickid|irclickid|custlinkid|pubid|publisher)=/i.test(clean)
         || /(s\.click\.aliexpress|rover\.ebay|affiliate-transfer|amzn\.to)/i.test(clean))) {
         return {
@@ -110,15 +138,16 @@ export const addConsoleVendorLink = async (
 
         const { data: row, error } = await supabase.from('console_links').insert([{
             console_id: consoleId,
-            kind: 'vendor',
+            kind: isVideo ? 'video_review' : 'vendor',
             url: toStore,
-            label: label.trim() || null,
+            label: label.trim() || video?.channel || null,
+            title: video?.title ?? null,
             sort_order: (last?.sort_order ?? -1) + 1,
             // Typed in by hand, so it is approved by the act of adding it. Only the
             // spreadsheet import lands unapproved.
             approved: true,
             approved_at: new Date().toISOString(),
-        }]).select('id, kind, url, label, approved').single();
+        }]).select('id, kind, url, label, title, approved').single();
         if (error) return { success: false, message: error.message };
 
         const { data: c } = await supabase
@@ -152,6 +181,7 @@ export interface LinkReviewRow {
     kind: string;
     url: string;
     label: string | null;
+    title: string | null;
     approved: boolean;
     domain: string;
 }
@@ -173,7 +203,7 @@ export const fetchConsoleLinks = async (consoleId: string): Promise<LinkReviewRo
         const supabase = await createClient();
         const { data, error } = await supabase
             .from('console_links')
-            .select('id, kind, url, label, approved, sort_order')
+            .select('id, kind, url, label, title, approved, sort_order')
             .eq('console_id', consoleId)
             .order('approved', { ascending: false })
             .order('sort_order', { ascending: true });
@@ -184,6 +214,7 @@ export const fetchConsoleLinks = async (consoleId: string): Promise<LinkReviewRo
             kind: l.kind,
             url: l.url,
             label: l.label,
+            title: l.title ?? null,
             approved: Boolean(l.approved),
             domain: domainOf(l.url),
         }));
@@ -196,12 +227,12 @@ export const fetchConsoleLinks = async (consoleId: string): Promise<LinkReviewRo
 export const setLinkApproval = async (
     linkId: string,
     approved: boolean,
-): Promise<{ success: boolean; message?: string; url?: string }> => {
+): Promise<{ success: boolean; message?: string; url?: string; label?: string | null; title?: string | null }> => {
     try {
         const supabase = await createClient();
         const { data: link, error: fetchError } = await supabase
             .from('console_links')
-            .select('console_id, url')
+            .select('console_id, url, label, title')
             .eq('id', linkId)
             .single();
         if (fetchError) return { success: false, message: fetchError.message };
@@ -212,6 +243,12 @@ export const setLinkApproval = async (
         if (approved) {
             const tagged = await tagAliExpressUrl(link.url);
             if (tagged) update.url = tagged;
+            // Older YouTube rows have no title, and some no channel name: fill them in now.
+            if (YOUTUBE.test(link.url) && (!link.title || !link.label)) {
+                const v = await youtubeInfo(link.url);
+                if (!link.title && v.title) update.title = v.title;
+                if (!link.label && v.channel) update.label = v.channel;
+            }
         }
 
         const { error } = await supabase
@@ -228,7 +265,50 @@ export const setLinkApproval = async (
             revalidatePath(`/consoles/${c.slug}`);
             revalidateCatalogueCollections();
         }
-        return { success: true, url: (update.url as string | undefined) ?? link.url };
+        return { success: true, url: (update.url as string | undefined) ?? link.url, label: (update.label as string | undefined) ?? link.label, title: (update.title as string | undefined) ?? link.title };
+    } catch (e: any) {
+        return { success: false, message: e.message };
+    }
+};
+
+/** Admin: change a link's name, title or kind. "Fill from YouTube" refetches channel + title. */
+export const updateConsoleLink = async (
+    linkId: string,
+    patch: { label?: string | null; title?: string | null; kind?: 'vendor' | 'video_review' | 'written_review'; refetch?: boolean },
+): Promise<{ success: boolean; message?: string; link?: Pick<LinkReviewRow, 'kind' | 'label' | 'title'> }> => {
+    try {
+        const supabase = await createClient();
+        const { data: link, error: e1 } = await supabase.from('console_links').select('console_id, url, kind, label, title').eq('id', linkId).single();
+        if (e1) return { success: false, message: e1.message };
+        const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+        if (patch.label !== undefined) update.label = patch.label?.trim().slice(0, 120) || null;
+        if (patch.title !== undefined) update.title = patch.title?.trim().slice(0, 300) || null;
+        if (patch.kind && ['vendor', 'video_review', 'written_review'].includes(patch.kind)) update.kind = patch.kind;
+        if (patch.refetch && YOUTUBE.test(link.url)) {
+            const v = await youtubeInfo(link.url);
+            if (!v.channel && !v.title) return { success: false, message: 'YouTube did not answer. Type the names by hand.' };
+            if (v.channel) update.label = v.channel;
+            if (v.title) update.title = v.title;
+        }
+        const { data: row, error } = await supabase.from('console_links').update(update).eq('id', linkId).select('kind, label, title').single();
+        if (error) return { success: false, message: error.message };
+        await revalidateConsole(supabase, link.console_id);
+        return { success: true, link: row as any };
+    } catch (e: any) {
+        return { success: false, message: e.message };
+    }
+};
+
+/** Admin: remove a link for good. */
+export const deleteConsoleLink = async (linkId: string): Promise<{ success: boolean; message?: string }> => {
+    try {
+        const supabase = await createClient();
+        const { data: link, error: e1 } = await supabase.from('console_links').select('console_id').eq('id', linkId).single();
+        if (e1) return { success: false, message: e1.message };
+        const { error } = await supabase.from('console_links').delete().eq('id', linkId);
+        if (error) return { success: false, message: error.message };
+        await revalidateConsole(supabase, link.console_id);
+        return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message };
     }
