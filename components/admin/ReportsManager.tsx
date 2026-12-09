@@ -5,7 +5,7 @@
  * with Reopen. */
 
 import { useMemo, useState, useTransition } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { useRouter } from 'next/navigation';
 import { updateErrorReport, type ErrorReport, type ReportStatus } from '@/app/actions/error-reports';
 import { chipClass } from './kit/stats';

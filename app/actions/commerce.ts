@@ -7,8 +7,7 @@
  */
 
 import { createClient } from "../../lib/supabase/server";
-import { revalidatePath } from "next/cache";
-import { revalidateCatalogueCollections } from "../../lib/revalidate-console";
+import { revalidateConsolePage } from "../../lib/revalidate-console";
 import { aliexpressApiReady, aliexpressItemId, generateAliExpressLinks, isOwnAliExpressShortLink } from "../../lib/aliexpress";
 
 export interface AsinRow {
@@ -46,12 +45,9 @@ export const setVariantAsin = async (
             .eq('id', variantId)
             .maybeSingle();
         const c: any = (v as any)?.consoles;
-        // Buy paths render on the arena bar and the buying guides as well as the
-        // console page, so the ranked collections have to go stale with it.
-        if (c?.status === 'published' && c.slug) {
-            revalidatePath(`/consoles/${c.slug}`);
-            revalidateCatalogueCollections();
-        }
+        // Buy paths show on the console page and its VS pages. Best pages and the
+        // other lists wait for the admin's "Refresh site" button.
+        revalidateConsolePage(c?.slug, c?.status);
 
         return { success: true };
     } catch (e: any) {
@@ -83,10 +79,7 @@ export const setVariantAmazonCondition = async (
             .eq('id', variantId)
             .maybeSingle();
         const c: any = (v as any)?.consoles;
-        if (c?.status === 'published' && c.slug) {
-            revalidatePath(`/consoles/${c.slug}`);
-            revalidateCatalogueCollections();
-        }
+        revalidateConsolePage(c?.slug, c?.status);
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message };
@@ -110,10 +103,7 @@ async function youtubeInfo(url: string): Promise<{ channel: string | null; title
 
 async function revalidateConsole(supabase: any, consoleId: string) {
     const { data: c } = await supabase.from('consoles').select('slug, status').eq('id', consoleId).maybeSingle();
-    if (c?.status === 'published' && c.slug) {
-        revalidatePath(`/consoles/${c.slug}`);
-        revalidateCatalogueCollections();
-    }
+    revalidateConsolePage(c?.slug, c?.status);
 }
 
 /**
@@ -189,12 +179,9 @@ export const addConsoleVendorLink = async (
             .select('slug, status')
             .eq('id', consoleId)
             .maybeSingle();
-        // Buy paths render on the arena bar and the buying guides as well as the
-        // console page, so the ranked collections have to go stale with it.
-        if (c?.status === 'published' && c.slug) {
-            revalidatePath(`/consoles/${c.slug}`);
-            revalidateCatalogueCollections();
-        }
+        // Buy paths show on the console page and its VS pages. Best pages and the
+        // other lists wait for the admin's "Refresh site" button.
+        revalidateConsolePage(c?.slug, c?.status);
         return { success: true, link: row ? { ...row, domain: domainOf(row.url) } as LinkReviewRow : undefined };
     } catch (e: any) {
         return { success: false, message: e.message };
@@ -293,12 +280,9 @@ export const setLinkApproval = async (
 
         const { data: c } = await supabase
             .from('consoles').select('slug, status').eq('id', link.console_id).maybeSingle();
-        // Buy paths render on the arena bar and the buying guides as well as the
-        // console page, so the ranked collections have to go stale with it.
-        if (c?.status === 'published' && c.slug) {
-            revalidatePath(`/consoles/${c.slug}`);
-            revalidateCatalogueCollections();
-        }
+        // Buy paths show on the console page and its VS pages. Best pages and the
+        // other lists wait for the admin's "Refresh site" button.
+        revalidateConsolePage(c?.slug, c?.status);
         return { success: true, url: (update.url as string | undefined) ?? link.url, label: (update.label as string | undefined) ?? link.label, title: (update.title as string | undefined) ?? link.title };
     } catch (e: any) {
         return { success: false, message: e.message };

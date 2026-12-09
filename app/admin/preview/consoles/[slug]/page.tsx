@@ -10,7 +10,7 @@ import { similarTo } from '@/lib/consoles/similar';
 import { playTodayFor } from '@/lib/consoles/play-today';
 import { getConsoleImage } from '@/lib/utils';
 import SwissButton from '@/components/console/swiss/SwissButton';
-import Link from 'next/link';
+import Link from '../../../../../components/admin/shell/AdminLink';
 
 // Strict Dynamic - No Caching for Admin Preview
 export const dynamic = 'force-dynamic';

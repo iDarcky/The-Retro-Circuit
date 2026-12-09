@@ -12,8 +12,7 @@ import { createClient } from "../../lib/supabase/server";
 import { ConsoleVariant, VariantInputProfile } from "../../lib/types";
 import { normalizeVariant, unwrapRelation } from "../../lib/normalize";
 import {
-    revalidateConsoleContent,
-    revalidateCatalogueCollections,
+    revalidateConsolePage,
 } from "../../lib/revalidate-console";
 
 /**
@@ -88,14 +87,9 @@ export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>)
         }
 
         if (mainVariantData.console_id) {
-            const { data: parentConsole } = await supabase.from('consoles').select('slug, manufacturer:manufacturer(slug, name)').eq('id', mainVariantData.console_id).single();
-            if (parentConsole?.slug) {
-                // Specs live on the variant, so a new configuration changes the console's
-                // listing card and its ranking in every derived collection, not just its
-                // detail page.
-                revalidateConsoleContent(parentConsole.slug, unwrapRelation<any>(parentConsole.manufacturer)?.slug);
-                revalidateCatalogueCollections();
-            }
+            const { data: parentConsole } = await supabase.from('consoles').select('slug, status').eq('id', mainVariantData.console_id).single();
+            // Listing cards and rankings wait for the admin's "Refresh site" button.
+            revalidateConsolePage(parentConsole?.slug, parentConsole?.status);
         }
 
         return { success: true, id: newVariant.id };
@@ -125,15 +119,12 @@ export const updateConsoleVariant = async (id: string, variantData: Partial<Cons
             }
         }
 
-        const { data: updatedVariant } = await supabase.from('console_variants').select('console_id, consoles(slug, manufacturer:manufacturer(slug, name))').eq('id', id).single();
-        const parentConsole = updatedVariant?.consoles as any;
-        if (parentConsole?.slug) {
-            // This is the path most edits take — screen, chip, price and emulation grades
-            // are all variant columns, and they feed the listing card, the OG image and
-            // the ranked collections as well as the detail page.
-            revalidateConsoleContent(parentConsole.slug, unwrapRelation<any>(parentConsole.manufacturer)?.slug);
-            revalidateCatalogueCollections();
-        }
+        const { data: updatedVariant } = await supabase.from('console_variants').select('console_id, consoles(slug, status)').eq('id', id).single();
+        const parentConsole = unwrapRelation<any>(updatedVariant?.consoles);
+        // The path most edits take (autosave, about a second after each change). Only the
+        // console's own pages refresh; listing cards and rankings wait for the admin's
+        // "Refresh site" button, so an editing session doesn't rebuild the whole site.
+        revalidateConsolePage(parentConsole?.slug, parentConsole?.status);
 
         return { success: true };
     } catch (e: any) {
@@ -187,11 +178,8 @@ export const deleteConsoleVariant = async (id: string): Promise<{ success: boole
         }
 
         const { data: parent } = await supabase
-            .from('consoles').select('slug, manufacturer:manufacturer(slug)').eq('id', variant.console_id).maybeSingle();
-        if (parent?.slug) {
-            revalidateConsoleContent(parent.slug, unwrapRelation<any>(parent.manufacturer)?.slug);
-            revalidateCatalogueCollections();
-        }
+            .from('consoles').select('slug, status').eq('id', variant.console_id).maybeSingle();
+        revalidateConsolePage(parent?.slug, parent?.status);
 
         return { success: true, message: `Deleted "${variant.variant_name}".` };
     } catch (e: any) {
@@ -214,14 +202,11 @@ export const refreshVariantPages = async (variantId: string): Promise<void> => {
         if (!user) return;
         const { data } = await supabase
             .from('console_variants')
-            .select('console:console_id(slug, manufacturer:manufacturer(slug))')
+            .select('console:console_id(slug, status)')
             .eq('id', variantId)
             .maybeSingle();
         const parent = unwrapRelation<any>((data as any)?.console);
-        if (parent?.slug) {
-            revalidateConsoleContent(parent.slug, unwrapRelation<any>(parent.manufacturer)?.slug);
-            revalidateCatalogueCollections();
-        }
+        revalidateConsolePage(parent?.slug, parent?.status);
     } catch {
         // A missed refresh is not worth failing the save over.
     }

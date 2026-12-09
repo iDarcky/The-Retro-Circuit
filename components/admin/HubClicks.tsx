@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { HubClicks as Clicks, HubClick } from '../../app/actions/admin-hub';
 
