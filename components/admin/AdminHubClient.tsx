@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState, useTransition, useEffect } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { useRouter } from 'next/navigation';
 import { markConsoleReleased, type AdminDashboard } from '../../app/actions/dashboard';
 import type { HubExtras } from '../../app/actions/admin-hub';

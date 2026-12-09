@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Manufacturer } from '@/lib/types';
 import { addManufacturer } from '@/app/actions';

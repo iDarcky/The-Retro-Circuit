@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../lib/supabase/server'
+import { revalidateSiteLists } from '../../lib/revalidate-console'
 
 export async function purgeCache(path?: string) {
   const supabase = await createClient()
@@ -28,13 +29,9 @@ export async function purgeCache(path?: string) {
   if (path) {
     revalidatePath(path)
   } else {
-    // Targeted refresh of the primary public listing surfaces instead of nuking the entire
-    // site cache on every admin save. Entity detail pages (/consoles/[slug],
-    // /fabricators/[slug]) are revalidated by their own create/update actions, and the
-    // footer version is handled by the 'system-version' tag.
-    revalidatePath('/')
-    revalidatePath('/consoles')
-    revalidatePath('/fabricators')
-    revalidatePath('/arena')
+    // The admin's "Refresh site" button. Saves only refresh the edited console's own
+    // pages, so this brings the homepage, lists, brand pages, Best, filters, every VS
+    // page, search and the sitemap up to date after a batch of edits.
+    revalidateSiteLists()
   }
 }

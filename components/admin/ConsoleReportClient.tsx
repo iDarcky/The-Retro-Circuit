@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { BadgeCheck } from 'lucide-react';
 import type { ConsoleReportRow } from '../../app/actions/admin-hub';
 import { StatusChip } from './shell/ui';

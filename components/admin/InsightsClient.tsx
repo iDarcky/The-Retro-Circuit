@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useTransition, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { saveEarning, type InsightsData, type InsightClick, type InsightEvent } from '../../app/actions/insights';
 import { colour } from './HubClicks';

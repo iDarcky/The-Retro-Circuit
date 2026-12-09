@@ -1,4 +1,24 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { readFileSync } from 'node:fs';
+
+/* One comparison, one URL, without running any code per request.
+ *
+ * Google once ranked the reversed order (`ayaneo-pocket-vert-vs-analogue-pocket`) of a
+ * curated pair. The 308 to the sorted URL used to come from middleware, which ran on every
+ * /arena request; since Next 16 that is a Node function billed as Fluid CPU. Plain config
+ * redirects are answered by Vercel's router for free, so the curated pairs (the ones
+ * Google sees) get one here, read from the list in lib/arena/indexable.ts. Every other
+ * reversed pair is noindex and is redirected by the page itself. */
+function reversedArenaRedirects() {
+  const src = readFileSync(new URL('./lib/arena/indexable.ts', import.meta.url), 'utf8');
+  const list = src.slice(src.indexOf('const PAIRS'), src.indexOf('];', src.indexOf('const PAIRS')));
+  const out = [];
+  for (const [, x, y] of list.matchAll(/\[\s*'([^']+)'\s*,\s*'([^']+)'\s*\]/g)) {
+    const [a, b] = [x, y].sort();
+    out.push({ source: `/arena/${b}-vs-${a}`, destination: `/arena/${a}-vs-${b}`, permanent: true });
+  }
+  return out;
+}
 // Only the packages' own folders: each sharp-linux-x64 folder also holds a symlink to
 // libvips (pnpm's node_modules/@img/...), and a symlinked folder inside a function makes
 // Vercel reject the whole deployment ("invalid deployment package").
@@ -71,6 +91,7 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      ...reversedArenaRedirects(),
       // ─── Defunct legacy routes → homepage ───
       // The rankings list lives under News & Guides (Dec 2026); /best/* pages stay.
       { source: '/best', destination: '/news#rankings', permanent: true },

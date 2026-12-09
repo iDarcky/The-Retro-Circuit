@@ -1,7 +1,8 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from './AdminLink';
+import RefreshSiteButton from './RefreshSiteButton';
 import { usePathname } from 'next/navigation';
 import { PanelLeftClose, PanelLeftOpen, ChevronDown, ExternalLink } from 'lucide-react';
 import { ADMIN_MAIN, ADMIN_MORE, type AdminNavItem } from '../../../lib/config/admin-nav';
@@ -111,6 +112,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                             {(collapsed || showMore) && ADMIN_MORE.map(item => <NavLink key={item.href} item={item} collapsed={collapsed} active={isActive(item)} />)}
                         </nav>
                         <div className="border-t border-line py-2">
+                            <RefreshSiteButton iconOnly={collapsed}
+                                className={`w-[calc(100%-1rem)] flex items-center gap-3 h-9 mx-2 ${collapsed ? 'justify-center' : 'px-3'} text-ds-label font-normal text-fg-secondary hover:text-fg hover:bg-surface-card disabled:opacity-60`} />
                             <Link href="/" className={`flex items-center gap-3 h-9 mx-2 ${collapsed ? 'justify-center' : 'px-3'} text-ds-label font-normal text-fg-secondary hover:text-fg hover:bg-surface-card`}
                                 title={collapsed ? 'Back to the site' : undefined}>
                                 <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -132,6 +135,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                                         {item.label}
                                     </Link>
                                 ))}
+                                <RefreshSiteButton className="shrink-0 px-3 h-9 flex items-center gap-2 text-ds-label border border-line text-fg-secondary disabled:opacity-60" />
                             </nav>
                             <Link href="/" className="shrink-0 flex items-center gap-2 px-3 border-l border-line text-ds-label font-normal text-fg-secondary hover:text-fg hover:bg-surface-card"
                                 aria-label="Back to the site" title="Back to the site">

@@ -14,8 +14,7 @@ import { supabaseAnon } from "../../lib/supabase/anon";
 import { ConsoleDetails } from "../../lib/types";
 import { normalizeConsoleList, unwrapRelation } from "../../lib/normalize";
 import {
-    revalidateConsoleContent,
-    revalidateCatalogueCollections,
+    revalidateConsolePage,
     revalidateConsoleSurfaces,
 } from "../../lib/revalidate-console";
 
@@ -232,18 +231,21 @@ export const updateConsole = async (
         const cleanData = stripConsoleRelations(consoleData as any) as any;
 
 
-        // Check if status is being updated to 'published'
-        const isPublishing = cleanData.status === 'published';
+        // A status or slug change alters which URLs exist and what the lists show, so it
+        // refreshes everything; any other edit refreshes only the console's own pages.
+        const touchesListing = 'status' in cleanData || 'slug' in cleanData;
         let previousStatus = null;
+        let previousSlug = null;
         let consoleSlugInfo = null;
 
-        if (isPublishing) {
+        if (touchesListing) {
             const { data: prevConsole } = await supabase
                 .from("consoles")
                 .select("status, slug, manufacturer:manufacturer_id(slug)")
                 .eq("id", id)
                 .single();
             previousStatus = prevConsole?.status;
+            previousSlug = prevConsole?.slug;
             consoleSlugInfo = prevConsole;
         }
 
@@ -255,7 +257,7 @@ export const updateConsole = async (
         // update ever revalidated anything.
         const { data: updated } = await supabase
             .from('consoles')
-            .select('slug, manufacturer:manufacturer_id(slug)')
+            .select('slug, status, manufacturer:manufacturer_id(slug)')
             .eq('id', id)
             .maybeSingle();
 
@@ -268,14 +270,17 @@ export const updateConsole = async (
         const mSlug = unwrapRelation<any>(updated?.manufacturer)?.slug
             || unwrapRelation<any>(consoleSlugInfo?.manufacturer)?.slug;
 
-        // On a publish this is what puts the URL into the sitemap Google reads. On an
-        // ordinary edit the sitemap is unchanged, but every surface that renders the
-        // console's content still has to be invalidated or the edit is invisible.
-        if (isPublishing && previousStatus !== 'published') {
+        // Publish, unpublish or a new slug: this is what puts the URL into (or takes it out
+        // of) the sitemap and the lists. An ordinary edit (the editor autosaves about a
+        // second after each change) refreshes only the console's own pages; the lists
+        // wait for the admin's "Refresh site" button.
+        const statusChanged = touchesListing && previousStatus !== (updated?.status ?? previousStatus);
+        const slugChanged = touchesListing && !!previousSlug && !!updated?.slug && previousSlug !== updated.slug;
+        if (statusChanged || slugChanged) {
+            if (slugChanged) revalidateConsolePage(previousSlug, 'published');
             await revalidateConsoleSurfaces(cSlug, mSlug);
-        } else if (cSlug) {
-            revalidateConsoleContent(cSlug, mSlug);
-            revalidateCatalogueCollections();
+        } else {
+            revalidateConsolePage(cSlug, updated?.status);
         }
 
         return { success: true };

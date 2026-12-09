@@ -3,6 +3,7 @@ export const dynamic = 'force-static';
 // Pairs outside the generated list still render on first request and are then cached.
 export const dynamicParams = true;
 
+import { permanentRedirect } from 'next/navigation';
 import { supabaseAnon } from '../../../lib/supabase/anon';
 import { fetchArenaPairs } from '../../../lib/arena/pairs';
 import { INDEXABLE_ARENA_PAIRS, INDEXABLE_ARENA_SIDES, pairKey } from '../../../lib/arena/indexable';
@@ -148,6 +149,13 @@ export default async function ArenaVersusPage({ params }: { params: Promise<{ ve
 
     const parts = versus?.[0] ? splitVersus(versus[0]) : null;
     const [pa, pb] = parts ? parts.map((t) => parseToken(t, slugSet)) : [null, null];
+
+    // One comparison, one URL: a reversed pair goes to the sorted order. The curated pairs
+    // already get a real 308 from next.config.mjs; this catches every other pair without
+    // running middleware on each /arena request (that cost Fluid CPU on every bot hit).
+    if (parts && pa && pb && [...parts].sort()[0] !== parts[0]) {
+        permanentRedirect(`/arena/${[...parts].sort().join('-vs-')}`);
+    }
 
     // "x-vs-select" (from a console page's Compare button) opens the picker with x chosen.
     if (!pa || !pb) {

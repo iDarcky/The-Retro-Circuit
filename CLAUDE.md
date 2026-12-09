@@ -125,7 +125,8 @@ editors autosave (about a second after a change) and only send changed fields.
 - Only `/admin/*`, `/profile`, `/unsubscribe` should be dynamic (`ƒ`). Verify with the `pnpm build` route table.
 - Pages that enumerate the catalogue at build time (`/arena/[[...versus]]`, `/consoles/[facet]/[value]`, `/consoles/[slug]/opengraph-image`, `/best/[slug]`) use `generateStaticParams` with `dynamicParams` left on, so anything outside the prebuilt set still renders on demand rather than 404ing.
 - The OG card renderer runs through Satori, which has two rules worth remembering: a `div` with more than one child needs an explicit `display`, and it **cannot decode WebP** (the uploader writes WebP, so `OG_RENDERABLE` filters those URLs out). The drawing lives in `lib/og/console-card.tsx` on purpose — it is a pure function so it can be exercised without a database.
-- Middleware (`proxy.ts`, Next 16's new name for `middleware.ts`) is scoped to `/admin`, `/profile`, `/login`, `/design`, plus `/arena/*` for the pair-order 308 only (it returns before auth and rate limiting). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
+- Middleware (`proxy.ts`, Next 16's new name for `middleware.ts`) runs on Node and every call is billed as Fluid CPU, so it is scoped to `/admin`, `/profile`, `/login`, `/design` only. Never add public routes to it. The `/arena` reversed-pair 308 lives in `next.config.mjs` redirects (curated pairs, read from `lib/arena/indexable.ts`) and in the arena page (`permanentRedirect`, other pairs). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
+- Admin saves refresh only the edited console's page, share card and curated VS pages, and nothing for drafts (`lib/revalidate-console.ts`). Lists, Best, filters, every VS page, search and the sitemap refresh via the admin **Refresh site** button, or on publish/unpublish/slug change. Admin links use `components/admin/shell/AdminLink` (prefetch off): each prefetch ran the proxy and a dynamic render.
 
 ## Bulk data import
 - `scripts/import-consoles.ts` — JSON → consoles/variants/emulation (validates first, `--dry-run`, imports as **draft**).
@@ -165,7 +166,7 @@ editors autosave (about a second after a change) and only send changed fields.
 ## Auth & Security
 - Middleware protects `/admin` (role check) and `/profile` (auth required)
 - Admin writes protected at DB level via RLS policies
-- Rate limiting: 300 req/min via Upstash Redis — **only on the matched (auth-gated) routes**, not public pages
+- Rate limiting: Upstash Redis on public forms and search (`lib/rate-limit.ts`). The proxy no longer rate-limits (Dec 2026: only the owner reaches it)
 - Security headers + CSP are applied globally in `next.config.mjs` `headers()`
 
 ---

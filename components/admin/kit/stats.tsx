@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../shell/AdminLink';
 import type { ReactNode } from 'react';
 
 /** Week-on-week change, or nothing when there is no earlier week to compare with. */

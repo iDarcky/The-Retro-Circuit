@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { bulkSetConsoleStatus } from '../../app/actions/dashboard';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { useRouter } from 'next/navigation';
 import { timeAgo } from '@/lib/utils/date-formatter';
 import NewConsoleDialog from './NewConsoleDialog';

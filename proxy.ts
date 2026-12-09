@@ -2,83 +2,13 @@
 // the Node.js runtime). Formerly middleware.ts.
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { Redis } from '@upstash/redis';
-import { Ratelimit } from '@upstash/ratelimit';
-
-// Initialize Redis client explicitly with the Vercel KV env vars
-const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const redisToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-
-let ratelimit: Ratelimit | null = null;
-
-if (redisUrl && redisToken) {
-  const redis = new Redis({ url: redisUrl, token: redisToken });
-  ratelimit = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(300, '1 m'), // 300 requests per minute to account for Next.js internal calls
-    analytics: false,
-    prefix: 'ratelimit:global',
-  });
-}
-
-/* One comparison, one URL.
- *
- * Google ranked the reversed order (`ayaneo-pocket-vert-vs-analogue-pocket`) and ignored
- * the sorted URL the sitemap and canonical tag named, splitting signals across two
- * addresses. A redirect thrown from the page arrives after the streamed shell, so it is a
- * 200 with a client-side redirect; only middleware can answer with a real 308. Pure string
- * work, no auth or rate limiting, and the sort matches lib/arena/resolve.ts buildArenaPath. */
-function arenaOrderRedirect(request: NextRequest): NextResponse | null {
-  const match = request.nextUrl.pathname.match(/^\/arena\/([^/]+)$/);
-  if (!match) return null;
-  let segment: string;
-  try { segment = decodeURIComponent(match[1]); } catch { return null; }
-  const sides = segment.split('-vs-');
-  if (sides.length !== 2 || !sides[0] || !sides[1]) return null;
-  const sorted = [...sides].sort();
-  if (sorted[0] === sides[0]) return null;
-  const url = request.nextUrl.clone();
-  url.pathname = `/arena/${sorted.join('-vs-')}`;
-  return NextResponse.redirect(url, 308);
-}
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith('/arena/')) {
-    return arenaOrderRedirect(request) ?? NextResponse.next();
-  }
-
   let response = NextResponse.next({
     request: {
       headers: request.headers,
     },
   });
-
-  // Bypass rate limiting for internal Next.js requests and static assets
-  const isInternal = request.nextUrl.pathname.startsWith('/_next') ||
-    request.nextUrl.pathname.match(/\.(png|jpg|jpeg|gif|webp|svg|ico)$/);
-
-  // --- 1. Global Rate Limiting ---
-  if (ratelimit && !isInternal) {
-    // Extract IP address from headers
-    let ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip');
-    if (ip) {
-      ip = ip.split(',')[0].trim();
-    } else {
-      ip = 'anonymous'; // Fallback
-    }
-
-    try {
-      const { success } = await ratelimit.limit(ip);
-      if (!success) {
-        return new NextResponse(
-          JSON.stringify({ error: 'Too Many Requests', message: 'You have been rate limited.' }),
-          { status: 429, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-    } catch (e) {
-      console.warn('Rate limit error, failing open:', e);
-    }
-  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -169,10 +99,14 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// Scope middleware to auth-gated routes only. Static/public pages skip the Edge Middleware
-// invocation entirely (no Supabase auth round-trip, no Redis rate-limit call), so they can be
-// served straight from the CDN. Rate limiting and session refresh still run on gated routes;
-// public form submissions have their own rate limiting (see lib/rate-limit).
+// Scoped to the auth-gated routes only, so it runs when the owner uses the admin and
+// never for visitors. Since Next 16 this file runs on Node and every call counts as Fluid
+// Active CPU, so nothing public may be added here:
+// - The /arena pair-order 308 moved to next.config.mjs redirects (curated pairs) and the
+//   page itself (the rest), 2026-12-09.
+// - The Upstash rate limit was dropped the same day: only the owner reaches these routes,
+//   and it cost a Redis round trip on every admin request. Public forms keep their own
+//   limits in lib/rate-limit.
 export const config = {
   matcher: [
     '/admin/:path*',
@@ -180,7 +114,5 @@ export const config = {
     '/login',
     // The design system reference is admins only (owner, 2026-12-01).
     '/design/:path*',
-    // Arena only for the pair-order redirect above; it returns before auth and rate limiting.
-    '/arena/:path+',
   ],
 };
