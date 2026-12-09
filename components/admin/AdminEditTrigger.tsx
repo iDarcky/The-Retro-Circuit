@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FC } from 'react';
-import Link from 'next/link';
+import Link from './shell/AdminLink';
 import { retroAuth } from '../../lib/auth';
 
 interface AdminEditTriggerProps {

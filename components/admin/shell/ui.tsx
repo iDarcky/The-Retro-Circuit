@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './AdminLink';
 import type { ReactNode } from 'react';
 
 /* Small shared pieces for the admin, on the site's design system: square, flat, 1px

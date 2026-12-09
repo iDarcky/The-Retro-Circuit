@@ -3,9 +3,8 @@
 /** The per-console image gallery behind the admin uploader. */
 
 import { createClient } from "../../lib/supabase/server";
-import { unwrapRelation } from "../../lib/normalize";
 import { supabaseAnon } from "../../lib/supabase/anon";
-import { revalidateConsoleContent } from "../../lib/revalidate-console";
+import { revalidateConsolePage } from "../../lib/revalidate-console";
 
 export interface ConsoleImage {
     id: string;
@@ -92,11 +91,9 @@ export const addConsoleImage = async (
             .select('slug, status, manufacturer:manufacturer_id(slug)')
             .eq('id', consoleId)
             .maybeSingle();
-        // A gallery image can become the card image and the OG card, so refresh the
-        // listing surfaces too, not just the detail page.
-        if (c?.status === 'published' && c.slug) {
-            revalidateConsoleContent(c.slug, unwrapRelation<any>(c.manufacturer)?.slug);
-        }
+        // A gallery image can become the OG card too. Listing cards wait for the
+        // admin's "Refresh site" button.
+        revalidateConsolePage(c?.slug, c?.status);
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message };
@@ -123,9 +120,7 @@ export const deleteConsoleImage = async (
                 .select('slug, status, manufacturer:manufacturer_id(slug)')
                 .eq('id', img.console_id)
                 .maybeSingle();
-            if (c?.status === 'published' && c.slug) {
-                revalidateConsoleContent(c.slug, unwrapRelation<any>(c.manufacturer)?.slug);
-            }
+            revalidateConsolePage(c?.slug, c?.status);
         }
         return { success: true };
     } catch (e: any) {

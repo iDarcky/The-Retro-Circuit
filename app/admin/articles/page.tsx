@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import Link from '../../../components/admin/shell/AdminLink';
 import { createClient } from '../../../lib/supabase/server';
 import { getAllArticles, CATEGORY_LABELS } from '../../../lib/articles';
 import { formatArticleDate } from '../../../components/articles/date';
