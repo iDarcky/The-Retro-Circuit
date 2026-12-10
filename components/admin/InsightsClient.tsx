@@ -114,6 +114,7 @@ function count(clicks: InsightClick[], events: InsightEvent[]) {
     const pairs = new Map<string, number>(), missing = new Map<string, number>(), missingFrom = new Map<string, string>();
     const picks = new Map<string, number>();
     let searchCount = 0, finderDone = 0, finderNone = 0, vsCount = 0, notFound = 0;
+    let visits = 0, returning = 0, back7 = 0;
     for (const e of events) {
         const p = e.props;
         switch (e.name) {
@@ -137,6 +138,7 @@ function count(clicks: InsightClick[], events: InsightEvent[]) {
             }
             case 'finder_results': finderDone++; if (!p.count) finderNone++; break;
             case 'finder_pick': if (p.slug) bump(picks, `${p.slug} (${p.action})`); break;
+            case 'visit': visits++; if (p.returning) { returning++; if (Number(p.days) <= 7) back7++; } break;
             case 'vs_pick': if (p.a && p.b) { vsCount++; bump(pairs, [p.a, p.b].sort().join(' vs ')); } break;
             case 'not_found': {
                 const url = String(p.url ?? '');
@@ -162,7 +164,7 @@ function count(clicks: InsightClick[], events: InsightEvent[]) {
         if (c.price != null) { priced += c.price; pricedN++; }
     }
     return {
-        clicks: clicks.length, searchCount, finderDone, finderNone, vsCount, notFound,
+        clicks: clicks.length, searchCount, finderDone, finderNone, vsCount, notFound, visits, returning, back7,
         searches, searchTo, none, steps, stepTop, pairs, missing, missingFrom, picks,
         shops, buttons, via, devices, priced, pricedN,
         consoles: [...perConsole.values()].sort((a, b) => b.total - a.total),
@@ -331,10 +333,19 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
             </StatRow>
             <div className="mt-px"><StatRow>
                 <StatTile label="Searches" value={now.searchCount} sub={<Delta now={now.searchCount} before={then.searchCount} what={what} />} />
-                <StatTile label="Finder runs finished" value={now.finderDone} sub={<Delta now={now.finderDone} before={then.finderDone} what={what} />} />
+                <StatTile label="Finder: reached the 3 picks" value={now.finderDone} sub={<Delta now={now.finderDone} before={then.finderDone} what={what} />} />
                 <StatTile label="VS pairs picked" value={now.vsCount} sub={<Delta now={now.vsCount} before={then.vsCount} what={what} />} />
                 <StatTile label="Missing pages hit" value={now.notFound} tone={now.notFound ? 'warning' : undefined}
                     sub={<Delta now={now.notFound} before={then.notFound} what={what} />} />
+            </StatRow></div>
+            {/* New vs returning (fixes batch 1): one `visit` event per browser per day, no id. */}
+            <div className="mt-px"><StatRow cols={3}>
+                <StatTile label="Browser-days counted" value={now.visits}
+                    sub={<span className="text-ds-caption text-fg-muted">One per browser per day. Counting started 10 Dec 2026.</span>} />
+                <StatTile label="Came back" value={now.visits ? `${Math.round((now.returning / now.visits) * 100)}%` : '–'}
+                    sub={<span className="text-ds-caption text-fg-muted">{now.returning} had been here on an earlier day</span>} />
+                <StatTile label="Came back within a week" value={now.back7}
+                    sub={<span className="text-ds-caption text-fg-muted">5 to 10% coming back is normal for a buying site</span>} />
             </StatRow></div>
 
             {/* Money */}
@@ -449,21 +460,32 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                         note={l => now.searchTo.get(l) ? <span className="block font-mono text-ds-caption text-fg-muted truncate">→ {now.searchTo.get(l)}</span> : null} />
                 </Panel>
                 <Panel title="Finder: where people stop">
-                    <Hint>How many answered each question. A big drop means that question loses people.</Hint>
+                    {/* Plain counts first, so the bars below can't be misread (owner, 2026-12-09). */}
+                    <p className="mb-1 text-ds-label text-fg">
+                        {now.steps.get(1) ?? 0} started · {now.finderDone} reached the 3 picks{now.finderNone ? ` · ${now.finderNone} got no match` : ''}
+                    </p>
+                    <Hint>
+                        Each bar is how many people answered that question. A big drop means that question loses people.
+                        Someone opening a saved or shared results link reaches the picks without answering, so &quot;reached&quot; can be higher than the bars.
+                    </Hint>
                     <BarList rows={data.finderQuestions.map((q, i) => [`${i + 1}. ${q}`, now.steps.get(i + 1) ?? 0] as [string, number])} empty=""
                         note={l => {
-                            const m = now.stepTop.get(Number(l.split('.')[0]));
+                            const n = Number(l.split('.')[0]);
+                            const m = now.stepTop.get(n);
                             const b = m && top(m, 1)[0];
-                            return b ? <span className="block font-mono text-ds-caption text-fg-muted truncate">Most picked: {b[0]} ({b[1]})</span> : null;
+                            if (!b) return null;
+                            const total = now.steps.get(n) ?? 0;
+                            return <span className="block font-mono text-ds-caption text-fg-muted truncate">
+                                {b[1] < 2 && total > 1 ? 'No favourite answer yet' : `Top answer: ${b[0]} (${b[1]} of ${total})`}
+                            </span>;
                         }} />
-                    <p className="mt-3 text-ds-caption text-fg-muted">{now.finderDone} finished, {now.finderNone} with no match.</p>
                 </Panel>
                 <Panel title="Pairs people compare">
                     <Hint>A pair picked often deserves a written comparison page.</Hint>
                     <BarList rows={top(now.pairs, 15)} empty={`None ${periodWord}.`} />
                 </Panel>
-                <Panel title="Finder results people act on">
-                    <Hint>page = full specs, buy = shop button, vs = compare.</Hint>
+                <Panel title="Finder picks people clicked">
+                    <Hint>Which of the 3 picks people opened. page = full specs, buy = shop button, vs = compare.</Hint>
                     <BarList rows={top(now.picks)} empty={`None ${periodWord}.`} />
                 </Panel>
             </div>

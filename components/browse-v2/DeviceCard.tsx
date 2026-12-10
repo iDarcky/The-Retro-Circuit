@@ -53,7 +53,7 @@ export default function DeviceCard({ d, priority = false }: { d: CardDevice; pri
                 </span>
                 <span className="flex items-baseline justify-between gap-3">
                     <span className="text-ds-label font-semibold text-fg leading-tight truncate">{d.name}</span>
-                    {d.price ? <span className="shrink-0 font-mono text-ds-label text-fg-secondary tabular-nums">${d.price}</span> : null}
+                    {d.price ? <span title="Launch price" className="shrink-0 font-mono text-ds-label text-fg-secondary tabular-nums"><span className="sr-only">Launch price </span>${d.price}</span> : null}
                 </span>
             </span>
         </Link>

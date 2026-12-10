@@ -71,7 +71,7 @@ export default function HomeBento({ data }: { data: HomeData }) {
                 <Link href="/finder" className={`${tile} border-t-violet-500`}>
                     <Head title="Not sure?" sub="Bit picks three for you" />
                     <span className="mt-auto pt-3 flex items-end justify-between gap-2">
-                        <span className="font-mono text-ds-label text-violet-400">Help me pick</span>
+                        <span className="font-mono text-ds-label text-violet-400">Find my handheld: 1-minute quiz</span>
                         <span aria-hidden="true" className="shrink-0"><Bit size={56} /></span>
                     </span>
                 </Link>

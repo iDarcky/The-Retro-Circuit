@@ -157,7 +157,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
 
     return (
         <main data-page="vs" className="w-full bg-surface-page text-fg pb-24">
-            <VsCurtain />
+            <VsCurtain scrollTo="wins-section" />
             <div ref={barRef} />
 
             {/* Sticky bar once the two boxes scroll away */}
@@ -329,7 +329,7 @@ export default function ArenaPage({ a, b, consoles, related }: {
                 <AffiliateDisclosure compact className="mt-2 text-left" />
 
                 {/* 4. Scoreboard: key specs won, then the reasons to pick each */}
-                <section className="mt-14" aria-labelledby="wins">
+                <section id="wins-section" className="mt-14 scroll-mt-20" aria-labelledby="wins">
                     <H2 id="wins">Where each one wins</H2>
                     <div className="border border-line bg-surface-card">
                         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:px-6 py-4 border-b border-line">

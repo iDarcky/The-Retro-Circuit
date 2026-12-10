@@ -64,8 +64,8 @@ export default async function LandingPage() {
 
                         {/* Bit offers the Finder */}
                         <Link href="/finder" className={`group flex items-end justify-center md:flex-col md:items-center gap-3 md:gap-5 ${focus}`}>
-                            <span className="relative order-2 md:order-1 bg-white text-black font-pixel text-[9px] md:text-[11px] leading-relaxed px-3 py-2 md:px-4 md:py-3 mb-8 md:mb-0 group-hover:bg-violet-500 group-hover:text-white transition-colors">
-                                Psst. I can help.
+                            <span className="relative order-2 md:order-1 bg-white text-black font-pixel text-[9px] md:text-[11px] leading-relaxed max-w-[220px] md:max-w-[300px] px-3 py-2 md:px-4 md:py-3 mb-8 md:mb-0 group-hover:bg-violet-500 group-hover:text-white transition-colors">
+                                Not sure which to buy? Answer 8 quick questions and I&apos;ll pick 3.
                                 {/* stepped pixel tail, pointing at Bit */}
                                 <span className="absolute w-2 h-2 bg-inherit -left-2 bottom-3 md:left-1/2 md:-bottom-2" />
                                 <span className="absolute w-2 h-2 bg-inherit -left-4 bottom-1 md:left-[calc(50%-8px)] md:-bottom-4" />

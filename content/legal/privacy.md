@@ -25,6 +25,7 @@ This policy applies to all visitors and users of theretrocircuit.com. The Site i
 - **Analytics data** — we use Vercel Analytics (cookieless, no personal data stored) to understand how the Site is used.
 - **Page counts** — we use GoatCounter (cookieless, no personal data stored) to count page views, referrers and broad device/country information. No personally identifiable information is collected through analytics.
 - **What people look for** — when you search, answer the Finder, pick a VS pair, click a shop link or land on a missing page, we save what you typed or picked, the page, and your device type (phone, tablet or desktop) in our own database. No cookies, no IP address and no account are attached; a random id kept only in the open browser tab links the steps of one visit and is gone when you close the tab.
+- **New or returning** — your browser keeps one date: the day of your last visit (in local storage, under `trc-last-visit`). On your first page each day we note whether that date existed and how many days ago it was, so we can see if people come back. No id, no cookie and nothing personal is stored or sent, and the date is replaced on your next visit. You can delete it by clearing this site's data in your browser.
 - **Error reports** — if a page breaks, Sentry receives the error, the page address and your browser type so we can fix it. Your IP address is not stored.
 
 We do not use advertising cookies, tracking pixels, or third-party ad networks.
@@ -118,7 +119,7 @@ We retain your email address for as long as you are subscribed to our newsletter
 
 ## 12. Cookies
 
-The Site does not use tracking or advertising cookies. Vercel Analytics and GoatCounter are cookieless. If this changes, we will update this policy and add a cookie notice.
+The Site does not use tracking or advertising cookies. Vercel Analytics and GoatCounter are cookieless. The only thing kept in your browser for counting is the date of your last visit, described in section 2. If this changes, we will update this policy and add a cookie notice.
 
 ---
 
