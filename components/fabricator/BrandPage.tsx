@@ -162,7 +162,7 @@ export default function BrandPage({ profile, about, tagline, devices, stats, sim
                                 </Link>
                             )}
                             {profile.website ? (
-                                <a href={profile.website} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-4 py-3 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors">
+                                <a href={profile.website} target="_blank" rel="noopener noreferrer" data-shop="no" data-placement="brand_website" className="flex items-center justify-center gap-2 px-4 py-3 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors">
                                     Official site <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
                                 </a>
                             ) : (

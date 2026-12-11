@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
 import { QUESTIONS } from '../../lib/finder/questions';
-import { shopName, buttonName, consoleResolver } from '../../lib/admin/clicks';
+import { shopName, buttonName, consoleResolver, NOT_ADMIN_PAGE, OTHER_LINK_PLACEMENTS, LINK_KIND } from '../../lib/admin/clicks';
 import { fetchGoatCounterInsights, type VisitorData } from '../../lib/admin/goatcounter';
 
 /* The Insights page (/admin/insights): buy clicks, what people look for, visitors and
@@ -74,10 +74,10 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
             readEvents(),
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
-                .gte('created_at', since).eq('is_shop', true).order('created_at', { ascending: false }).limit(50000),
+                .gte('created_at', since).eq('is_shop', true).or(NOT_ADMIN_PAGE).order('created_at', { ascending: false }).limit(50000),
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
-                .gte('created_at', since).in('placement', ['console_official', 'console_archived'])
+                .gte('created_at', since).eq('is_shop', false).in('placement', OTHER_LINK_PLACEMENTS).or(NOT_ADMIN_PAGE)
                 .order('created_at', { ascending: false }).limit(10000),
             consoleResolver(admin),
             fetchGoatCounterInsights(),
@@ -103,10 +103,13 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
                 };
             }),
             officialClicks: (official.data ?? []).map((r: any) => {
-                const c = consoleOf(r);
+                // "Pocket Block (review)"; brand-page links have no console, so they name the site.
+                const c = r.placement === 'brand_website'
+                    ? { name: String(r.to_host || 'brand').replace(/^www\./, ''), slug: null }
+                    : consoleOf(r);
                 return {
                     at: r.created_at, day: String(r.created_at).slice(0, 10), shop: shopName(r.to_host || ''),
-                    button: buttonName(r.placement), name: c.name, slug: c.slug, from: r.from_path || '',
+                    button: buttonName(r.placement), name: `${c.name} (${LINK_KIND[r.placement] ?? 'link'})`, slug: c.slug, from: r.from_path || '',
                     device: r.device ?? null, via: r.via ?? null, price: null,
                 };
             }),
