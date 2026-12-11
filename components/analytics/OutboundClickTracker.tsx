@@ -41,6 +41,9 @@ export function OutboundClickTracker() {
       if (event.button !== 0 && event.button !== 1) return;
       // The owner's own test clicks: any browser that has opened the admin is skipped.
       if (isOwnerBrowser()) return;
+      // Admin pages are only ever the owner's (their "Find on Amazon" links logged as
+      // buy clicks for no console before the owner-browser check existed).
+      if (window.location.pathname.startsWith("/admin")) return;
       const target = event.target as Element | null;
       const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor) return;

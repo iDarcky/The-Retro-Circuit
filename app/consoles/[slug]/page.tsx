@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { consoleTitle } from '../../../lib/seo/console-title';
-import { amazonComProductUrl } from '../../../lib/affiliate';
+import { amazonComProductUrl, validAsin } from '../../../lib/affiliate';
 import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { fetchConsoleBySlug } from '../../../app/actions';
@@ -199,7 +199,7 @@ export default async function ConsoleSpecsPage(props: Props) {
         if (price < minPrice) minPrice = price;
         if (price > maxPrice) maxPrice = price;
       }
-      if (v.amazon_asin) {
+      if (validAsin(v.amazon_asin)) {
         hasAsin = true;
       }
     });
@@ -243,8 +243,8 @@ export default async function ConsoleSpecsPage(props: Props) {
 
   // Google needs offers, review or aggregateRating for a Product to be eligible.
   if (hasPrice) {
-    const asinVariant = consoleData.variants?.find((v) => v.amazon_asin);
-    const firstAsin = asinVariant?.amazon_asin;
+    const asinVariant = consoleData.variants?.find((v) => validAsin(v.amazon_asin));
+    const firstAsin = validAsin(asinVariant?.amazon_asin);
     const offerUrl = firstAsin
       ? amazonComProductUrl(firstAsin)
       : `${siteConfig.url}/consoles/${slug}`;

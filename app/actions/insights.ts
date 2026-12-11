@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
 import { QUESTIONS } from '../../lib/finder/questions';
-import { shopName, buttonName, consoleResolver } from '../../lib/admin/clicks';
+import { shopName, buttonName, consoleResolver, NOT_ADMIN_PAGE } from '../../lib/admin/clicks';
 import { fetchGoatCounterInsights, type VisitorData } from '../../lib/admin/goatcounter';
 
 /* The Insights page (/admin/insights): buy clicks, what people look for, visitors and
@@ -74,7 +74,7 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
             readEvents(),
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
-                .gte('created_at', since).eq('is_shop', true).order('created_at', { ascending: false }).limit(50000),
+                .gte('created_at', since).eq('is_shop', true).or(NOT_ADMIN_PAGE).order('created_at', { ascending: false }).limit(50000),
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product, device, via, price_usd')
                 .gte('created_at', since).in('placement', ['console_official', 'console_archived'])

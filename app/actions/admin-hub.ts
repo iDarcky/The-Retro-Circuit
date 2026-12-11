@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
 import { fetchGoatCounterWeek, type TrafficSummary } from '../../lib/admin/goatcounter';
-import { shopName, buttonName, consoleResolver } from '../../lib/admin/clicks';
+import { shopName, buttonName, consoleResolver, NOT_ADMIN_PAGE } from '../../lib/admin/clicks';
 
 /* The admin hub's three columns (to do, money, traffic) plus "pick up where you left
  * off". Each part fails on its own: a missing GoatCounter token or an empty click table
@@ -73,7 +73,7 @@ async function fetchClicks(): Promise<HubClicks | null> {
         const [{ data, error }, consoleOf] = await Promise.all([
             admin.from('outbound_clicks')
                 .select('created_at, from_path, to_host, to_path, placement, product')
-                .gte('created_at', since).eq('is_shop', true).limit(50000),
+                .gte('created_at', since).eq('is_shop', true).or(NOT_ADMIN_PAGE).limit(50000),
             consoleResolver(admin),
         ]);
         if (error) throw error;

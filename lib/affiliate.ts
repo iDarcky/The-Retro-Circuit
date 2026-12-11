@@ -82,7 +82,8 @@ export function amazonUrlForCountry(country: string | null, asin: string | null,
  */
 export function getBuyUrl(opts: { asin?: string | null; name?: string | null; manufacturer?: string | null }): string | null {
   const query = [opts.manufacturer, opts.name].filter(Boolean).join(' ').trim();
-  if (opts.asin) return getAmazonProductUrl(opts.asin, query || undefined);
+  const asin = validAsin(opts.asin);
+  if (asin) return getAmazonProductUrl(asin, query || undefined);
   return query ? getAmazonSearchUrl(query) : null;
 }
 
@@ -115,6 +116,19 @@ export function amazonCondition(value: unknown): AmazonCondition | undefined {
 /** Shop name with the condition, e.g. "Amazon (renewed)". */
 export function shopName(s: Pick<BuyTarget, 'vendor' | 'condition'>): string {
   return s.condition ? `${s.vendor} (${s.condition})` : s.vendor;
+}
+
+/**
+ * A usable ASIN from what is stored on a variant, or null. The admin only accepts
+ * 10-character IDs now, but older rows can hold a whole link (one held an amzn.to short
+ * link, which built amazon.com/dp/https%3A... and sent buyers to a dead page). A product
+ * URL gives up its ASIN; anything else is ignored, so the button falls back to a search.
+ */
+export function validAsin(raw: string | null | undefined): string | null {
+  const v = String(raw ?? '').trim();
+  if (!v) return null;
+  if (/^[A-Z0-9]{10}$/i.test(v)) return v.toUpperCase();
+  return asinFromUrl(v);
 }
 
 /** ASIN inside an Amazon product URL (/dp/XXXXXXXXXX or /gp/product/XXXXXXXXXX). */
@@ -156,9 +170,10 @@ export function pickBuyTarget(opts: {
   manufacturer?: string | null;
   links?: { kind?: string | null; url?: string | null; label?: string | null; approved?: boolean | null }[] | null;
 }): BuyTarget | null {
-  if (opts.asin) {
+  const asin = validAsin(opts.asin);
+  if (asin) {
     const query = [opts.manufacturer, opts.name].filter(Boolean).join(' ').trim();
-    return { url: getAmazonProductUrl(opts.asin, query || undefined), vendor: 'Amazon', confidence: 'direct' };
+    return { url: getAmazonProductUrl(asin, query || undefined), vendor: 'Amazon', confidence: 'direct' };
   }
 
   // Unapproved rows are import residue, not a chosen retailer, so they never become a
@@ -212,8 +227,9 @@ export function pickShops(opts: {
 
   const amazonLink = vendors.find(l => /amazon\./i.test(l.url!));
   const linkAsin = amazonLink ? asinFromUrl(amazonLink.url!) : null;
-  if (opts.asin) {
-    shops.push({ url: getAmazonProductUrl(opts.asin, query || undefined), vendor: 'Amazon', confidence: 'direct', condition: amazonCondition(opts.condition) });
+  const asin = validAsin(opts.asin);
+  if (asin) {
+    shops.push({ url: getAmazonProductUrl(asin, query || undefined), vendor: 'Amazon', confidence: 'direct', condition: amazonCondition(opts.condition) });
   } else if (linkAsin) {
     // An approved Amazon product link without an ASIN on the variant: use the product it
     // points to (with our tag) rather than a search. Its own URL says if it is refurbished.
