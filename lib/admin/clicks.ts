@@ -19,6 +19,7 @@ export const BUTTONS: Record<string, string> = {
     console_links: 'Console page, links',
     console_official: 'Console page, official page',
     console_archived: 'Console page, archived official page',
+    console_review: 'Console page, review link',
     finder_winner: 'Finder, top pick',
     finder_alternative: 'Finder, alternatives',
     best_of: 'Buying guides',
@@ -82,4 +83,15 @@ export async function consoleResolver(admin: any) {
  * Clicks made inside the admin are the owner's own (the "Find on Amazon" helper in the
  * console editor), not visitors. Supabase filter for queries on outbound_clicks.
  */
+/** Links that are counted but are not buy clicks: official, archived, reviews, brand site. */
+export const OTHER_LINK_PLACEMENTS = ['console_official', 'console_archived', 'console_review', 'brand_website'];
+
+/** Short kind for a non-buy link click, shown after the console name in Insights. */
+export const LINK_KIND: Record<string, string> = {
+    console_official: 'official page',
+    console_archived: 'archived page',
+    console_review: 'review',
+    brand_website: 'brand site',
+};
+
 export const NOT_ADMIN_PAGE = 'from_path.is.null,from_path.not.like./admin*';

@@ -257,11 +257,11 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
     const thenKey = (day ? (prevDay ? [prevDay] : []) : beforeDays).join();
     const now = useMemo(() => countDays(data, nowKey), [data, nowKey]);
     const then = useMemo(() => countDays(data, thenKey), [data, thenKey]);
-    // Clicks on official page links, per console, for the same days (not buy clicks).
+    // Clicks on official, archived, review and brand-site links, for the same days (not buy clicks).
     const official = useMemo(() => {
         const s = new Set(nowKey ? nowKey.split(',') : []);
         const m = new Map<string, number>();
-        for (const c of data.officialClicks ?? []) if (s.has(c.day)) bump(m, c.button.endsWith('archived official page') ? `${c.name} (archived)` : c.name);
+        for (const c of data.officialClicks ?? []) if (s.has(c.day)) bump(m, c.name);
         return m;
     }, [data, nowKey]);
     const what = day ? 'the day before' : `the ${range} days before`;
@@ -380,8 +380,8 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                     <Hint>Where the clicks went.</Hint>
                     <BarList rows={top(now.shops)} empty={`No clicks ${periodWord}.`} colourOf={colour} />
                 </Panel>
-                <Panel title="Official page clicks">
-                    <Hint>People who opened the official page of a console from its Links section. Not counted as buy clicks.</Hint>
+                <Panel title="Other link clicks">
+                    <Hint>Official pages, reviews and brand sites people opened. Not counted as buy clicks.</Hint>
                     <BarList rows={top(official, 12)} empty={`No clicks ${periodWord}.`} />
                 </Panel>
                 <Panel title="What led to the click">

@@ -34,8 +34,9 @@ const ConsoleLinksSection: FC<{ groups: LinkGroup[]; product: string; price?: nu
                                         rel={l.sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer nofollow'}
                                         {...(l.sponsored
                                             ? { 'data-placement': 'console_links', 'data-product': product, 'data-price': price ?? undefined }
-                                            // Official links are counted too, but never as buy clicks (Insights shows them apart).
-                                            : { 'data-shop': 'no', 'data-product': product, ...(l.kind ? { 'data-placement': l.kind === 'official' ? 'console_official' : 'console_archived' } : {}) })}
+                                            // Official and review links (YouTube, written) are counted too, but never
+                                            // as buy clicks: Insights shows them apart (owner, 2026-12-11).
+                                            : { 'data-shop': 'no', 'data-product': product, 'data-placement': l.kind === 'official' ? 'console_official' : l.kind === 'archived' ? 'console_archived' : 'console_review' })}
                                         className="text-fg underline decoration-line underline-offset-4 hover:decoration-fg break-words"
                                     >
                                         {l.label}<span aria-hidden="true"> &#8599;</span>
