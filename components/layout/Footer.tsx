@@ -19,7 +19,7 @@ const EXPLORE = [
   { label: 'VS Mode', href: '/arena' },
   { label: 'News & Guides', href: '/news' },
   { label: 'Fabricators', href: '/fabricators' },
-  { label: 'Help me pick', href: '/finder' },
+  { label: 'Find my handheld', href: '/finder' },
 ];
 
 const SITE = [

@@ -86,7 +86,7 @@ export default function DesktopHeader() {
             aria-current={pathname.startsWith('/finder') ? 'page' : undefined}
             className={`h-10 flex items-center gap-2 px-4 font-mono text-ds-label whitespace-nowrap border border-fg-muted text-fg hover:bg-fg hover:text-surface-page hover:border-fg transition-colors duration-150 ${focus}`}
           >
-            Help me pick
+            Find my handheld
           </Link>
         </div>
       </nav>

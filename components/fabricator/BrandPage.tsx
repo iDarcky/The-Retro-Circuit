@@ -158,7 +158,7 @@ export default function BrandPage({ profile, about, tagline, devices, stats, sim
                         <div className="px-4 py-4 flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
                             {newest && (
                                 <Link href="/finder" className="flex items-center justify-center px-4 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
-                                    Help me pick one
+                                    Find my handheld: 1-minute quiz
                                 </Link>
                             )}
                             {profile.website ? (

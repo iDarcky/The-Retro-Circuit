@@ -98,7 +98,7 @@ export default function HomePage({ consoles, brands }: Props) {
                             Browse consoles <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                         </Link>
                         <Link href="/finder" className="flex items-center justify-center px-5 py-3 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors">
-                            Help me pick
+                            Find my handheld: 1-minute quiz
                         </Link>
                     </div>
                 </section>
@@ -154,7 +154,7 @@ export default function HomePage({ consoles, brands }: Props) {
                         </p>
                     </div>
                     <Link href="/finder" className="shrink-0 flex items-center justify-center gap-2 px-5 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
-                        Help me pick <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                        Find my handheld: 1-minute quiz <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                     </Link>
                 </section>
 

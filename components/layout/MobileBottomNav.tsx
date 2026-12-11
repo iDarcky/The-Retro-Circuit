@@ -15,7 +15,7 @@ const MobileBottomNav = () => {
     ];
 
     return (
-        <div className="md:hidden fixed bottom-6 left-6 right-6 h-14 bg-bg-primary/95 backdrop-blur-md border border-violet-500/30 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.4)] z-50 flex items-center justify-around px-4">
+        <div className="md:hidden fixed bottom-6 left-6 right-6 h-14 bg-bg-primary/95 border border-violet-500/30 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.4)] z-50 flex items-center justify-around px-4">
             {navItems.map((item) => {
                 const isActive = item.exact
                     ? pathname === item.path
