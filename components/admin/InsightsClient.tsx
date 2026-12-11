@@ -433,6 +433,16 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                         <BarList rows={v.periods[String(range) as '7' | '30'].refs.map(r => [r.name, r.count] as [string, number])} empty="No visits." />
                         {dayOnlyNote}
                     </Panel>
+                    <Panel title="Article views" className="lg:col-span-2">
+                        <Hint>Views of each article and buying guide. Write more like the ones people read.</Hint>
+                        {(() => {
+                            const all = new Map((v.articlesAllTime ?? []).map(a => [a.title, a.count]));
+                            const rows = (v.periods[String(range) as '7' | '30'].articles ?? []).map(a => [a.title, a.count] as [string, number]);
+                            return <BarList rows={rows} empty="No article views."
+                                note={l => all.has(l) ? <span className="block text-ds-caption text-fg-muted">{all.get(l)} since 22 Nov</span> : null} />;
+                        })()}
+                        {dayOnlyNote}
+                    </Panel>
                 </div>
             )}
 
