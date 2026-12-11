@@ -124,17 +124,25 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 )}
 
                 <div ref={scroller} className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
-                    {/* Phones get a row of links instead of the sidebar. */}
+                    {/* Phones and narrow windows get a row of links instead of the sidebar, with the
+                        way back to the site pinned at the right so it never scrolls out of view. */}
                     {!focusOn && (
-                        <nav className="md:hidden flex gap-1 overflow-x-auto border-b border-line px-3 py-2" aria-label="Admin">
-                            {[...ADMIN_MAIN, ...ADMIN_MORE].filter(i => !i.soon).map(item => (
-                                <Link key={item.href} href={item.href}
-                                    className={`shrink-0 px-3 h-9 flex items-center text-ds-label border ${isActive(item) ? 'border-fg text-fg' : 'border-line text-fg-secondary'}`}>
-                                    {item.label}
-                                </Link>
-                            ))}
-                            <RefreshSiteButton className="shrink-0 px-3 h-9 flex items-center gap-2 text-ds-label border border-line text-fg-secondary disabled:opacity-60" />
-                        </nav>
+                        <div className="md:hidden flex border-b border-line">
+                            <nav className="flex-1 min-w-0 flex gap-1 overflow-x-auto px-3 py-2" aria-label="Admin">
+                                {[...ADMIN_MAIN, ...ADMIN_MORE].filter(i => !i.soon).map(item => (
+                                    <Link key={item.href} href={item.href}
+                                        className={`shrink-0 px-3 h-9 flex items-center text-ds-label border ${isActive(item) ? 'border-fg text-fg' : 'border-line text-fg-secondary'}`}>
+                                        {item.label}
+                                    </Link>
+                                ))}
+                                <RefreshSiteButton className="shrink-0 px-3 h-9 flex items-center gap-2 text-ds-label border border-line text-fg-secondary disabled:opacity-60" />
+                            </nav>
+                            <Link href="/" className="shrink-0 flex items-center gap-2 px-3 border-l border-line text-ds-label font-normal text-fg-secondary hover:text-fg hover:bg-surface-card"
+                                aria-label="Back to the site" title="Back to the site">
+                                <ExternalLink size={16} strokeWidth={1.5} aria-hidden="true" />
+                                Site
+                            </Link>
+                        </div>
                     )}
                     {focusOn ? <div className="mx-auto w-full max-w-[720px]">{children}</div> : children}
                 </div>
