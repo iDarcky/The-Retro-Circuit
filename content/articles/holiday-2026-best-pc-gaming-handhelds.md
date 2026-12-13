@@ -1,7 +1,7 @@
 ---
 title: "Holiday Gift Guide: Best PC Gaming Handhelds for Steam and Emulation (2026)"
 headline: Best PC handhelds | for Steam and emulation
-description: The best PC gaming handhelds for Christmas 2026, for Steam games and emulation. I compare the Steam Deck OLED, ROG Xbox Ally, ROG Xbox Ally X, MSI Claw A8 and the original ROG Ally.
+description: The best PC gaming handhelds for Christmas 2026, for Steam games and emulation. I compare the Steam Deck OLED, ROG Xbox Ally, ROG Xbox Ally X, MSI Claw A8, original ROG Ally and AYANEO NEXT 2.
 category: guide
 series: holiday-2026
 date: 2026-12-13
@@ -93,6 +93,21 @@ If the budget is tight, a used or renewed original Ally can be a bargain. It's s
 
 The battery is small, and early units had a faulty card reader. Buy from a seller with returns, and check the price against the new Xbox Ally before you do.
 
+## No budget limit: AYANEO NEXT 2
+
+:::console ayaneo-next-2
+name: AYANEO NEXT 2
+label: No budget limit
+price: from ~$2,999
+plays: New PC games at high settings, emulation up to PS3 and Switch
+good: Huge 9" OLED at 165 Hz; Desktop-class Strix Halo chip; Massive 116 Wh battery
+bad: Weighs about 1.4 kg; Costs as much as four Steam Decks
+:::
+
+If money really doesn't matter, this is the most powerful handheld you can buy. The 9-inch OLED screen is stunning, and the chip inside is closer to a gaming laptop than a handheld.
+
+It's also heavy, at about 1.4 kg, so it's more of a lap device than a pocket one. And $2,999 is for the cheapest model. It's a dream gift, not a sensible one, and I'd only recommend it to someone who knows exactly why they want it.
+
 ## What I'd skip this year
 
 The Lenovo Legion Go S and Legion Go 2 are good handhelds, but their prices jumped a lot this year. At over $1,000 they're hard to recommend over an Ally X or a Steam Deck.
@@ -104,6 +119,7 @@ The Lenovo Legion Go S and Legion Go 2 are good handhelds, but their prices jump
 - **ROG Xbox Ally X** for the most power.
 - **MSI Claw A8** for the biggest screen, on a deal.
 - **Original ROG Ally** used, if the budget is tight.
+- **AYANEO NEXT 2** if there's no budget limit at all.
 
 Only want old games? My [best retro handhelds under $250](/news/holiday-2026-best-retro-handheld-under-250-ps2-gamecube) do PS2 and GameCube for much less.
 
