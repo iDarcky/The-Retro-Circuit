@@ -4,9 +4,9 @@ headline: Best PC handhelds | for Steam and emulation
 description: The best PC gaming handhelds for Christmas 2026, for Steam games and emulation. I compare the Steam Deck OLED, ROG Xbox Ally, ROG Xbox Ally X, MSI Claw A8, original ROG Ally and AYANEO NEXT 2.
 category: guide
 series: holiday-2026
-date: 2026-12-13
+date: 2026-12-14
 color: "#ff7a1a"
-draft: true
+draft: false
 ---
 
 A PC handheld is a gaming PC you hold in your hands. It plays a Steam library, and it emulates almost everything up to PS3 and Switch on top.

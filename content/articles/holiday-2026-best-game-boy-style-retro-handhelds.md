@@ -4,9 +4,9 @@ headline: Best Game Boy-style | handhelds
 description: The best vertical, Game Boy-style retro handhelds to give this Christmas. I compare the BatleXP G350, TRIMUI Brick Hammer, Retroid Pocket Classic and Anbernic RG477V.
 category: guide
 series: holiday-2026
-date: 2026-12-13
+date: 2026-12-14
 color: "#ff7a1a"
-draft: true
+draft: false
 ---
 
 Some people don't want a mini Switch. They want the shape they grew up with: screen on top, buttons below, held upright like a Game Boy.

@@ -4,9 +4,9 @@ headline: Best under $250 | for PS2 and GameCube
 description: The best retro handhelds under $250 that play PS2 and GameCube games, for Christmas 2026. I compare the Retroid Pocket 6, Retroid Pocket Nova, Retroid Pocket 5 and Anbernic RG476H.
 category: guide
 series: holiday-2026
-date: 2026-12-13
+date: 2026-12-14
 color: "#ff7a1a"
-draft: true
+draft: false
 ---
 
 PS2 and GameCube are where retro handhelds stop being cheap toys. You need a real chip for them, and in 2026 that chip finally fits under $250.

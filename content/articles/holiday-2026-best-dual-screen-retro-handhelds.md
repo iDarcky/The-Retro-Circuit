@@ -7,7 +7,7 @@ series: holiday-2026
 date: 2026-12-01
 updated: 2026-12-13
 color: "#ff7a1a"
-draft: true
+draft: false
 ---
 
 2026 is the year dual-screen handhelds came back. Anbernic, Retroid, AYN and AYANEO all made one, and for the first time there's a good pick at every price.
