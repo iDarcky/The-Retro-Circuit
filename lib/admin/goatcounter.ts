@@ -114,13 +114,35 @@ export interface VisitorPeriod {
     refs: { name: string; count: number }[];
     phone: number;
     desktop: number;
+    /** Views per article and buying guide in this period, most viewed first. */
+    articles: ArticleViews[];
 }
+
+/** One written page: an article (/news/...) or a buying guide (/best/...). */
+export interface ArticleViews { path: string; title: string; count: number }
+
+/** Articles and guides are the pages people write by hand; everything else is catalogue. */
+const ARTICLE_PATH = /^\/(news|best)\/[^/?#]+\/?$/;
+const articlesOf = (hits: any): ArticleViews[] =>
+    (hits?.hits || [])
+        .filter((h: any) => ARTICLE_PATH.test(h.path || ''))
+        .map((h: any) => ({
+            path: h.path,
+            // GoatCounter keeps the page title; drop the " | The Retro Circuit" style suffix.
+            title: String(h.title || h.path).replace(/\s*[|·–-]\s*The Retro Circuit\s*$/i, '').trim() || h.path,
+            count: h.count ?? 0,
+        }))
+        .sort((a: ArticleViews, b: ArticleViews) => b.count - a.count);
 
 export interface VisitorData {
     /** Visitors per UTC day, oldest first, Romania taken out in proportion (see below). */
     daily: { day: string; count: number }[];
     periods: Record<'7' | '30', VisitorPeriod>;
+    /** Article views since GoatCounter started counting (22 Nov 2026). */
+    articlesAllTime: ArticleViews[];
 }
+
+const COUNTING_SINCE = '2026-11-22';
 
 /**
  * 60 days of visitor numbers for /admin/insights. GoatCounter can only split by country
@@ -146,15 +168,18 @@ export async function fetchGoatCounterInsights(): Promise<VisitorData | null> {
                 gc(`/stats/locations?${range(ago(2 * n - 1), ago(n))}&limit=100`, token),
                 gc(`/stats/toprefs?${range(ago(n - 1), now)}&limit=10`, token),
                 gc(`/stats/sizes?${range(ago(n - 1), now)}&limit=20`, token),
+                gc(`/stats/hits?${range(ago(n - 1), now)}&limit=200`, token),
             ]),
+            gc(`/stats/hits?start=${COUNTING_SINCE}&end=${day(now)}&limit=200`, token),
         ]);
+        const allTimeHits = rest.pop();
 
         const all60 = total60?.total ?? 0;
         const share = all60 ? Math.max(0, all60 - own(loc60)) / all60 : 1;
         const daily = (total60?.stats || []).map((s: any) => ({ day: s.day, count: Math.round((s.daily ?? 0) * share) }));
 
         const period = (i: number): VisitorPeriod => {
-            const [tot, loc, prevTot, prevLoc, refs, sizes] = rest.slice(i * 6, i * 6 + 6);
+            const [tot, loc, prevTot, prevLoc, refs, sizes, hits] = rest.slice(i * 7, i * 7 + 7);
             let phone = 0, desktop = 0;
             for (const s of sizes?.stats || []) {
                 if (/phone/i.test(s.name || '')) phone += s.count ?? 0;
@@ -165,9 +190,10 @@ export async function fetchGoatCounterInsights(): Promise<VisitorData | null> {
                 previous: Math.max(0, (prevTot?.total ?? 0) - own(prevLoc)),
                 refs: (refs?.stats || []).map((r: any) => ({ name: r.name || '(direct or unknown)', count: r.count ?? 0 })),
                 phone, desktop,
+                articles: articlesOf(hits),
             };
         };
-        return { daily, periods: { '7': period(0), '30': period(1) } };
+        return { daily, periods: { '7': period(0), '30': period(1) }, articlesAllTime: articlesOf(allTimeHits) };
     } catch (e: any) {
         console.error('[insights] goatcounter:', e?.message ?? e);
         return null;
