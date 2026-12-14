@@ -5,7 +5,7 @@ description: The best vertical, Game Boy-style retro handhelds to give this Chri
 category: guide
 series: holiday-2026
 date: 2026-12-14
-color: "#ff7a1a"
+color: candy
 draft: false
 ---
 

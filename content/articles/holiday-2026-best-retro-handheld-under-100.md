@@ -6,7 +6,7 @@ category: guide
 series: holiday-2026
 date: 2026-12-01
 updated: 2026-12-01
-color: "#ff7a1a"
+color: candy
 featured: true
 draft: false
 ---

@@ -5,7 +5,7 @@ description: The best retro handhelds under $250 that play PS2 and GameCube game
 category: guide
 series: holiday-2026
 date: 2026-12-14
-color: "#ff7a1a"
+color: candy
 draft: false
 ---
 
