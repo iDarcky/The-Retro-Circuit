@@ -1,5 +1,13 @@
 import Image from 'next/image';
 
+/** Named card backgrounds an article can pick with `color:` (anything else is used as a CSS colour). */
+const PATTERNS: Record<string, string> = {
+    // Candy-cane stripes for the holiday guides.
+    candy: 'repeating-linear-gradient(135deg, #c8102e 0 22px, #f4f1ea 22px 44px)',
+    // Green and white, the same stripes.
+    holly: 'repeating-linear-gradient(135deg, #1f7a3a 0 22px, #f4f1ea 22px 44px)',
+};
+
 /**
  * Card art for an article: a flat colour field with the cover photo on it, or a small
  * pixel handheld when there is no photo. Square corners, no shadows.
@@ -20,7 +28,7 @@ export default function ArticleArt({
     priority?: boolean;
 }) {
     return (
-        <div className={`relative overflow-hidden ${className}`} style={{ background: color }}>
+        <div className={`relative overflow-hidden ${className}`} style={{ background: PATTERNS[color] ?? color }}>
             {/* Scanline bands, the one retro texture on the card. */}
             <div
                 aria-hidden="true"

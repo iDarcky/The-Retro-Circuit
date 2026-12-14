@@ -5,9 +5,9 @@ description: The best dual-screen retro handhelds for DS and 3DS games this Chri
 category: guide
 series: holiday-2026
 date: 2026-12-01
-updated: 2026-12-05
-color: "#ff7a1a"
-draft: true
+updated: 2026-12-13
+color: candy
+draft: false
 ---
 
 2026 is the year dual-screen handhelds came back. Anbernic, Retroid, AYN and AYANEO all made one, and for the first time there's a good pick at every price.
@@ -60,7 +60,7 @@ bad: Pricier than the Lite; Big in a pocket
 
 This is my favourite here. Two AMOLED screens, a chip that runs 3DS and PS2 perfectly, and a design that finally feels like a modern 3DS.
 
-At about $269 it's a real gift, not a stocking filler. Retroid also sells a Duo Lite Plus with the same chip in the cheaper Lite body for about $219, worth a look if the price matters more than the screens.
+At about $269 it's a real gift, not a stocking filler. Retroid also sells a [Duo Lite Plus](/consoles/retroid-pocket-duo-lite-plus) with the same chip in the cheaper Lite body for about $219, worth a look if the price matters more than the screens.
 
 ## Most powerful: AYN Thor
 
@@ -92,11 +92,18 @@ It's hard to recommend over the Pocket Duo at nearly twice the price, but it's a
 
 ## Watchlist: Anbernic RG DDS
 
-<!-- Not on the site yet. Add it and publish it, then put a :::console box here. -->
+:::console rg-dds
+name: Anbernic RG DDS
+label: Watchlist
+price: from ~$285
+plays: DS, 3DS, PS2, GameCube, some Switch
+good: Real 3DS screen shapes; Stylus slots into the body; Good speakers
+bad: LCD screens at 60 Hz; Heavy; Pricier than the Pocket Duo
+:::
 
-Anbernic's 3DS-style handheld with a stylus that slots into the body. It starts at $299.99 and ships from December 10, so it may not make it under the tree.
+Anbernic's 3DS-style handheld. The screens match the 3DS shape exactly, and early reviews like the speakers and the stylus that slots into the body.
 
-For that price the two 720p IPS screens look weak next to the Pocket Duo's AMOLEDs. I'd wait for reviews.
+It only started shipping in December, so it may not make it under the tree. And at about $285, the two 60 Hz LCDs look weak next to the Pocket Duo's AMOLEDs. I'd wait for more reviews.
 
 ## Verdict
 

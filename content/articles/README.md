@@ -15,7 +15,7 @@ category: guide                                    # guide, news, hands-on or si
 series: holiday-2026                               # optional, groups the holiday guides
 date: 2026-12-01                                   # first published
 updated: 2026-12-10                                # optional, shown as "Last edited ..."
-color: "#7fb800"                                   # card colour
+color: "#7fb800"                                   # card colour, or candy / holly for festive stripes
 featured: true                                     # the big card at the top of the series
 image: https://...                                 # optional cover; otherwise the first console's photo
 draft: true                                        # true = preview links only, not the live site
