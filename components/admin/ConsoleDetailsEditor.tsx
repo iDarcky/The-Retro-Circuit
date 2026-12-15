@@ -47,6 +47,7 @@ const EDITABLE = [
     'name', 'manufacturer_id', 'form_factor', 'device_category', 'status', 'release_status', 'is_featured',
     'image_url', 'description', 'pros', 'cons', 'setup_ease_score', 'community_score',
     'has_cartridge_slot', 'supported_cartridge_types', 'chassis_features', 'archived_official_url', 'official_url',
+    'not_on_amazon', 'not_on_aliexpress',
 ] as const;
 type Key = typeof EDITABLE[number];
 
@@ -208,6 +209,11 @@ export default function ConsoleDetailsEditor({
                 <div className="md:pt-7">
                     <Switch label="Featured on the home page" checked={!!data.is_featured} onCommit={set('is_featured')} />
                 </div>
+                <Group title="Shops" />
+                <Switch label="Not sold on Amazon" checked={!!data.not_on_amazon} onCommit={set('not_on_amazon')}
+                    hint="Tick when Amazon doesn’t sell it. The console report stops listing it as missing." />
+                <Switch label="Not sold on AliExpress" checked={!!data.not_on_aliexpress} onCommit={set('not_on_aliexpress')}
+                    hint="Tick when AliExpress doesn’t sell it. The console report stops listing it as missing." />
                 <Group title="Official page" />
                 <TextInput label="Official page" type="url" mono wide value={data.official_url} onCommit={set('official_url')}
                     placeholder="https://…" error={errors.official_url}

@@ -199,3 +199,56 @@ export async function fetchGoatCounterInsights(): Promise<VisitorData | null> {
         return null;
     }
 }
+
+/** Visitors per page for one console list: last N days and since counting began. */
+export interface PathViews {
+    /** Visitors in the last `days` days, by path. */
+    recent: Map<string, number>;
+    /** Visitors since GoatCounter started counting (22 Nov 2026), by path. */
+    allTime: Map<string, number>;
+    /** The most visited pages of the whole site in the last `days` days. */
+    topPages: { path: string; title: string; count: number }[];
+    days: number;
+}
+
+/**
+ * Visitors per console page for /admin/report. Asks GoatCounter only for the paths given
+ * (by name, 90 per call; the API returns at most 100 a call), so a big site costs a few
+ * calls. GoatCounter can't split one page by country, so Romania (the owner's testing) is
+ * still in these counts; browsers that opened /admin skip GoatCounter, which keeps most of
+ * it out.
+ */
+export async function fetchGoatCounterPathViews(paths: string[], days = 30): Promise<PathViews | null> {
+    const token = process.env.GOATCOUNTER_API_TOKEN;
+    if (!token) return null;
+    try {
+        const now = new Date();
+        const recentStart = new Date(now.getTime() - (days - 1) * 86400000);
+        const chunks: string[][] = [];
+        for (let i = 0; i < paths.length; i += 90) chunks.push(paths.slice(i, i + 90));
+
+        const count = async (start: string) => {
+            const out = new Map<string, number>();
+            for (const chunk of chunks) {
+                const q = `start=${start}&end=${day(now)}&limit=100&path_by_name=true&include_paths=${chunk.map(encodeURIComponent).join(',')}`;
+                const body = await gcStrict(`/stats/hits?${q}`, token);
+                for (const h of body?.hits || []) out.set(h.path, (out.get(h.path) ?? 0) + (h.count ?? 0));
+            }
+            return out;
+        };
+        const [recent, allTime, top] = await Promise.all([
+            count(day(recentStart)),
+            count(COUNTING_SINCE),
+            gc(`/stats/hits?start=${day(recentStart)}&end=${day(now)}&limit=10`, token),
+        ]);
+        const topPages = (top?.hits || []).filter((h: any) => !h.event).map((h: any) => ({
+            path: h.path,
+            title: String(h.title || h.path).replace(/\s*[|·–-]\s*The Retro Circuit\s*$/i, '').trim() || h.path,
+            count: h.count ?? 0,
+        }));
+        return { recent, allTime, topPages, days };
+    } catch (e: any) {
+        console.error('[report] goatcounter:', e?.message ?? e);
+        return null;
+    }
+}
