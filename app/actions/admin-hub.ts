@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
-import { fetchGoatCounterWeek, type TrafficSummary } from '../../lib/admin/goatcounter';
+import { fetchGoatCounterWeek, fetchGoatCounterPathViews, type TrafficSummary } from '../../lib/admin/goatcounter';
+import { validAsin } from '../../lib/affiliate';
 import { shopName, buttonName, consoleResolver, NOT_ADMIN_PAGE } from '../../lib/admin/clicks';
 
 /* The admin hub's three columns (to do, money, traffic) plus "pick up where you left
@@ -257,11 +258,17 @@ export interface ConsoleReportRow {
     slug: string;
     brand: string | null;
     status: string;
+    discontinued: boolean;
     checked: boolean;
     /** What still keeps a published console from counting as done. */
     missing: string[];
-    views: number;
-    fromSearch: number;
+    /** A working Amazon button (valid ASIN on a variant, or an approved Amazon shop link). */
+    hasAmazon: boolean;
+    /** An approved AliExpress shop link. */
+    hasAliExpress: boolean;
+    /** GoatCounter visitors to the console page; null when GoatCounter can't be read. */
+    views: number | null;
+    viewsAllTime: number | null;
 }
 export interface ConsoleReport {
     rows: ConsoleReportRow[];
@@ -269,65 +276,66 @@ export interface ConsoleReport {
     notDone: number;
     drafts: number;
     days: number;
+    /** Published, not discontinued, and no Amazon / no AliExpress button. */
+    noAmazon: number;
+    noAliExpress: number;
+    /** Most visited pages of the whole site, last `days` days (GoatCounter). Null when unreadable. */
+    topPages: { path: string; title: string; count: number }[] | null;
 }
 
-const SEARCH_HOST = /(google|bing|duckduckgo|yahoo|ecosia|brave|yandex|startpage|qwant)\./i;
-
 /**
- * Per-console report for /admin/report: visits in the last 30 days (the site's own
- * page_views counter, so it works without GoatCounter) and whether each console is done.
- * Done = published, checked by hand, a photo, a price and a buy path (ASIN or approved
- * shop link). page_views is mostly bot-like direct traffic, so search visits are shown
- * on their own.
+ * Per-console report for /admin/report: whether each console is done, which shop buttons it
+ * has, and how many people visited its page (GoatCounter, same source as the hub).
+ * Done = published, checked by hand, a photo, a price and at least one shop button.
+ * Shop checks follow pickShops in lib/affiliate.ts: Amazon = valid ASIN on a variant or an
+ * approved amazon.* vendor link; AliExpress = an approved aliexpress.* vendor link.
  */
 export async function fetchConsoleReport(days = 30): Promise<ConsoleReport | null> {
     const ctx = await requireAdmin();
     if (!ctx) return null;
     const admin = createAdminClient();
-    const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
-
-    const views = new Map<string, { all: number; search: number }>();
-    for (let page = 0; page < 200; page++) {
-        const { data, error } = await admin.from('page_views')
-            .select('path, referrer_host')
-            .gte('created_at', since).like('path', '/consoles/%')
-            .order('id', { ascending: true })
-            .range(page * 1000, page * 1000 + 999);
-        if (error || !data) break;
-        for (const r of data) {
-            const slug = r.path.split('/')[2]?.split(/[?#]/)[0];
-            if (!slug) continue;
-            const v = views.get(slug) ?? { all: 0, search: 0 };
-            v.all += 1;
-            if (r.referrer_host && SEARCH_HOST.test(r.referrer_host)) v.search += 1;
-            views.set(slug, v);
-        }
-        if (data.length < 1000) break;
-    }
 
     const [{ data: consoles }, { data: links }] = await Promise.all([
         admin.from('consoles').select('id, name, slug, status, checked_at, image_url, release_status, manufacturer:manufacturer(name), variants:console_variants(image_url, price_launch_usd, amazon_asin)'),
-        admin.from('console_links').select('console_id').eq('approved', true),
+        admin.from('console_links').select('console_id, url').eq('approved', true).eq('kind', 'vendor'),
     ]);
-    const approved = new Set((links ?? []).map((l: any) => l.console_id));
+    const amazonLink = new Set<string>(), aliLink = new Set<string>();
+    for (const l of (links ?? []) as any[]) {
+        if (/amazon\./i.test(l.url ?? '')) amazonLink.add(l.console_id);
+        if (/aliexpress\./i.test(l.url ?? '')) aliLink.add(l.console_id);
+    }
 
-    let done = 0, notDone = 0, drafts = 0;
+    const live = ((consoles ?? []) as any[]).filter(c => c.status !== 'archived');
+    const published = live.filter(c => c.status === 'published').map(c => `/consoles/${c.slug}`);
+    const gc = await fetchGoatCounterPathViews(published, days);
+
+    let done = 0, notDone = 0, drafts = 0, noAmazon = 0, noAliExpress = 0;
     const rows: ConsoleReportRow[] = [];
-    for (const c of (consoles ?? []) as any[]) {
-        if (c.status === 'archived') continue;
+    for (const c of live) {
         const variants: any[] = c.variants ?? [];
+        const discontinued = c.release_status === 'discontinued';
+        const hasAmazon = variants.some(v => validAsin(v.amazon_asin)) || amazonLink.has(c.id);
+        const hasAliExpress = aliLink.has(c.id);
         const missing: string[] = [];
         if (c.status !== 'published') missing.push('Not published');
         if (!c.checked_at) missing.push('Not checked');
         if (!c.image_url && !variants.some(v => v.image_url)) missing.push('Photo');
         if (!variants.some(v => (v.price_launch_usd ?? 0) > 0)) missing.push('Price');
-        if (c.release_status !== 'discontinued' && !variants.some(v => v.amazon_asin) && !approved.has(c.id)) missing.push('Buy link');
-        if (c.status === 'published') (missing.length === 0 ? done++ : notDone++);
-        else drafts++;
-        const v = views.get(c.slug) ?? { all: 0, search: 0 };
+        if (!discontinued && !hasAmazon && !hasAliExpress) missing.push('Buy link');
+        if (c.status === 'published') {
+            missing.length === 0 ? done++ : notDone++;
+            if (!discontinued && !hasAmazon) noAmazon++;
+            if (!discontinued && !hasAliExpress) noAliExpress++;
+        } else drafts++;
+        const path = `/consoles/${c.slug}`;
         const brand = Array.isArray(c.manufacturer) ? c.manufacturer[0]?.name : c.manufacturer?.name;
-        rows.push({ id: c.id, name: c.name, slug: c.slug, brand: brand ?? null, status: c.status, checked: !!c.checked_at, missing, views: v.all, fromSearch: v.search });
+        rows.push({
+            id: c.id, name: c.name, slug: c.slug, brand: brand ?? null, status: c.status, discontinued,
+            checked: !!c.checked_at, missing, hasAmazon, hasAliExpress,
+            views: gc && c.status === 'published' ? gc.recent.get(path) ?? 0 : gc ? 0 : null,
+            viewsAllTime: gc && c.status === 'published' ? gc.allTime.get(path) ?? 0 : gc ? 0 : null,
+        });
     }
-    rows.sort((a, b) => b.views - a.views || a.name.localeCompare(b.name));
-    return { rows, done, notDone, drafts, days };
+    rows.sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || (b.viewsAllTime ?? 0) - (a.viewsAllTime ?? 0) || a.name.localeCompare(b.name));
+    return { rows, done, notDone, drafts, days, noAmazon, noAliExpress, topPages: gc?.topPages ?? null };
 }
