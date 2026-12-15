@@ -91,6 +91,8 @@ export const ConsoleSchema = z.object({
   is_featured: safeBoolean,
   archived_official_url: safeString,
   official_url: safeString,
+  not_on_amazon: safeBoolean,
+  not_on_aliexpress: safeBoolean,
 });
 
 // Every column below except the counts, booleans and free text is a Postgres enum, so all

@@ -266,6 +266,9 @@ export interface ConsoleReportRow {
     hasAmazon: boolean;
     /** An approved AliExpress shop link. */
     hasAliExpress: boolean;
+    /** Owner marked the shop as not selling it: no button needed. */
+    notOnAmazon: boolean;
+    notOnAliExpress: boolean;
     /** GoatCounter visitors to the console page; null when GoatCounter can't be read. */
     views: number | null;
     viewsAllTime: number | null;
@@ -296,7 +299,7 @@ export async function fetchConsoleReport(days = 30): Promise<ConsoleReport | nul
     const admin = createAdminClient();
 
     const [{ data: consoles }, { data: links }] = await Promise.all([
-        admin.from('consoles').select('id, name, slug, status, checked_at, image_url, release_status, manufacturer:manufacturer(name), variants:console_variants(image_url, price_launch_usd, amazon_asin)'),
+        admin.from('consoles').select('id, name, slug, status, checked_at, image_url, release_status, not_on_amazon, not_on_aliexpress, manufacturer:manufacturer(name), variants:console_variants(image_url, price_launch_usd, amazon_asin)'),
         admin.from('console_links').select('console_id, url').eq('approved', true).eq('kind', 'vendor'),
     ]);
     const amazonLink = new Set<string>(), aliLink = new Set<string>();
@@ -321,17 +324,18 @@ export async function fetchConsoleReport(days = 30): Promise<ConsoleReport | nul
         if (!c.checked_at) missing.push('Not checked');
         if (!c.image_url && !variants.some(v => v.image_url)) missing.push('Photo');
         if (!variants.some(v => (v.price_launch_usd ?? 0) > 0)) missing.push('Price');
-        if (!discontinued && !hasAmazon && !hasAliExpress) missing.push('Buy link');
+        if (!discontinued && !hasAmazon && !hasAliExpress && !(c.not_on_amazon && c.not_on_aliexpress)) missing.push('Buy link');
         if (c.status === 'published') {
             missing.length === 0 ? done++ : notDone++;
-            if (!discontinued && !hasAmazon) noAmazon++;
-            if (!discontinued && !hasAliExpress) noAliExpress++;
+            if (!discontinued && !hasAmazon && !c.not_on_amazon) noAmazon++;
+            if (!discontinued && !hasAliExpress && !c.not_on_aliexpress) noAliExpress++;
         } else drafts++;
         const path = `/consoles/${c.slug}`;
         const brand = Array.isArray(c.manufacturer) ? c.manufacturer[0]?.name : c.manufacturer?.name;
         rows.push({
             id: c.id, name: c.name, slug: c.slug, brand: brand ?? null, status: c.status, discontinued,
             checked: !!c.checked_at, missing, hasAmazon, hasAliExpress,
+            notOnAmazon: !!c.not_on_amazon, notOnAliExpress: !!c.not_on_aliexpress,
             views: gc && c.status === 'published' ? gc.recent.get(path) ?? 0 : gc ? 0 : null,
             viewsAllTime: gc && c.status === 'published' ? gc.allTime.get(path) ?? 0 : gc ? 0 : null,
         });

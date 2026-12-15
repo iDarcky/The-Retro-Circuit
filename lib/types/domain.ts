@@ -394,6 +394,10 @@ export interface ConsoleDetails {
   archived_official_url?: string | null;
   /** The maker's current product page for this console. Shown under Links. */
   official_url?: string | null;
+  /** Owner's mark: Amazon doesn't sell it (admin report only). */
+  not_on_amazon?: boolean | null;
+  /** Owner's mark: AliExpress doesn't sell it (admin report only). */
+  not_on_aliexpress?: boolean | null;
 }
 
 export interface Release {

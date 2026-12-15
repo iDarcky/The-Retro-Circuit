@@ -21,12 +21,13 @@ const matches = (r: ConsoleReportRow, f: Filter) =>
         : f === 'draft' ? r.status !== 'published'
             : f === 'done' ? r.status === 'published' && r.missing.length === 0
                 : f === 'not_done' ? r.status === 'published' && r.missing.length > 0
-                    : f === 'no_amazon' ? sellable(r) && !r.hasAmazon
-                        : sellable(r) && !r.hasAliExpress;
+                    : f === 'no_amazon' ? sellable(r) && !r.hasAmazon && !r.notOnAmazon
+                        : sellable(r) && !r.hasAliExpress && !r.notOnAliExpress;
 
-/** Has it, doesn't, or doesn't need it (drafts, discontinued). */
-function Shop({ row, has }: { row: ConsoleReportRow; has: boolean }) {
+/** Has it, doesn't, or doesn't need it (drafts, discontinued, marked not sold there). */
+function Shop({ row, has, notSold }: { row: ConsoleReportRow; has: boolean; notSold: boolean }) {
     if (has) return <Check size={16} className="inline text-status-success" aria-label="Yes" />;
+    if (notSold) return <span className="text-fg-muted" title="Marked as not sold there">–</span>;
     if (!sellable(row)) return <span className="text-fg-muted" title={row.discontinued ? 'Discontinued' : 'Draft'}>–</span>;
     return <X size={16} className="inline text-status-warning" aria-label="Missing" />;
 }
@@ -71,8 +72,8 @@ export default function ConsoleReportClient({ rows, days }: { rows: ConsoleRepor
                                     </Link>
                                 </td>
                                 <td className="px-4 py-2.5"><StatusChip status={r.status} /></td>
-                                <td className="px-4 py-2.5 text-center"><Shop row={r} has={r.hasAmazon} /></td>
-                                <td className="px-4 py-2.5 text-center"><Shop row={r} has={r.hasAliExpress} /></td>
+                                <td className="px-4 py-2.5 text-center"><Shop row={r} has={r.hasAmazon} notSold={r.notOnAmazon} /></td>
+                                <td className="px-4 py-2.5 text-center"><Shop row={r} has={r.hasAliExpress} notSold={r.notOnAliExpress} /></td>
                                 <td className="px-4 py-2.5 text-right tabular-nums">{r.views ?? '–'}</td>
                                 <td className="px-4 py-2.5 text-right tabular-nums text-fg-secondary">{r.viewsAllTime ?? '–'}</td>
                                 <td className="px-4 py-2.5 text-fg-secondary">
