@@ -89,11 +89,11 @@ const TITLE_CASE: Record<string, string> = {
     mono: 'Mono', stereo: 'Stereo', surround: 'Surround',
     front: 'Front-facing', bottom: 'Bottom-firing', rear: 'Rear-facing',
     top: 'Top-firing', side: 'Side-firing', front_side: 'Front & side', internal: 'Internal',
-    usb_c: 'USB-C', micro_usb: 'Micro USB', mini_usb: 'Mini USB',
+    usb_c: 'USB-C', usb_c_plus_barrel: 'USB-C + DC barrel', micro_usb: 'Micro USB', mini_usb: 'Mini USB',
     barrel_dc: 'DC barrel', proprietary: 'Proprietary', none: 'None',
     microsd: 'microSD', sd: 'SD', memory_stick: 'Memory Stick', cfexpress: 'CFexpress',
     m2_2230: 'M.2 2230 SSD', m2_2242: 'M.2 2242 SSD', external_ssd: 'External SSD',
-    microsd_plus_m2: 'microSD + M.2 SSD',
+    microsd_plus_m2: 'microSD + M.2 SSD', microsd_plus_mini_ssd: 'microSD + mini SSD',
     tempered_glass: 'Tempered glass', gorilla_glass: 'Gorilla Glass', plastic: 'Plastic',
     multiple: 'Multiple', back: 'Back',
 };
@@ -123,6 +123,7 @@ const formatSpeakers = (s: any): string | null => {
 
 const formatChargePort = (s: any): string | null => {
     if (!s.charge_port) return null;
+    // "USB-C + DC barrel" with 2 USB-C ports reads as "2 × USB-C + DC barrel": the count belongs to the USB-C part.
     const head = s.charge_port_count > 1 ? `${s.charge_port_count} \u00d7 ${label(s.charge_port)}` : label(s.charge_port);
     const pos = s.charge_port_position ? `${label(s.charge_port_position)?.toLowerCase()}` : null;
     return [head, pos].filter(Boolean).join(', ');
@@ -138,6 +139,9 @@ const formatExpansion = (s: any): string | null => {
         : label(s.expansion_card_type);
     return [head, s.expansion_speed_class].filter(Boolean).join(' \u00b7 ');
 };
+
+/** AMD counts its GPU in compute units (CUs), so an AMD chip's gpu_cores is shown under that name. */
+const isAmdGpu = (s: any): boolean => /^amd$/i.test(String(s.gpu_vendor || s.soc_vendor || '').trim());
 
 const formatLens = (s: any): string | null => {
     if (!s.lens_material) return s.screen_lens || null;
@@ -255,7 +259,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="GPU" value={formatGpu(mergedSpecs)} />
                     <SpecRow label="Vulkan" value={mergedSpecs.vulkan_support} />
                     <SpecRow label="GPU Arch" value={mergedSpecs.gpu_architecture} />
-                    <SpecRow label="GPU Cores" value={mergedSpecs.gpu_cores} />
+                    <SpecRow label={isAmdGpu(mergedSpecs) ? 'GPU CUs' : 'GPU Cores'} value={mergedSpecs.gpu_cores} />
                     <SpecRow label="GPU Clock" value={gpuClockData.value} unit={gpuClockData.unit} />
                     <SpecRow label="GPU Performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
                 </SpecSection>

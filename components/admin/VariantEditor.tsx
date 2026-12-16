@@ -34,9 +34,9 @@ const PROFILE_KEYS = new Set(Object.keys(VariantInputProfileSchema.shape));
 const WORDS: Record<string, string> = {
     android: 'Android', linux: 'Linux', steamos: 'SteamOS', windows: 'Windows', proprietary: 'Own system', other: 'Other',
     arm64: 'ARM 64-bit', arm32: 'ARM 32-bit', x86_64: 'x86-64',
-    usb_c: 'USB-C', micro_usb: 'Micro-USB', mini_usb: 'Mini-USB', barrel_dc: 'Barrel DC', none: 'None',
+    usb_c: 'USB-C', usb_c_plus_barrel: 'USB-C + barrel', micro_usb: 'Micro-USB', mini_usb: 'Mini-USB', barrel_dc: 'Barrel DC', none: 'None',
     microsd: 'microSD', sd: 'SD', memory_stick: 'Memory Stick', cfexpress: 'CFexpress', m2_2230: 'M.2 2230', m2_2242: 'M.2 2242',
-    external_ssd: 'External SSD', microsd_plus_m2: 'microSD and M.2',
+    external_ssd: 'External SSD', microsd_plus_m2: 'microSD and M.2', microsd_plus_mini_ssd: 'microSD and mini SSD',
     tempered_glass: 'Tempered glass', gorilla_glass: 'Gorilla Glass', plastic: 'Plastic',
     tmr: 'TMR', hall: 'Hall effect', front_side: 'Front and side', nintendo: 'Nintendo (A right)', xbox: 'Xbox (A bottom)',
     playstation: 'PlayStation', unknown: 'Unknown',
@@ -292,7 +292,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {select('gpu_vendor', 'GPU maker', GPU_VENDORS)}
                 <ComboInput label="GPU name" value={d.gpu_name} onCommit={c('gpu_name')} options={seen.gpu_name ?? []} placeholder="e.g. Adreno 740" error={err.gpu_name} />
                 {text('gpu_architecture', 'GPU architecture', { placeholder: 'e.g. RDNA 3' })}
-                {num('gpu_cores', 'GPU cores', { integer: true, hint: 'AMD calls these compute units (CUs).' })}
+                {num('gpu_cores', 'GPU cores / CUs', { integer: true, hint: 'For AMD chips, enter the compute units (CUs). The site shows them as CUs.' })}
                 {num('gpu_clock_min_mhz', 'Lowest GPU clock', { units: CLOCK })}
                 {num('gpu_clock_mhz', 'Top GPU clock', { units: CLOCK, hint: 'Boost clock.' })}
                 {num('gpu_teraflops', 'Teraflops', { suffix: 'TFLOPS', hint: 'Mostly for PC handhelds.' })}
@@ -310,7 +310,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {toggles([['storage_expandable', 'Takes a memory card']])}
                 {!!d.storage_expandable && <>
                     {pick('expansion_slot_count', 'Card slots', ['1', '2'], true)}
-                    {select('expansion_card_type', 'Card type', opts(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'proprietary']))}
+                    {select('expansion_card_type', 'Card type', opts(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'microsd_plus_mini_ssd', 'proprietary']))}
                     {text('expansion_speed_class', 'Speed class', { placeholder: 'UHS-I, UHS-II' })}
                 </>}
             </Section>
@@ -400,8 +400,8 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {combo('battery_type', 'Battery type', 'AA or AAA for devices that take shop batteries.')}
                 {tri('battery_swappable', 'Swappable battery', 'A removable pack. Leave Unknown if not checked.')}
                 <Group title="Charging" />
-                {select('charge_port', 'Charge port', opts(['usb_c', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none']))}
-                {pick('charge_port_count', 'USB-C ports', ['1', '2', '3'], true, 'How many USB-C ports in total.')}
+                {select('charge_port', 'Charge port', opts(['usb_c', 'usb_c_plus_barrel', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none']))}
+                {pick('charge_port_count', 'USB-C ports', ['1', '2', '3'], true, 'How many USB-C ports in total (not counting a barrel plug).')}
                 {num('charging_speed_w', 'Top charging speed', { suffix: 'W' })}
                 <span className="hidden md:block" />
                 <Chips label="Port positions" value={d.charge_port_positions} onCommit={c('charge_port_positions')}

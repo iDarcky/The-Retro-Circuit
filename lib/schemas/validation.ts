@@ -230,7 +230,7 @@ export const ConsoleVariantSchema = z.object({
   speaker_config: safeEnum(['mono', 'stereo', 'surround'] as const),
   speaker_placement: safeEnum(['front', 'bottom', 'rear', 'top', 'side', 'front_side', 'internal'] as const),
 
-  charge_port: safeEnum(['usb_c', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none'] as const),
+  charge_port: safeEnum(['usb_c', 'usb_c_plus_barrel', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none'] as const),
   charge_port_count: safeNumber,
   charge_port_position: safeEnum(['top', 'bottom', 'side', 'back', 'multiple'] as const),
   charge_port_positions: safeStringArray,
@@ -239,7 +239,7 @@ export const ConsoleVariantSchema = z.object({
   // Storage expansion is not always one slot of one kind: the AYANEO Next 2 takes a
   // microSD card and an M.2 SSD. The combined value says so in one column rather than
   // forcing a choice between two true answers.
-  expansion_card_type: safeEnum(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'proprietary'] as const),
+  expansion_card_type: safeEnum(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'microsd_plus_mini_ssd', 'proprietary'] as const),
   expansion_speed_class: safeString,
 
   lens_material: safeEnum(['tempered_glass', 'gorilla_glass', 'plastic', 'none'] as const),

@@ -47,7 +47,9 @@ const NICE: Record<string, string> = {
     usb_c: 'USB-C', usbc: 'USB-C', hall: 'Hall effect', tmr: 'TMR', alps: 'ALPS', potentiometer: 'Potentiometer',
     analog: 'Analog', digital: 'Digital', cross: 'Cross', disc: 'Disc', microsd: 'microSD', sd: 'SD',
     active: 'Fan', passive: 'Passive', asymmetric: 'Offset', symmetric: 'Side by side', ips: 'IPS', oled: 'OLED',
-    amoled: 'AMOLED', lcd: 'LCD', aluminium: 'Aluminium', plastic: 'Plastic', stereo: 'Stereo', mono: 'Mono',
+    amoled: 'AMOLED', usb_c_plus_barrel: 'USB-C + DC barrel', barrel_dc: 'DC barrel',
+    microsd_plus_m2: 'microSD + M.2 SSD', microsd_plus_mini_ssd: 'microSD + mini SSD', external_ssd: 'External SSD',
+    m2_2230: 'M.2 2230 SSD', m2_2242: 'M.2 2242 SSD', lcd: 'LCD', aluminium: 'Aluminium', plastic: 'Plastic', stereo: 'Stereo', mono: 'Mono',
 };
 
 /** A text value as a person would write it, or null for empty / placeholder values. */
