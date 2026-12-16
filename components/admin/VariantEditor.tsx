@@ -34,15 +34,19 @@ const PROFILE_KEYS = new Set(Object.keys(VariantInputProfileSchema.shape));
 const WORDS: Record<string, string> = {
     android: 'Android', linux: 'Linux', steamos: 'SteamOS', windows: 'Windows', proprietary: 'Own system', other: 'Other',
     arm64: 'ARM 64-bit', arm32: 'ARM 32-bit', x86_64: 'x86-64',
-    usb_c: 'USB-C', usb_c_plus_barrel: 'USB-C + barrel', micro_usb: 'Micro-USB', mini_usb: 'Mini-USB', barrel_dc: 'Barrel DC', none: 'None',
+    usb_c: 'USB-C', micro_usb: 'Micro-USB', mini_usb: 'Mini-USB', barrel_dc: 'Barrel DC', none: 'None',
     microsd: 'microSD', sd: 'SD', memory_stick: 'Memory Stick', cfexpress: 'CFexpress', m2_2230: 'M.2 2230', m2_2242: 'M.2 2242',
-    external_ssd: 'External SSD', microsd_plus_m2: 'microSD and M.2', microsd_plus_mini_ssd: 'microSD and mini SSD',
+    external_ssd: 'External SSD', mini_ssd: 'Mini SSD',
     tempered_glass: 'Tempered glass', gorilla_glass: 'Gorilla Glass', plastic: 'Plastic',
     tmr: 'TMR', hall: 'Hall effect', front_side: 'Front and side', nintendo: 'Nintendo (A right)', xbox: 'Xbox (A bottom)',
     playstation: 'PlayStation', unknown: 'Unknown',
 };
 const word = (v: string) => WORDS[v] ?? (v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, ' '));
 const opts = (vs: string[]): Option[] => vs.map(v => ({ value: v, label: word(v) }));
+/* 'proprietary' reads 'Own system' for an OS; for a port or a card slot it means its own plug or card. */
+const partOpts = (vs: string[]): Option[] => vs.map(v => ({ value: v, label: v === 'proprietary' ? 'Own type' : word(v) }));
+/* Rows saved before these became pick-several lists hold a single string. */
+const asList = (v: unknown): string[] => (Array.isArray(v) ? v : v ? [String(v)] : []);
 
 const OS = opts(['android', 'linux', 'steamos', 'windows', 'proprietary', 'other']);
 const TECH = opts(['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown']);
@@ -310,7 +314,8 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {toggles([['storage_expandable', 'Takes a memory card']])}
                 {!!d.storage_expandable && <>
                     {pick('expansion_slot_count', 'Card slots', ['1', '2'], true)}
-                    {select('expansion_card_type', 'Card type', opts(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'microsd_plus_mini_ssd', 'proprietary']))}
+                    <Chips label="Card types" value={asList(d.expansion_card_type)} onCommit={c('expansion_card_type')}
+                        options={partOpts(['microsd', 'sd', 'mini_ssd', 'm2_2230', 'm2_2242', 'cfexpress', 'memory_stick', 'external_ssd', 'proprietary'])} hint="Pick every kind of slot, e.g. microSD and mini SSD." />
                     {text('expansion_speed_class', 'Speed class', { placeholder: 'UHS-I, UHS-II' })}
                 </>}
             </Section>
@@ -400,7 +405,8 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {combo('battery_type', 'Battery type', 'AA or AAA for devices that take shop batteries.')}
                 {tri('battery_swappable', 'Swappable battery', 'A removable pack. Leave Unknown if not checked.')}
                 <Group title="Charging" />
-                {select('charge_port', 'Charge port', opts(['usb_c', 'usb_c_plus_barrel', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none']))}
+                <Chips label="Charge ports" value={asList(d.charge_port)} onCommit={c('charge_port')}
+                    options={partOpts(['usb_c', 'barrel_dc', 'micro_usb', 'mini_usb', 'proprietary', 'none'])} hint="Pick every kind, e.g. USB-C and Barrel DC." />
                 {pick('charge_port_count', 'USB-C ports', ['1', '2', '3'], true, 'How many USB-C ports in total (not counting a barrel plug).')}
                 {num('charging_speed_w', 'Top charging speed', { suffix: 'W' })}
                 <span className="hidden md:block" />

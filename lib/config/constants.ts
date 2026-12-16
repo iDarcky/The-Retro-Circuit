@@ -128,9 +128,9 @@ export const VARIANT_FORM_GROUPS = [
 
             { label: 'Expandable storage?', key: 'storage_expandable', type: 'checkbox', required: false, width: 'quarter' },
             { label: 'Card slots', key: 'expansion_slot_count', type: 'select', required: false, width: 'quarter', options: ['0', '1', '2'] },
-            { label: 'Card type', key: 'expansion_card_type', type: 'select', required: false, width: 'quarter',
-              options: ['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'microsd_plus_mini_ssd', 'proprietary'],
-              note: 'Pick what the slot takes. microsd_plus_m2 is for devices with both, like the AYANEO Next 2. microsd_plus_mini_ssd is for microSD plus a mini SSD card slot, like the OneXFly Apex.' },
+            { label: 'Card types', key: 'expansion_card_type', type: 'multiselect', required: false, width: 'quarter',
+              options: ['microsd', 'sd', 'mini_ssd', 'm2_2230', 'm2_2242', 'cfexpress', 'memory_stick', 'external_ssd', 'proprietary'],
+              note: 'Pick every kind of slot, e.g. microSD and mini SSD on the OneXFly Apex.' },
             { label: 'Speed class', key: 'expansion_speed_class', type: 'text', required: false, width: 'quarter', note: 'UHS-I, UHS-II' },
         ]
     },
@@ -241,8 +241,9 @@ export const VARIANT_FORM_GROUPS = [
             { label: 'Battery type', key: 'battery_type', type: 'text', required: false, subGroup: 'Battery', note: 'Li-Ion, Li-Po, AA...' },
 
             { subHeader: 'Charging', column: true },
-            { label: 'Charge port', key: 'charge_port', type: 'select', required: false, subGroup: 'Charging',
-              options: ['usb_c', 'usb_c_plus_barrel', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none'] },
+            { label: 'Charge ports', key: 'charge_port', type: 'multiselect', required: false, subGroup: 'Charging',
+              options: ['usb_c', 'barrel_dc', 'micro_usb', 'mini_usb', 'proprietary', 'none'],
+              note: 'Pick every kind, e.g. USB-C and barrel DC.' },
             { label: 'Port count', key: 'charge_port_count', type: 'select', required: false, subGroup: 'Charging', options: ['1', '2', '3'] },
             { label: 'Port position(s)', key: 'charge_port_positions', type: 'multiselect', required: false, subGroup: 'Charging',
               options: ['top', 'bottom', 'left', 'right', 'back'],

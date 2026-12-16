@@ -246,12 +246,14 @@ export interface ConsoleVariant {
   speaker_config?: 'mono' | 'stereo' | 'surround' | null;
   speaker_placement?: 'front' | 'bottom' | 'rear' | 'top' | 'side' | 'front_side' | 'internal' | null;
 
-  charge_port?: 'usb_c' | 'usb_c_plus_barrel' | 'micro_usb' | 'mini_usb' | 'barrel_dc' | 'proprietary' | 'none' | null;
+  /** Every way it charges, e.g. ['usb_c', 'barrel_dc']. */
+  charge_port?: ChargePort[] | null;
   charge_port_count?: number | null;
   charge_port_position?: 'top' | 'bottom' | 'side' | 'back' | 'multiple' | null;
 
   expansion_slot_count?: number | null;
-  expansion_card_type?: 'microsd' | 'sd' | 'memory_stick' | 'cfexpress' | 'm2_2230' | 'm2_2242' | 'external_ssd' | 'microsd_plus_m2' | 'microsd_plus_mini_ssd' | 'proprietary' | null;
+  /** Every card or drive slot kind, e.g. ['microsd', 'mini_ssd']. */
+  expansion_card_type?: ExpansionCard[] | null;
   expansion_speed_class?: string | null;
 
   lens_material?: 'tempered_glass' | 'gorilla_glass' | 'plastic' | 'none' | null;
@@ -423,3 +425,6 @@ export interface RoadmapFeature {
   created_at?: string;
   updated_at?: string;
 }
+
+export type ChargePort = 'usb_c' | 'barrel_dc' | 'micro_usb' | 'mini_usb' | 'proprietary' | 'none';
+export type ExpansionCard = 'microsd' | 'sd' | 'mini_ssd' | 'm2_2230' | 'm2_2242' | 'cfexpress' | 'memory_stick' | 'external_ssd' | 'proprietary';
