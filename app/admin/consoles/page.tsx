@@ -20,6 +20,7 @@ export default async function AdminConsolesPage() {
     // 2. Server-Side Data Fetch
     let consoles: any[] = [];
     let manufacturers: any[] = [];
+    let loadError: string | null = null;
 
     try {
         const [consolesData, manufacturersData] = await Promise.all([
@@ -34,13 +35,17 @@ export default async function AdminConsolesPage() {
 
         if (consolesData.error) {
             console.error("Admin Index Fetch Error:", consolesData.error);
-            return <div className="p-8 text-ds-body text-status-error">Could not load consoles: {consolesData.error.message}</div>;
+            loadError = consolesData.error.message;
+        } else {
+            consoles = consolesData.data || [];
+            manufacturers = manufacturersData || [];
         }
-        consoles = consolesData.data || [];
-        manufacturers = manufacturersData || [];
     } catch (e: any) {
-        return <div className="p-8 text-ds-body text-status-error">Could not load consoles: {e.message}</div>;
+        loadError = e.message;
     }
+
+    // Built outside the try: JSX inside a try/catch doesn't catch render errors anyway.
+    if (loadError) return <div className="p-8 text-ds-body text-status-error">Could not load consoles: {loadError}</div>;
 
     return <ConsoleIndexClient initialConsoles={consoles} initialManufacturers={manufacturers} />;
 }

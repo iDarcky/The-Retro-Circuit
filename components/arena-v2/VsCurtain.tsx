@@ -17,6 +17,7 @@ export default function VsCurtain() {
             sessionStorage.removeItem(CURTAIN_KEY);
         } catch { return; }
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- set before paint, from a sessionStorage flag
         setOn(true);
         const t = setTimeout(() => setOn(false), 700);
         return () => clearTimeout(t);

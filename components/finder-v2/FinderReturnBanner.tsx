@@ -26,15 +26,17 @@ const COLORS = ['bg-violet-500', 'bg-cyan-400', 'bg-yellow-400', 'bg-emerald-400
 
 export default function FinderReturnBanner() {
     const pathname = usePathname();
-    const [href, setHref] = useState<string | null>(null);
+    const [saved, setSaved] = useState<string | null>(null);
+    const shown = SHOW_ON.test(pathname || '');
 
     useEffect(() => {
-        if (!SHOW_ON.test(pathname || '')) { setHref(null); return; }
-        try {
-            const url = sessionStorage.getItem(KEY);
-            setHref(url && url.startsWith('/finder') ? url : null);
-        } catch { setHref(null); }
-    }, [pathname]);
+        if (!shown) return;
+        let url: string | null = null;
+        try { url = sessionStorage.getItem(KEY); } catch { /* private mode */ }
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is browser-only, read after mount
+        setSaved(url && url.startsWith('/finder') ? url : null);
+    }, [pathname, shown]);
+    const href = shown ? saved : null;
 
     if (!href) return null;
 
@@ -54,7 +56,7 @@ export default function FinderReturnBanner() {
                 </Link>
                 <button
                     type="button"
-                    onClick={() => { forgetFinderResults(); setHref(null); }}
+                    onClick={() => { forgetFinderResults(); setSaved(null); }}
                     aria-label="Hide this bar"
                     className="ml-auto p-2 -mr-2 text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
                 >

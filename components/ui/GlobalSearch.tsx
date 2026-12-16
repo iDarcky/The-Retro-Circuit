@@ -74,21 +74,31 @@ const GlobalSearch: FC = () => {
     const [recent, setRecent] = useState<string[]>([]);
     const [wide, setWide] = useState(true);
 
+    // Opening and closing reset the box (set while rendering, not in an effect).
+    const [seenOpen, setSeenOpen] = useState(isOpen);
+    if (isOpen !== seenOpen) {
+        setSeenOpen(isOpen);
+        if (!isOpen) { setQuery(''); setTab('all'); }
+        else { setSel(0); setFailed(false); }
+    }
+
     useEffect(() => {
-        if (!isOpen) { setQuery(''); setTab('all'); return; }
+        if (!isOpen) return;
+        // Browser-only values (saved searches, screen width), read when the box opens.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage / matchMedia
         setRecent(readRecent());
         setWide(window.matchMedia('(min-width: 768px)').matches);
-        setSel(0);
         setTimeout(() => inputRef.current?.focus(), 30);
-        setFailed(false);
         loadIndex().then(setIndex).catch((e) => { console.error('[search] index failed', e); setFailed(true); });
         const prev = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => { document.body.style.overflow = prev; };
     }, [isOpen]);
 
-    useEffect(() => { setSel(0); setTab('all'); }, [query]);
-    useEffect(() => { setSel(0); }, [tab]);
+    const [seenQuery, setSeenQuery] = useState(query);
+    if (query !== seenQuery) { setSeenQuery(query); setSel(0); setTab('all'); }
+    const [seenTab, setSeenTab] = useState(tab);
+    if (tab !== seenTab) { setSeenTab(tab); setSel(0); }
 
     const q = query.trim();
     const res: SearchResults | null = useMemo(() => (index && q ? runSearch(index, q) : null), [index, q]);
