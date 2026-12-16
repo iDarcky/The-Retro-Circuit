@@ -210,7 +210,6 @@ export interface ConsoleVariant {
   ram_mb?: number;
   ram_type?: string;
   ram_speed_mhz?: number;
-  storage_gb?: number;
   storage_type?: string;
   storage_expandable?: boolean;
 
