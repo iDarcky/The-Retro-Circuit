@@ -75,9 +75,17 @@ const merged = (base: string[], seen: string[] = []) => {
     return out;
 };
 const slugify = (v: string) => v.toLowerCase().replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const SOC_VENDORS = ['Qualcomm', 'MediaTek', 'Unisoc', 'Rockchip', 'Allwinner', 'AMD', 'Intel', 'Ingenic',
+const SOC_VENDORS = ['Qualcomm', 'MediaTek', 'Unisoc', 'Rockchip', 'Allwinner', 'Amlogic', 'AMD', 'Intel', 'Ingenic',
     'Actions Semiconductor', 'SigmaStar', 'Broadcom', 'Samsung', 'Apple', 'NVIDIA', 'Other'];
 const GPU_VENDORS = ['Qualcomm', 'ARM', 'AMD', 'Intel', 'NVIDIA', 'Imagination', 'Broadcom', 'Other'];
+/** The chip list for the picker, narrowed to the chosen maker. "Other" lists chips from
+ *  makers outside SOC_VENDORS (and ones with no maker yet). A name not on the list can
+ *  still be typed: it is added as a new chip. */
+const chipOptions = (chips: { name: string; maker: string | null }[], vendor: string | null | undefined): string[] => {
+    if (!vendor) return chips.map(x => x.name);
+    if (vendor === 'Other') return chips.filter(x => !x.maker || !SOC_VENDORS.includes(x.maker)).map(x => x.name);
+    return chips.filter(x => x.maker === vendor).map(x => x.name);
+};
 const seg = (vs: string[]) => vs.map(v => ({ value: v, label: word(v) }));
 
 const GB = [{ label: 'GB', factor: 1024 }, { label: 'MB', factor: 1 }];
@@ -296,7 +304,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
             <Section {...sec('silicon', 'Silicon', 'Chip, CPU and GPU')}>
                 <Group title="Chip" />
                 {select('soc_vendor', 'Chip maker', SOC_VENDORS)}
-                <ComboInput label="Chip name" value={d.soc_name} options={chips.map(x => x.name)} placeholder="e.g. Snapdragon G3x Gen 2" error={err.soc_name}
+                <ComboInput label="Chip name" value={d.soc_name} options={chipOptions(chips, d.soc_vendor)} placeholder="e.g. Snapdragon G3x Gen 2" error={err.soc_name}
                     hint={chipHint()}
                     onCommit={async (v) => {
                         if (!v) { commit({ soc_name: null, chip_id: null }); return; }
