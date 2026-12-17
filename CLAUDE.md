@@ -31,7 +31,7 @@ The live reference is the `/design` page. Tokens live in `app/globals.css` and
 `tailwind.config.js`, shared pieces in `components/ds`. Every public page uses these.
 **The admin (`/admin/*`) moved to the design system in Dec 2026** (owner's call): shared pieces in
 `components/admin/shell` (`AdminShell` sidebar + focus mode, `ui.tsx` inputs, sections, save bar).
-Reports, buy links, reviews, news, signals and broadcast still carry the old Swiss look until restyled.
+Reviews, News, Signals and Broadcast were removed in Dec 2026 (nothing public showed their data; the tables stay).
 
 ### Working rules (from the owner)
 - **Change only what was asked.** No unrequested redesigns or "while I was there" tweaks.
