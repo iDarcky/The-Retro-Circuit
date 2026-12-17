@@ -59,7 +59,7 @@ export function ConsoleCard({ d }: { d: ConsoleCardData }) {
                     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 48, borderTop: `1px solid ${C.line}`, paddingTop: 22 }}>
                         {d.priceLabel ? (
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 18, color: C.fgMuted, marginBottom: 8 }}>Price</div>
+                                <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 18, color: C.fgMuted, marginBottom: 8 }}>Launch price</div>
                                 <div style={{ display: 'flex', fontSize: 44, fontWeight: 600, lineHeight: 1 }}>{d.priceLabel}</div>
                             </div>
                         ) : null}

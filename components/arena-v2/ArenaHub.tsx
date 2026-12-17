@@ -30,7 +30,7 @@ function Slot({ n, value, others, onPick, onClear }: {
     const s = SIDE[n];
     const a = n === 'a';
     return (
-        <div className={`vs-slot-${n} relative focus-within:z-40 min-w-0 flex flex-col min-h-[15rem] md:min-h-[19rem] p-5 md:p-6 text-white ${
+        <div className={`vs-slot-${n} relative min-w-0 flex flex-col min-h-[15rem] md:min-h-[19rem] p-5 md:p-6 text-white ${
             a ? 'pb-12 -mb-[14px] md:mb-0 md:pb-6 md:pr-14 md:-mr-5' : 'pt-12 -mt-[14px] md:mt-0 md:pt-6 md:pl-14 md:-ml-5 md:items-end md:text-right'
         }`}>
             <span aria-hidden="true" className={`vs-half vs-half-${n}`} />
@@ -117,7 +117,7 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                     <div className="vs-row group relative grid grid-cols-1 auto-rows-fr md:grid-cols-2 items-stretch">
                         <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} />
                         <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} />
-                        <span aria-hidden="true" className="pointer-events-none absolute z-40 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity group-focus-within:opacity-0">
+                        <span aria-hidden="true" className="pointer-events-none absolute z-40 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                             <span className="vs-badge block bg-white text-black font-pixel text-ds-label md:text-ds-title px-2.5 py-2 md:px-3 md:py-2.5">VS</span>
                             {sparks && SPARKS.map((p, i) => (
                                 <span key={i} className="vs-spark absolute left-1/2 top-1/2 h-2 w-2" style={{ background: p.c, ['--dx' as string]: p.dx, ['--dy' as string]: p.dy } as React.CSSProperties} />
