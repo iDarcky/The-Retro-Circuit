@@ -26,6 +26,7 @@ import CheckedBit from './CheckedBit';
 import TypeRibbon, { isTypeKind } from './TypeRibbon';
 import PlayTodayBox from './PlayTodayBox';
 import type { PlayToday } from '../../lib/consoles/play-today';
+import { chipOf as chipRow, tierLabel, TIER_MEANING, type ChipTier } from '../../lib/chips/tier';
 
 /* The console page, rebuilt on the design system (agreed outline, 2026-11-29):
  *   breadcrumb + share · brand, name, one line · photo · buy box · six key specs
@@ -199,6 +200,13 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
             specs.os_family ? `/consoles/os/${facetParam(String(specs.os_family))}` : specs.soc_vendor ? `/consoles/vendor/${facetParam(String(specs.soc_vendor))}` : null,
         ],
     };
+    /* Tier from the chip tier list, shown beside "Chip". Original hardware and FPGA
+     * ("Not ranked") and chips not rated yet show nothing. */
+    const chipTier = (() => {
+        const t = chipRow(variant)?.tier;
+        const label = tierLabel(t);
+        return t && t !== 'NR' && label ? { label, meaning: TIER_MEANING[t as ChipTier] } : null;
+    })();
     const KEY_ACCENT: Record<string, string> = {
         Chip: 'border-t-violet-500', Screen: 'border-t-cyan-400', Resolution: 'border-t-cyan-400',
         Memory: 'border-t-blue-400', Battery: 'border-t-emerald-400', Weight: 'border-t-pink-400',
@@ -438,7 +446,10 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         >
                             {keySpecs.map(([k, v, sub], idx) => (
                                 <div key={k} className={`-ml-px -mt-px px-4 py-3 border border-line border-t-2 ${KEY_ACCENT[k] ?? ''} bg-surface-card min-w-0 ${keySpecs.length % 2 === 1 && idx === keySpecs.length - 1 ? 'col-span-2 md:col-span-1' : ''}`}>
-                                    <dt className="font-mono text-ds-caption text-fg-muted">{k}</dt>
+                                    <dt className="font-mono text-ds-caption text-fg-muted">
+                                        {k}
+                                        {k === 'Chip' && chipTier && <span title={chipTier.meaning}> · {chipTier.label}</span>}
+                                    </dt>
                                     <dd className="mt-1 text-ds-body font-semibold text-fg truncate" title={v ?? undefined}>
                                         {KEY_HREF[k]?.[0] ? <Link href={KEY_HREF[k][0]!} className="underline decoration-line underline-offset-4 hover:decoration-fg">{v}</Link> : v}
                                     </dd>

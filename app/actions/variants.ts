@@ -43,7 +43,7 @@ export const getVariantsByConsole = async (consoleId: string): Promise<ConsoleVa
 export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>): Promise<{ success: boolean, message?: string, id?: string }> => {
     try {
         const supabase = await createClient();
-        const { variant_input_profile, emulation_profile, ...mainVariantData } = variantData;
+        const { variant_input_profile, emulation_profile, chip: _chip, ...mainVariantData } = variantData as any;
 
         const { data: newVariant, error: variantError } = await supabase
             .from('console_variants')
@@ -101,7 +101,7 @@ export const addConsoleVariant = async (variantData: Omit<ConsoleVariant, 'id'>)
 export const updateConsoleVariant = async (id: string, variantData: Partial<ConsoleVariant>): Promise<{ success: boolean, message?: string }> => {
     try {
         const supabase = await createClient();
-        const { variant_input_profile, ...mainVariantData } = variantData;
+        const { variant_input_profile, chip: _chip, ...mainVariantData } = variantData as any;
 
         const { error: variantError } = await supabase.from('console_variants').update(mainVariantData).eq('id', id);
         if (variantError) return { success: false, message: variantError.message };
