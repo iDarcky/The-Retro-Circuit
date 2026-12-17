@@ -15,7 +15,7 @@ export default function FinderBlock() {
                     </p>
                 </div>
                 <Link href="/finder" className="shrink-0 flex items-center justify-center gap-2 px-5 py-3 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors">
-                    Help me pick <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    Find my handheld: 1-minute quiz <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
             </div>
         </section>

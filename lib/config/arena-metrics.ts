@@ -11,7 +11,7 @@ export type ComparisonMetric = {
 
 export const METRICS: ComparisonMetric[] = [
     // --- IDENTITY ---
-    { label: 'Launch Price', key: 'price_launch_usd', type: 'currency', lowerIsBetter: true },
+    { label: 'Launch price', key: 'price_launch_usd', type: 'currency', lowerIsBetter: true },
     { label: 'Model Number', key: 'model_no', type: 'string' },
     { label: 'OS', key: 'os_family', type: 'string' },
     { label: 'UI Skin', key: 'ui_skin', type: 'string' },

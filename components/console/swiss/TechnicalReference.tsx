@@ -93,7 +93,7 @@ const TITLE_CASE: Record<string, string> = {
     barrel_dc: 'DC barrel', proprietary: 'Proprietary', none: 'None',
     microsd: 'microSD', sd: 'SD', memory_stick: 'Memory Stick', cfexpress: 'CFexpress',
     m2_2230: 'M.2 2230 SSD', m2_2242: 'M.2 2242 SSD', external_ssd: 'External SSD',
-    microsd_plus_m2: 'microSD + M.2 SSD',
+    mini_ssd: 'Mini SSD',
     tempered_glass: 'Tempered glass', gorilla_glass: 'Gorilla Glass', plastic: 'Plastic',
     multiple: 'Multiple', back: 'Back',
 };
@@ -121,23 +121,33 @@ const formatSpeakers = (s: any): string | null => {
     return [head || null, place].filter(Boolean).join(', ') || null;
 };
 
+/* charge_port and expansion_card_type are pick-several lists; rows saved before that hold one string. */
+const asList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(Boolean).map(String) : v ? [String(v)] : []);
+
 const formatChargePort = (s: any): string | null => {
-    if (!s.charge_port) return null;
-    const head = s.charge_port_count > 1 ? `${s.charge_port_count} \u00d7 ${label(s.charge_port)}` : label(s.charge_port);
+    const kinds = asList(s.charge_port);
+    if (!kinds.length) return null;
+    // charge_port_count counts USB-C ports only, so the "2 ×" belongs to USB-C: "2 × USB-C + DC barrel".
+    const head = kinds
+        .map((k) => (k === 'usb_c' && s.charge_port_count > 1 ? `${s.charge_port_count} \u00d7 ${label(k)}` : label(k)))
+        .join(' + ');
     const pos = s.charge_port_position ? `${label(s.charge_port_position)?.toLowerCase()}` : null;
     return [head, pos].filter(Boolean).join(', ');
 };
 
 const formatExpansion = (s: any): string | null => {
-    if (!s.expansion_card_type) return s.microsd_type || null;
-    // The combined value already names two slots of different kinds, so a count prefix
-    // would read as "2 x microSD + M.2 SSD" — four slots, which is not what it means.
-    const combined = String(s.expansion_card_type).includes('_plus_');
-    const head = !combined && s.expansion_slot_count > 1
-        ? `${s.expansion_slot_count} \u00d7 ${label(s.expansion_card_type)}`
-        : label(s.expansion_card_type);
+    const kinds = asList(s.expansion_card_type);
+    if (!kinds.length) return s.microsd_type || null;
+    // With several kinds the slot count is already spelled out ("microSD + mini SSD" is two
+    // slots); a "2 ×" prefix only makes sense when every slot takes the same card.
+    const head = kinds.length === 1 && s.expansion_slot_count > 1
+        ? `${s.expansion_slot_count} \u00d7 ${label(kinds[0])}`
+        : kinds.map(label).join(' + ');
     return [head, s.expansion_speed_class].filter(Boolean).join(' \u00b7 ');
 };
+
+/** AMD counts its GPU in compute units (CUs), so an AMD chip's gpu_cores is shown under that name. */
+const isAmdGpu = (s: any): boolean => /^amd$/i.test(String(s.gpu_vendor || s.soc_vendor || '').trim());
 
 const formatLens = (s: any): string | null => {
     if (!s.lens_material) return s.screen_lens || null;
@@ -255,7 +265,7 @@ export default function TechnicalReference({ mergedSpecs, viewMode = 'grid' }: T
                     <SpecRow label="GPU" value={formatGpu(mergedSpecs)} />
                     <SpecRow label="Vulkan" value={mergedSpecs.vulkan_support} />
                     <SpecRow label="GPU Arch" value={mergedSpecs.gpu_architecture} />
-                    <SpecRow label="GPU Cores" value={mergedSpecs.gpu_cores} />
+                    <SpecRow label={isAmdGpu(mergedSpecs) ? 'GPU CUs' : 'GPU Cores'} value={mergedSpecs.gpu_cores} />
                     <SpecRow label="GPU Clock" value={gpuClockData.value} unit={gpuClockData.unit} />
                     <SpecRow label="GPU Performance" value={mergedSpecs.gpu_teraflops} unit="TFLOPS" />
                 </SpecSection>

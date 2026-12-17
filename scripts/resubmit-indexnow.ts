@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { submitToIndexNow } from '../lib/indexnow';
+import { getAllArticles } from '../lib/articles';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -45,17 +46,8 @@ async function main() {
     }
     manufacturers?.forEach((m: any) => urls.push(`${BASE}/fabricators/${m.slug}`));
 
-    const { data: news } = await supabase
-        .from('news')
-        .select('id')
-        .eq('status', 'published');
-    news?.forEach((n: any) => urls.push(`${BASE}/news/${n.id}`));
-
-    const { data: reviews } = await supabase
-        .from('reviews')
-        .select('id')
-        .eq('status', 'published');
-    reviews?.forEach((r: any) => urls.push(`${BASE}/news/reviews/${r.id}`));
+    // Guides and news are Markdown files in content/articles (drafts are left out).
+    getAllArticles().filter((a) => !a.draft).forEach((a) => urls.push(`${BASE}/news/${a.slug}`));
 
     console.log(`[IndexNow] Submitting ${urls.length} URLs`);
 

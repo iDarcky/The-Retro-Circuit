@@ -22,17 +22,3 @@ export interface Review {
   pros: string[];
   cons: string[];
 }
-
-export type NewsCategory = 'announcement' | 'rumor' | 'release' | 'guide';
-
-export interface NewsItem {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt: string;
-  content?: string; // Full content for detail page
-  published_at: string;
-  image_url: string;
-  category: NewsCategory;
-  author: string;
-}

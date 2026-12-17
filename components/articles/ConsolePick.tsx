@@ -25,7 +25,8 @@ export default function ConsolePick({ block, console: c, rival, n }: { block: Co
         ['Screen', spec.screen_size_inch ? `${Number(spec.screen_size_inch)}"${spec.display_type ? ` ${spec.display_type}` : ''}` : null],
         ['Chip', spec.soc_name || spec.cpu_model || null],
         ['Battery', spec.battery_capacity_mah ? `${spec.battery_capacity_mah} mAh` : null],
-        ['Price', price],
+        // An article may give today's price; otherwise it is the launch price, and says so.
+        [block.price ? 'Price' : 'Launch price', price],
     ];
     const shown = facts.filter(([, v]) => v);
     const btn = 'h-11 min-h-[44px] flex-1 sm:flex-none basis-full sm:basis-auto justify-center';

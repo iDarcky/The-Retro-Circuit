@@ -320,7 +320,7 @@ for r in range(2, ws.max_row + 1):
         'battery_capacity_mah': int(num(cell(r, 42))) if num(cell(r, 42)) else None,
         'cooling_solution': flat(cell(r, 43)),
         'ports': flat(cell(r, 49)),
-        'storage_gb': sgb, 'storage_type': stype, 'storage_expandable': sexp,
+        'storage_mb': (sgb * 1024 if sgb is not None else None), 'storage_type': stype, 'storage_expandable': sexp,
         'microsd_type': microsd,
         'wifi_specs': wifi, 'bluetooth_specs': bt, 'other_connectivity': other_conn,
         'video_out': flat(cell(r, 52)),
@@ -419,4 +419,4 @@ print(f"with input_profile: {sum(1 for o in out if 'input_profile' in o['variant
 print(f"with links: {sum(1 for o in out if 'links' in o)}")
 print("field coverage:", {k: filled(k) for k in
       ['wifi_specs', 'bluetooth_specs', 'audio_speakers', 'haptics', 'ports',
-       'screen_lens', 'storage_gb', 'microsd_type', 'performance_grade', 'cpu_arch']})
+       'screen_lens', 'storage_mb', 'microsd_type', 'performance_grade', 'cpu_arch']})
