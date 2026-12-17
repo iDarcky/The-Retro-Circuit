@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FC, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import Link from '../ui/HoverPrefetchLink';
 import { ArrowLeftRight, ArrowRight, Check, RotateCcw } from 'lucide-react';
 import { emulationRows, keySpecs, priceOf, reasons, RATING_LABEL, specGroups, type SpecRow } from '../../lib/arena/compare-view';
@@ -19,6 +19,7 @@ import { logEvent, setVia } from '../../lib/analytics/events';
 import ShareImageButton from '../share/ShareImageButton';
 import { renderVsCard, type VsCardSide } from '../../lib/share/vs-card';
 import VsCurtain from './VsCurtain';
+import { pickedReversed, rememberOrder } from '../../lib/arena/pick-order';
 
 /* The comparison page, rebuilt on the design system (2026-11-29) in the console page's
  * language: breadcrumb + share, centred title, two player boxes (photo, configuration,
@@ -103,12 +104,28 @@ function Meter({ rank, win, side }: { rank: number | null; win: boolean; side: K
     );
 }
 
-export default function ArenaPage({ a, b, consoles, related }: {
+type ArenaProps = {
     a: ArenaSide;
     b: ArenaSide;
     consoles: PickerConsole[];
     related: { href: string; a: string; b: string }[];
-}) {
+};
+
+/** Shows the two consoles in the order the visitor picked them (lib/arena/pick-order.ts).
+ *  Read before paint, so the page never flips in front of them. */
+export default function ArenaPage(props: ArenaProps) {
+    const { a, b } = props;
+    const [flip, setFlip] = useState(false);
+    useLayoutEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is browser-only, read before paint
+        setFlip(pickedReversed(a.slug, b.slug));
+    }, [a.slug, b.slug]);
+    return flip
+        ? <ArenaView key="flipped" {...props} a={b} b={a} />
+        : <ArenaView key="as-is" {...props} />;
+}
+
+function ArenaView({ a, b, consoles, related }: ArenaProps) {
     const [ia, setIa] = useState(a.initialVariant);
     const [ib, setIb] = useState(b.initialVariant);
     const [tab, setTab] = useState<Tab>('key');
@@ -317,6 +334,9 @@ export default function ArenaPage({ a, b, consoles, related }: {
                             const href = (e.target as Element).closest?.('a[href]')?.getAttribute('href');
                             const pair = href?.replace(/^\/arena\//, '').split('-vs-');
                             if (pair?.length === 2) { logEvent('vs_pick', { a: pair[0], b: pair[1], from: 'swap' }); setVia('vs'); }
+                            // Keep the console that stays on its side, and the new one on the side being swapped.
+                            const picked = pair?.find((s) => s !== (picking === 'a' ? b.slug : a.slug));
+                            if (picked) { if (picking === 'a') rememberOrder(picked, b.slug); else rememberOrder(a.slug, picked); }
                         }}>
                         <DevicePicker
                             consoles={consoles.filter((c) => c.slug !== a.slug && c.slug !== b.slug)}
