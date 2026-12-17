@@ -6,15 +6,9 @@ import { getArticles } from '../../lib/articles';
 import { fetchArticleConsoles } from '../../lib/articles/consoles';
 import PageHeader from '../../components/articles/PageHeader';
 import { ArticleListItem, FeaturedArticle, PinnedArticle } from '../../components/articles/ArticleCard';
-import SignalsFeed from '../../components/articles/SignalsFeed';
-import { fetchActiveSignals } from '../actions/signals';
 
-// Rebuilt once a day so expired Signals drop off on their own (see SIGNAL_DAYS). One
-// regeneration a day for one page; posting a Signal also revalidates it straight away.
+// Rebuilt once a day so cover photos follow console edits. One regeneration a day for one page.
 export const revalidate = 86400;
-
-/** A Signal is shown for this many days after it is posted, then hides itself. */
-const SIGNAL_DAYS = 14;
 
 export const metadata: Metadata = {
     title: { absolute: 'News & Buying Guides for Retro Handhelds | The Retro Circuit' },
@@ -41,12 +35,7 @@ export default async function NewsPage() {
     const featured = feed.find((a) => a.featured) ?? feed[0];
     const rest = feed.filter((a) => a !== featured);
 
-    const [covers, allSignals] = await Promise.all([
-        fetchArticleConsoles(articles.map((a) => a.cover || '')),
-        fetchActiveSignals(),
-    ]);
-    const cutoff = Date.now() - SIGNAL_DAYS * 24 * 60 * 60 * 1000;
-    const signals = allSignals.filter((sg) => new Date(sg.created_at).getTime() >= cutoff);
+    const covers = await fetchArticleConsoles(articles.map((a) => a.cover || ''));
     const coverOf = (slug?: string) => (slug ? covers.get(slug)?.image_url : undefined);
 
     const jsonLd = {
@@ -70,8 +59,8 @@ export default async function NewsPage() {
 
             <PageHeader lead="News &" accent="Guides" sub="Quick signals, buying guides and rankings for retro handhelds." />
 
-            {/* Desktop: guides left, Signals + Pinned + Rankings in a sticky sidebar on the right.
-                Phone: Signals first as a swipe row, then guides, then Pinned and Rankings. */}
+            {/* Desktop: guides left, Pinned + Rankings in a sticky sidebar on the right.
+                Phone: guides, then Pinned and Rankings. */}
             <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
                 <div className="min-w-0 flex flex-col gap-12 order-2 lg:order-none">
                     {featured ? (
@@ -92,9 +81,6 @@ export default async function NewsPage() {
                 </div>
 
                 <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-24">
-                    <div className="order-1 lg:order-none min-w-0">
-                        <SignalsFeed signals={signals} />
-                    </div>
                     {pinned.length > 0 && (
                         <div className="order-3 lg:order-none flex flex-col gap-4">
                             {pinned.map((a) => <PinnedArticle key={a.slug} article={a} />)}
