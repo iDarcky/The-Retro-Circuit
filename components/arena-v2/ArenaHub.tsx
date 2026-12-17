@@ -9,6 +9,7 @@ import { pairKey } from '../../lib/arena/indexable';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
 import { SIDE } from './side';
 import { logEvent, setVia } from '../../lib/analytics/events';
+import { rememberOrder } from '../../lib/arena/pick-order';
 
 /* /arena with nothing (or one side) picked. Arcade split (chosen 2026-11-30): two
  * full-colour halves, player 1 blue and player 2 red, cut by a diagonal seam with the VS
@@ -108,7 +109,7 @@ export default function ArenaHub({ consoles, popular, first = null, suggested = 
      * opens them back out (VsCurtain). Reduced motion, or the toggle off, goes straight there. */
     const go = (e: React.MouseEvent) => {
         // Which two consoles people put against each other (owner, 2026-12-06).
-        if (one && two && !fight) { logEvent('vs_pick', { a: one.slug, b: two.slug, from: 'hub' }); setVia('vs'); }
+        if (one && two && !fight) { logEvent('vs_pick', { a: one.slug, b: two.slug, from: 'hub' }); setVia('vs'); rememberOrder(one.slug, two.slug); }
         if (!href || !anim || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         e.preventDefault();
         if (fight) return;
