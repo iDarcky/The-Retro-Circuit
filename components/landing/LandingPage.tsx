@@ -56,7 +56,7 @@ export default async function LandingPage() {
                                         Browse handhelds
                                     </Link>
                                 </span>
-                                <Link href="/arena" className={`text-center font-mono text-sm text-violet-300 hover:text-white py-3 sm:py-0 border border-white/10 sm:border-0 ${focus}`}>
+                                <Link href="/arena" className={`text-center font-mono text-sm text-fg px-7 py-3.5 border border-fg-muted hover:bg-fg hover:text-surface-page transition-colors ${focus}`}>
                                     Compare two
                                 </Link>
                             </div>

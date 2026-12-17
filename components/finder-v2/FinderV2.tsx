@@ -276,7 +276,7 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
         }),
     };
     const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}${base}?${key}` : `${base}?${key}`;
-    const note = LINES.relaxedNote(winner._relaxed_features) ?? LINES.overBudgetNote(winner.price, params.get('budget_band'));
+    const note = LINES.relaxedNote(winner._relaxed_features) ?? LINES.overBudgetNote(winner.price, params.get('budget_band'), others);
 
     return (
         <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start" onClickCapture={onPick}>
@@ -401,7 +401,10 @@ function FinderV2Content({ base }: { base: string }) {
 
     const go = useCallback((p: URLSearchParams) => {
         router.push(`${base}?${p.toString()}`, { scroll: false });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        // The site scrolls an inner box, not the window (see lib/hooks/useScrollRoot.ts),
+        // and a query-only change keeps its place, so each step used to open where the
+        // last one was scrolled: question 8 showed only its answers on phones.
+        (document.querySelector<HTMLElement>('[data-scroll-root]') ?? window).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }, [router, base]);
 
     const answer = useCallback((ids: string[]) => {

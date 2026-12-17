@@ -17,7 +17,12 @@ const TONES: Record<Tone, string> = {
     violet: 'bg-violet-600 hover:bg-violet-500 text-white',
     white: 'bg-white text-black hover:bg-black hover:text-white',
 };
-const SEARCH = 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg';
+const SEARCH: Record<Tone, string> = {
+    outline: 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg',
+    violet: 'border border-dashed border-line-strong text-fg-secondary hover:border-fg hover:text-fg',
+    // On the Finder's violet card the grey version was nearly unreadable.
+    white: 'border border-dashed border-white/70 text-white hover:bg-white hover:text-black',
+};
 
 export function shopLabel(s: BuyTarget, mode: 'long' | 'short' | 'responsive') {
     // "Amazon (renewed)" when the listing is refurbished or used, so nobody expects new.
@@ -62,7 +67,7 @@ const ShopButtons: FC<{
                     data-placement={placement}
                     data-product={product}
                     data-price={price ?? undefined}
-                    className={`flex items-center justify-center text-center font-mono whitespace-nowrap transition-colors ${pad} ${s.confidence === 'direct' ? TONES[tone] : SEARCH}`}
+                    className={`flex items-center justify-center text-center font-mono whitespace-nowrap transition-colors ${pad} ${s.confidence === 'direct' ? TONES[tone] : SEARCH[tone]}`}
                 >
                     {shopLabel(s, label)}
                 </a>
