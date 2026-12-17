@@ -48,7 +48,7 @@ function Half({ s, tag, right }: { s: VsSideCard | null; tag: string; right: boo
                 {s ? (
                     <div style={{ display: 'flex', gap: 36, marginTop: 16 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: align }}>
-                            <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 17, color: 'rgba(255,255,255,0.78)' }}>Price</div>
+                            <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 17, color: 'rgba(255,255,255,0.78)' }}>Launch price</div>
                             <div style={{ display: 'flex', fontSize: 34, fontWeight: 600, marginTop: 4 }}>{s.priceLabel || '—'}</div>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: align }}>
