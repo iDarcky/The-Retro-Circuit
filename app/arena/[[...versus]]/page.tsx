@@ -11,6 +11,7 @@ import { parseToken, splitVersus, buildArenaToken } from '../../../lib/arena/res
 import { normalizeVariant, unwrapRelation } from '../../../lib/normalize';
 import ArenaPage, { type ArenaSide } from '../../../components/arena-v2/ArenaPage';
 import ArenaHub from '../../../components/arena-v2/ArenaHub';
+import type { PickerConsole } from '../../../components/arena-v2/DevicePicker';
 
 /* Prebuild only the curated comparisons (the sitemap set in lib/arena/indexable.ts).
  *
@@ -130,6 +131,45 @@ async function fetchSide(id: string, variantSlug: string | null): Promise<ArenaS
     };
 }
 
+/** Up to three rivals for a console opened from its page ("x-vs-select"): its curated
+ *  comparisons first, then the closest handhelds of the same kind, shape, price and year
+ *  (the same idea as "Similar handhelds" on the console page). */
+async function suggestRivals(slug: string, popular: { a: string; b: string }[], all: PickerConsole[], n = 3): Promise<PickerConsole[]> {
+    const bySlug = new Map(all.map((c) => [c.slug, c]));
+    const out: string[] = [];
+    for (const p of popular) {
+        const other = p.a === slug ? p.b : p.b === slug ? p.a : null;
+        if (other && bySlug.has(other) && !out.includes(other)) out.push(other);
+    }
+    if (out.length < n) {
+        const { data } = await supabaseAnon
+            .from('consoles')
+            .select('slug, form_factor, device_category, console_variants(price_launch_usd, release_date, is_default)')
+            .eq('status', 'published');
+        const rows = (data ?? []).map((r: any) => {
+            const vs = (r.console_variants ?? []) as any[];
+            const v = vs.find((x) => x.is_default) ?? vs[0] ?? {};
+            const price = Number(v.price_launch_usd) >= 20 ? Number(v.price_launch_usd) : null;
+            const year = v.release_date ? Number(String(v.release_date).slice(0, 4)) || null : null;
+            return { slug: r.slug as string, shape: r.form_factor as string | null, kind: r.device_category as string | null, price, year };
+        });
+        const me = rows.find((r) => r.slug === slug);
+        if (me) {
+            const ranked = rows
+                .filter((r) => r.slug !== slug && r.kind === me.kind && bySlug.has(r.slug) && !out.includes(r.slug))
+                .map((r) => {
+                    const shape = r.shape && r.shape === me.shape ? 0 : 1;
+                    const gap = me.price && r.price ? Math.abs(r.price - me.price) / me.price : 1;
+                    const age = me.year && r.year ? Math.min(Math.abs(r.year - me.year), 6) / 3 : 1;
+                    return { slug: r.slug, rank: shape * 1.5 + gap + age };
+                })
+                .sort((x, y) => x.rank - y.rank);
+            for (const r of ranked) { if (out.length >= n) break; out.push(r.slug); }
+        }
+    }
+    return out.slice(0, n).map((s) => bySlug.get(s)!);
+}
+
 export default async function ArenaVersusPage({ params }: { params: Promise<{ versus?: string[] }> }) {
     const { versus } = await params;
 
@@ -161,7 +201,8 @@ export default async function ArenaVersusPage({ params }: { params: Promise<{ ve
     if (!pa || !pb) {
         const known = [pa, pb].find((p) => p && bySlug.has(p.consoleSlug));
         const first = known ? all.find((c) => c.slug === known.consoleSlug) ?? null : null;
-        return <ArenaHub consoles={all} popular={popular.slice(0, 12)} first={first} />;
+        const suggested = first ? await suggestRivals(first.slug, popular, all) : [];
+        return <ArenaHub consoles={all} popular={popular.slice(0, 12)} first={first} suggested={suggested} />;
     }
 
     const [a, b] = await Promise.all([pa, pb].map((p) => (bySlug.has(p.consoleSlug) ? fetchSide(bySlug.get(p.consoleSlug)!, p.variantSlug ?? null) : null)));
