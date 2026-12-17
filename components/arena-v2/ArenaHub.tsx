@@ -20,10 +20,12 @@ const SPARKS = Array.from({ length: 14 }, (_, i) => {
     return { dx: `${Math.round(Math.cos(ang) * r)}px`, dy: `${Math.round(Math.sin(ang) * r)}px`, c: i % 3 ? '#fff' : i % 2 ? '#93c5fd' : '#fca5a5' };
 });
 
-function Slot({ n, value, others, onPick, onClear }: {
+function Slot({ n, value, others, onPick, onClear, suggested = [] }: {
     n: 'a' | 'b';
     value: PickerConsole | null;
     others: PickerConsole[];
+    /** Quick picks shown above the search box (rivals of the console already chosen). */
+    suggested?: PickerConsole[];
     onPick: (c: PickerConsole) => void;
     onClear: () => void;
 }) {
@@ -51,6 +53,25 @@ function Slot({ n, value, others, onPick, onClear }: {
                 </>
             ) : (
                 <div className="relative mt-auto mb-auto pt-6 w-full text-left [&_label]:text-white/80">
+                    {suggested.length > 0 && (
+                        <div className="mb-4">
+                            <p className="mb-2 font-mono text-ds-caption text-white/80">Good matches</p>
+                            <ul className="flex flex-col gap-2">
+                                {suggested.map((c) => (
+                                    <li key={c.slug}>
+                                        <button type="button" onClick={() => onPick(c)}
+                                            className="w-full flex items-center gap-3 px-3 py-2 border border-white/40 hover:bg-white hover:text-black text-left transition-colors">
+                                            <span className="h-8 w-10 shrink-0 flex items-center justify-center" aria-hidden="true">
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                {c.image && <img src={c.image} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />}
+                                            </span>
+                                            <span className="min-w-0 truncate text-ds-label">{c.label}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     <DevicePicker consoles={others} onPick={onPick} label={a ? 'Pick the first handheld' : 'Pick the second handheld'} />
                 </div>
             )}
@@ -58,11 +79,13 @@ function Slot({ n, value, others, onPick, onClear }: {
     );
 }
 
-export default function ArenaHub({ consoles, popular, first = null }: {
+export default function ArenaHub({ consoles, popular, first = null, suggested = [] }: {
     consoles: PickerConsole[];
     popular: { href: string; a: string; b: string }[];
     /** Set when the visitor arrives from a console page's "Compare in VS Mode". */
     first?: PickerConsole | null;
+    /** Rivals for `first`, offered as one-tap picks in the empty second slot. */
+    suggested?: PickerConsole[];
 }) {
     const [one, setOne] = useState<PickerConsole | null>(first);
     const [two, setTwo] = useState<PickerConsole | null>(null);
@@ -117,7 +140,8 @@ export default function ArenaHub({ consoles, popular, first = null }: {
                 <div className={fight ? 'vs-fight' : ''}>
                     <div className="vs-row group relative grid grid-cols-1 auto-rows-fr md:grid-cols-2 items-stretch">
                         <Slot n="a" value={one} others={consoles.filter((c) => c.slug !== two?.slug)} onPick={setOne} onClear={() => setOne(null)} />
-                        <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)} />
+                        <Slot n="b" value={two} others={consoles.filter((c) => c.slug !== one?.slug)} onPick={setTwo} onClear={() => setTwo(null)}
+                            suggested={one && one.slug === first?.slug ? suggested.filter((c) => c.slug !== one.slug) : []} />
                         <span aria-hidden="true" className="pointer-events-none absolute z-40 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                             <span className="vs-badge block bg-white text-black font-pixel text-ds-label md:text-ds-title px-2.5 py-2 md:px-3 md:py-2.5">VS</span>
                             {sparks && SPARKS.map((p, i) => (
