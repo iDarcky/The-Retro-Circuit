@@ -59,6 +59,9 @@ export function revalidateSiteLists() {
     revalidatePath('/consoles/os/[value]', 'page');
     revalidatePath('/consoles/vendor/[value]', 'page');
     revalidatePath('/arena/[[...versus]]', 'page');
+    // The Finder's intro and News & Guides show the handheld count and the rankings.
+    revalidatePath('/finder');
+    revalidatePath('/news');
     revalidatePath('/sitemap.xml');
 }
 

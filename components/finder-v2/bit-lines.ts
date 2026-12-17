@@ -59,9 +59,17 @@ export function relaxedNote(relaxed: string[] | undefined): string | null {
 
 const BUDGET_MAX: Record<string, number> = { b_under_60: 60, b_60_120: 120, b_120_180: 180, b_180_300: 300 };
 
-/** A heads-up when the top pick costs more than the budget you chose. */
-export function overBudgetNote(price: number | null | undefined, band: string | null): string | null {
+/** A heads-up when the top pick costs more than the budget you chose. If one of the
+ * other picks fits the budget, name it, so the page does not say "nothing under $60"
+ * right above a $48 handheld. */
+export function overBudgetNote(
+    price: number | null | undefined,
+    band: string | null,
+    others: { name: string; price?: number | null }[] = [],
+): string | null {
     const max = band ? BUDGET_MAX[band] : undefined;
     if (!price || !max || price <= max) return null;
+    const inBudget = others.find((o) => o.price && o.price <= max);
+    if (inBudget) return `It is $${price - max} over your budget. It fits your answers best, but the ${inBudget.name} below stays under $${max}.`;
     return `It is $${price - max} over your budget, but nothing under $${max} fit you as well.`;
 }
