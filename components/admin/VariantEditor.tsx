@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateConsoleVariant } from '../../app/actions';
 import { fetchVariantValueLists, fetchChipList, addChip, type VariantListColumn, type AdminChip } from '../../app/actions/admin-hub';
@@ -15,6 +15,7 @@ import { ImageField } from './kit/ImageField';
 import { Section, Group, type SaveState } from './kit/layout';
 import { EmulationForm } from './EmulationForm';
 import { CORE_NAMES, CORE_YEARS } from '../../lib/config/cpu-cores';
+import { useLatest, useSaveQueue } from '@/lib/hooks/useSaveQueue';
 
 /**
  * One configuration's hardware, in the order the console page shows it (Platform,
@@ -152,15 +153,18 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
     useEffect(() => { fetchVariantValueLists().then(setSeen).catch(() => {}); }, []);
     const [chips, setChips] = useState<AdminChip[]>([]);
     useEffect(() => { fetchChipList().then(setChips).catch(() => {}); }, []);
-    const dRef = useRef(d);
-    dRef.current = d;
-    const queue = useRef<Promise<void>>(Promise.resolve());
+    // The newest values, for a second edit that lands before React re-renders.
+    const latest = useLatest(() => d);
+    useEffect(() => { latest.set(d); }, [d, latest]);
+    const enqueue = useSaveQueue();
 
-    useEffect(() => { setD(flatten(variant)); }, [variant]);
+    // Start over from the saved variant when the page sends a fresh one.
+    const [seenVariant, setSeenVariant] = useState(variant);
+    if (variant !== seenVariant) { setSeenVariant(variant); setD(flatten(variant)); }
 
     /** Save a set of fields: validate them, add what is derived from them, route input fields to their table. */
     const commit = (patch: Record<string, any>) => {
-        const prev = dRef.current;
+        const prev = latest.get();
         const next = { ...prev, ...patch };
         const out: Record<string, any> = { ...patch };
 
@@ -206,8 +210,9 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
 
         setErr(p => { const n = { ...p }; for (const k of Object.keys(patch)) delete n[k]; return n; });
         setD({ ...next, ...clean });
+        latest.set({ ...next, ...clean });
         onStatus('saving');
-        queue.current = queue.current.then(async () => {
+        enqueue(async () => {
             const res = await updateConsoleVariant(variant.id, variantPart as any);
             if (!res.success) onStatus('error', `Not saved: ${res.message}`);
             else {

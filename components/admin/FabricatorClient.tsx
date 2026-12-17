@@ -26,7 +26,10 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
     const [search, setSearch] = useState('');
     const [checkFilter, setCheckFilter] = useState<'ALL' | 'CHECKED' | 'UNCHECKED'>('ALL');
     const [limit, setLimit] = useState(10);
-    useEffect(() => { setLimit(10); }, [search, checkFilter]);
+    // Back to the first 10 whenever the search or filter changes (set while rendering).
+    const filterKey = `${search}|${checkFilter}`;
+    const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
+    if (filterKey !== seenFilterKey) { setSeenFilterKey(filterKey); setLimit(10); }
     const [creating, setCreating] = useState(params.get('new') === '1');
 
     // Old deep links (?edit_id=) go to the brand's own editor now.
@@ -90,6 +93,7 @@ export default function FabricatorClient({ initialManufacturers, counts = {} }: 
                                     <td className="px-3 py-2.5">
                                         <span className="flex items-center gap-3">
                                             {m.image_url
+                                                // eslint-disable-next-line @next/next/no-img-element -- 24px admin logo, no need to spend image-optimisation quota
                                                 ? <img src={m.image_url} alt="" className="w-6 h-6 object-contain shrink-0" />
                                                 : <span className="w-6 h-6 shrink-0 border border-line" aria-hidden="true" />}
                                             <Link href={`/admin/fabricators/${m.slug}`} onClick={(e) => e.stopPropagation()}

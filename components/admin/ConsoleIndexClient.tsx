@@ -108,14 +108,16 @@ export default function ConsoleIndexClient({ initialConsoles, initialManufacture
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkBusy, setBulkBusy] = useState(false);
     const [limit, setLimit] = useState(10);
-    useEffect(() => { setLimit(10); }, [filter, search, brand, gap, sort, release]);
+    // Back to the first 10 whenever a filter changes (set while rendering, not in an effect).
+    const filterKey = [filter, search, brand, gap, sort, release].join('|');
+    const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
+    if (filterKey !== seenFilterKey) { setSeenFilterKey(filterKey); setLimit(10); }
     // ?new=1 (from the hub's "New console") opens the dialog straight away.
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(params.get('new') === '1');
 
     // Sync state with props if they change (e.g. after router.refresh)
-    useEffect(() => {
-        setConsoles(initialConsoles);
-    }, [initialConsoles]);
+    const [seenInitial, setSeenInitial] = useState(initialConsoles);
+    if (initialConsoles !== seenInitial) { setSeenInitial(initialConsoles); setConsoles(initialConsoles); }
 
     /* Mirror the filters into the URL.
      *

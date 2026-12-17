@@ -34,6 +34,8 @@ export default function GlobalError({
           actions={
             <>
               <Button onClick={() => reset()}>Try again</Button>
+              {/* A full reload on purpose: the app shell itself failed. */}
+              {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
               <Button kind="outline" onClick={() => window.location.assign('/')}>Back to home</Button>
             </>
           }

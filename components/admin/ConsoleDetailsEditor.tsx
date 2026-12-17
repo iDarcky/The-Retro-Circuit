@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ConsoleDetails, Manufacturer } from '../../lib/types';
 import { updateConsole, deleteConsole } from '../../app/actions/consoles';
@@ -13,6 +13,7 @@ import type { LinkReviewRow } from '../../app/actions/commerce';
 import { TextInput, TextArea, Select, Segmented, Switch, Field, noAutofill } from './kit/fields';
 import { ImageField } from './kit/ImageField';
 import { Section, Group, type SaveState } from './kit/layout';
+import { useSaveQueue } from '@/lib/hooks/useSaveQueue';
 
 /**
  * What every variant of a console shares: name, brand, photos, words, buy links.
@@ -84,7 +85,7 @@ export default function ConsoleDetailsEditor({
     const [prosNote, setProsNote] = useState<string | null>(null);
     const [slugDraft, setSlugDraft] = useState(initialConsole.slug);
     const [slugBusy, setSlugBusy] = useState(false);
-    const queue = useRef<Promise<void>>(Promise.resolve());
+    const enqueue = useSaveQueue();
 
     /** Commit one field: show it at once, then save it after any save still running. */
     const set = (k: Key) => (v: any) => {
@@ -96,7 +97,7 @@ export default function ConsoleDetailsEditor({
         setErrors(e => ({ ...e, [k]: undefined }));
         setData(p => ({ ...p, [k]: v }));
         onStatus('saving');
-        queue.current = queue.current.then(async () => {
+        enqueue(async () => {
             const res = await updateConsole(initialConsole.id, { [k]: v } as any);
             if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
             onStatus('saved', k === 'status' && v === 'published' ? 'Published' : undefined);
