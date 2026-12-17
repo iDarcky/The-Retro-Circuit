@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { purgeCache } from '../../../app/actions/revalidate';
+import { getPendingRefresh, clearPendingRefresh, onPendingRefreshChange } from '../../../lib/admin/pending-refresh';
 
 /* "Refresh site": click once after a batch of edits.
  *
@@ -12,6 +13,8 @@ import { purgeCache } from '../../../app/actions/revalidate';
  * sitemap up to date. Publishing or unpublishing still refreshes all of that by itself. */
 export default function RefreshSiteButton({ className, iconOnly }: { className: string; iconOnly?: boolean }) {
     const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error' | 'stale'>('idle');
+    // Saves on published consoles since the last refresh, so the button can say so.
+    const pending = useSyncExternalStore(onPendingRefreshChange, getPendingRefresh, () => 0);
 
     const run = async () => {
         if (state === 'busy') return;
@@ -19,6 +22,7 @@ export default function RefreshSiteButton({ className, iconOnly }: { className: 
         let next: 'done' | 'error' | 'stale' = 'done';
         try {
             await purgeCache();
+            clearPendingRefresh();
         } catch (e) {
             // A deploy since this tab opened renames the server's actions, so the old tab's
             // call is refused ("Server Action ... was not found"). A deploy rebuilds every
@@ -35,13 +39,17 @@ export default function RefreshSiteButton({ className, iconOnly }: { className: 
         : state === 'done' ? 'Site refreshed'
         : state === 'stale' ? 'Site was updated: reload this page'
         : state === 'error' ? 'Refresh failed'
+        : pending > 0 ? `Refresh site (${pending} ${pending === 1 ? 'edit' : 'edits'} waiting)`
         : 'Refresh site';
     return (
         <button type="button" onClick={run} disabled={state === 'busy'} className={className}
             title={iconOnly ? label : 'Update the homepage, lists, Best, VS and search after your edits'}
             aria-live="polite">
-            <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 ${state === 'busy' ? 'motion-safe:animate-spin' : ''}`} />
-            {!iconOnly && <span className={state === 'error' || state === 'stale' ? 'text-status-error' : state === 'done' ? 'text-status-success' : undefined}>{label}</span>}
+            <span className="relative shrink-0">
+                <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" className={`${state === 'busy' ? 'motion-safe:animate-spin' : ''} ${state === 'idle' && pending > 0 ? 'text-status-warning' : ''}`} />
+                {iconOnly && state === 'idle' && pending > 0 && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-status-warning" aria-hidden="true" />}
+            </span>
+            {!iconOnly && <span className={`truncate ${state === 'error' || state === 'stale' ? 'text-status-error' : state === 'done' ? 'text-status-success' : pending > 0 ? 'text-status-warning' : ''}`}>{label}</span>}
         </button>
     );
 }
