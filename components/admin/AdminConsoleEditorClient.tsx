@@ -54,9 +54,11 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
     }, [level, variantId]);
 
     // A variant that was deleted, or a stale ?v=, falls back to the first one.
-    useEffect(() => {
-        if (!variants.some(v => v.id === variantId)) setVariantId(variants.find(v => v.is_default)?.id || variants[0]?.id || '');
-    }, [variants, variantId]);
+    // (Set while rendering, React's pattern for state that follows props; no extra pass.)
+    if (!variants.some(v => v.id === variantId)) {
+        const fallback = variants.find(v => v.is_default)?.id || variants[0]?.id || '';
+        if (fallback !== variantId) setVariantId(fallback);
+    }
 
     // Warn before leaving with an unsaved change still waiting for its timer.
     useEffect(() => {

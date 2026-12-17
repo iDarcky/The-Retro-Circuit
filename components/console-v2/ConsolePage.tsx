@@ -133,6 +133,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
     useEffect(() => {
         const slug = new URLSearchParams(window.location.search).get('variant');
         const hit = slug ? variants.find((v) => (v as any).slug === slug) : null;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the page is static, so the URL is read in the browser
         if (hit) setVariantId(hit.id);
     }, [variants]);
 

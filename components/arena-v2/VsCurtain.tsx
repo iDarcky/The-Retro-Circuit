@@ -21,6 +21,7 @@ export default function VsCurtain({ scrollTo }: { scrollTo?: string }) {
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const scroll = () => document.getElementById(scrollTo ?? '')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
         if (still) { const t = setTimeout(scroll, 50); return () => clearTimeout(t); }
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- set before paint, from a sessionStorage flag
         setOn(true);
         const t = setTimeout(() => setOn(false), 700);
         const s = setTimeout(scroll, 750);

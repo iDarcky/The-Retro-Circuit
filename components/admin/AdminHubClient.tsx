@@ -179,6 +179,7 @@ export default function AdminHubClient({ data, extras, jump }: { data: AdminDash
                         {extras.recent.map(r => (
                             <Link key={r.id} href={`/admin/consoles/${r.slug}`} className="group flex items-center gap-3 py-2.5 border-t border-line first:border-t-0">
                                 <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised overflow-hidden">
+                                    {/* eslint-disable-next-line @next/next/no-img-element -- 40px admin thumbnail, no need to spend image-optimisation quota */}
                                     {r.image_url && <img src={r.image_url} alt="" className="w-full h-full object-contain" loading="lazy" />}
                                 </span>
                                 <span className="min-w-0">

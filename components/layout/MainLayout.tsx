@@ -17,9 +17,8 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
 
   // Close sidebar on route change (mobile)
   const pathname = usePathname();
-  useEffect(() => {
-      setSidebarOpen(false);
-  }, [pathname]);
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (pathname !== seenPath) { setSeenPath(pathname); setSidebarOpen(false); }
 
   // Every page opens at the top. The site scrolls inside the div below, not the window,
   // so Next's own scroll-to-top never touched it: leaving an article half-way down kept

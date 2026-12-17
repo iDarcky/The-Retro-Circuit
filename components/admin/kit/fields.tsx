@@ -10,7 +10,7 @@
  * never per keystroke, which is what made the old 140-field form lag.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { Check, X } from 'lucide-react';
 import { ListboxControl } from '../../ds/Listbox';
 
@@ -63,7 +63,10 @@ function useDraft<T>(value: T, toText: (v: T) => string) {
     const [text, setText] = useState(() => toText(value));
     const editing = useRef(false);
     useEffect(() => { if (!editing.current) setText(toText(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-    return { text, setText, editing };
+    // Callers mark editing through these, so the ref never leaves the hook.
+    const begin = useCallback(() => { editing.current = true; }, []);
+    const end = useCallback(() => { editing.current = false; }, []);
+    return { text, setText, begin, end };
 }
 
 const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); };
@@ -77,9 +80,9 @@ export function TextInput({ label, value, onCommit, placeholder, hint, error, wi
     suggestions?: string[];
 }) {
     const id = useId();
-    const { text, setText, editing } = useDraft(value ?? '', v => v);
+    const { text, setText, begin, end } = useDraft(value ?? '', v => v);
     const commit = () => {
-        editing.current = false;
+        end();
         const next = text.trim() === '' ? null : text.trim();
         if (next !== (value ?? null)) onCommit(next);
     };
@@ -89,7 +92,7 @@ export function TextInput({ label, value, onCommit, placeholder, hint, error, wi
                 and Dashlane ignored data-form-type on "Console name". */}
             <input id={id} aria-labelledby={`${id}-label`} type={type === 'url' ? 'url' : 'search'} {...noAutofill} className={`${box} px-3 ${mono ? 'font-mono' : ''} ${error ? boxError : ''}`}
                 value={text} placeholder={placeholder} list={suggestions?.length ? `${id}-list` : undefined}
-                onFocus={() => { editing.current = true; }}
+                onFocus={begin}
                 onChange={(e) => setText(e.target.value)}
                 onBlur={commit} onKeyDown={blurOnEnter} />
             {!!suggestions?.length && (
@@ -121,9 +124,9 @@ export function TextArea({ label, value, onCommit, placeholder, hint, error, row
     placeholder?: string; hint?: ReactNode; error?: string | null; rows?: number; aside?: ReactNode; wide?: boolean;
 }) {
     const id = useId();
-    const { text, setText, editing } = useDraft(value ?? '', v => v);
+    const { text, setText, begin, end } = useDraft(value ?? '', v => v);
     const commit = () => {
-        editing.current = false;
+        end();
         const next = text.trim() === '' ? null : text;
         if (next !== (value ?? null)) onCommit(next);
     };
@@ -132,7 +135,7 @@ export function TextArea({ label, value, onCommit, placeholder, hint, error, row
             <textarea id={id} aria-labelledby={`${id}-label`} {...noAutofill} rows={rows}
                 className={`${box} h-auto px-3 py-2 leading-relaxed resize-y ${error ? boxError : ''}`}
                 value={text} placeholder={placeholder}
-                onFocus={() => { editing.current = true; }}
+                onFocus={begin}
                 onChange={(e) => setText(e.target.value)} onBlur={commit} />
         </Field>
     );
@@ -171,11 +174,11 @@ export function NumberInput({ label, value, onCommit, suffix, units, integer = f
     const id = useId();
     const [unit, setUnit] = useState<Unit | null>(() => (units ? bestUnit(value, units) : null));
     const factor = unit?.factor ?? 1;
-    const { text, setText, editing } = useDraft(value, v => (v === null || v === undefined ? '' : fmt(v / factor)));
+    const { text, setText, begin, end } = useDraft(value, v => (v === null || v === undefined ? '' : fmt(v / factor)));
     const [localError, setLocalError] = useState<string | null>(null);
 
     const commitText = (t: string, f: number) => {
-        editing.current = false;
+        end();
         const n = parseNum(t);
         if (Number.isNaN(n)) { setLocalError('Numbers only.'); return; }
         setLocalError(null);
@@ -198,7 +201,7 @@ export function NumberInput({ label, value, onCommit, suffix, units, integer = f
                 <input id={id} aria-labelledby={`${id}-label`} type="search" inputMode="decimal" {...noAutofill}
                     className="flex-1 min-w-0 bg-transparent px-3 text-ds-body text-fg tabular-nums placeholder:text-fg-muted focus:outline-none"
                     value={text} placeholder={placeholder}
-                    onFocus={() => { editing.current = true; }}
+                    onFocus={begin}
                     onChange={(e) => setText(e.target.value)}
                     onBlur={() => commitText(text, factor)} onKeyDown={blurOnEnter} />
                 {suffix && <span className="flex items-center pr-3 font-mono text-ds-caption text-fg-muted select-none">{suffix}</span>}
@@ -414,7 +417,7 @@ export function DateField({ label, date, precision, onCommit, hint, wide }: {
     const id = useId();
     const p: DatePrecision = precision ?? 'day';
     const [y, m, d] = (date ?? '').slice(0, 10).split('-');
-    const { text: yearText, setText: setYear, editing } = useDraft(y ?? '', v => v);
+    const { text: yearText, setText: setYear, begin, end } = useDraft(y ?? '', v => v);
     const [err, setErr] = useState<string | null>(null);
 
     const save = (year: string, month: string | undefined, day: string | undefined, prec: DatePrecision) => {
@@ -444,9 +447,9 @@ export function DateField({ label, date, precision, onCommit, hint, wide }: {
                 <input id={id} aria-labelledby={`${id}-label`} type="search" {...noAutofill} inputMode="numeric" maxLength={4} placeholder="Year"
                     className={`${box} px-3 !w-20 shrink-0 tabular-nums ${err ? boxError : ''}`}
                     value={yearText}
-                    onFocus={() => { editing.current = true; }}
+                    onFocus={begin}
                     onChange={(e) => setYear(e.target.value.replace(/\D/g, ''))}
-                    onBlur={() => { editing.current = false; save(yearText, m, d, p); }} onKeyDown={blurOnEnter} />
+                    onBlur={() => { end(); save(yearText, m, d, p); }} onKeyDown={blurOnEnter} />
                 {p !== 'year' && (
                     <SelectControl ariaLabel="Month" value={date ? m : null} disabled={!yearText} clearable={false} placeholder="Month"
                         className="flex-1" onCommit={(v) => save(yearText, v ?? undefined, d, p)}
@@ -479,7 +482,9 @@ export function Clusters({ label, value, onCommit, hint, cores = [], years = {} 
     const listId = useId();
     const rows = value ?? [];
     const [draft, setDraft] = useState<Cluster[]>(rows);
-    useEffect(() => { setDraft(value ?? []); }, [value]);
+    // Follow a new saved value (React's "adjust state when a prop changes" pattern).
+    const [seenValue, setSeenValue] = useState(value);
+    if (value !== seenValue) { setSeenValue(value); setDraft(value ?? []); }
     const commit = (next: Cluster[]) => {
         // Same spelling as the list, whatever the case typed; and the year from the core if empty.
         const tidy = next.map(c => {
