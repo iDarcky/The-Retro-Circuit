@@ -63,7 +63,7 @@ function buildMatchReason(
         const dims: Array<[string, number]> = [
             [`it handles ${TIER_LABEL[inputs.targetTier || ''] || 'your target systems'} well`, bd.tierFit],
             ['it has headroom to spare on raw power', bd.powerCeiling],
-            ['it is easy to pick up and play with no setup work', bd.ease],
+            ['it is easy to pick up and play', bd.ease],
             ['it is genuinely portable at this size and weight', bd.portability],
             ['it is strong value for the money', bd.value],
             ['it covers a wide library of systems', bd.library],

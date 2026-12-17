@@ -22,13 +22,54 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
   }, [pathname]);
 
   // Every page opens at the top. The site scrolls inside the div below, not the window,
-  // so Next's own scroll-to-top never touched it: leaving an article half-way down kept
-  // that scroll offset on /news. Query-only changes (filters) keep their place, and a
-  // link to an #anchor is left to the browser.
+  // so Next's own scroll-to-top and the browser's scroll restoration never touch it:
+  // leaving an article half-way down kept that offset on /news, and pressing Back from a
+  // console dropped you at the top of the list. So we do both by hand: remember each
+  // page's offset as you scroll, open new pages at the top, and put Back/Forward where
+  // you left. Query-only changes (filters) keep their place; #anchors are left alone.
   const scrollRoot = useRef<HTMLDivElement>(null);
+  const cameFromHistory = useRef(false);
   useEffect(() => {
-      if (window.location.hash) return;
-      scrollRoot.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      const onPop = () => { cameFromHistory.current = true; };
+      window.addEventListener('popstate', onPop);
+      return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+      const root = scrollRoot.current;
+      if (!root) return;
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const save = () => {
+          clearTimeout(t);
+          t = setTimeout(() => {
+              try { sessionStorage.setItem(`scroll:${window.location.pathname}`, String(Math.round(root.scrollTop))); } catch { /* private mode */ }
+          }, 120);
+      };
+      root.addEventListener('scroll', save, { passive: true });
+      return () => { clearTimeout(t); root.removeEventListener('scroll', save); };
+  }, []);
+  useEffect(() => {
+      const root = scrollRoot.current;
+      if (!root || window.location.hash) return;
+      const fromHistory = cameFromHistory.current;
+      cameFromHistory.current = false;
+      let saved = 0;
+      if (fromHistory) {
+          try { saved = Number(sessionStorage.getItem(`scroll:${window.location.pathname}`)) || 0; } catch { /* ignore */ }
+      }
+      if (!saved) {
+          root.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          return;
+      }
+      // The page may still be filling in (filters restored from the URL, images), so keep
+      // trying for a moment until it is tall enough to reach the old offset.
+      let tries = 0;
+      let raf = 0;
+      const restore = () => {
+          root.scrollTo({ top: saved, behavior: 'instant' as ScrollBehavior });
+          if (Math.abs(root.scrollTop - saved) > 2 && tries++ < 30) raf = requestAnimationFrame(restore);
+      };
+      restore();
+      return () => cancelAnimationFrame(raf);
   }, [pathname]);
 
   // The admin takes over the whole window: no site header, menus or bottom dock.

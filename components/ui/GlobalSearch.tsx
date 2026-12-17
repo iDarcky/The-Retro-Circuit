@@ -372,7 +372,7 @@ const GlobalSearch: FC = () => {
                                                         {c.image ? <Image src={c.image} alt="" fill sizes="160px" className="object-contain p-1.5" /> : null}
                                                     </span>
                                                     <span className="flex-1 md:flex-none min-w-0 text-ds-body text-fg truncate">{displayName(c)}</span>
-                                                    {c.price && <span className="font-mono text-ds-caption text-fg-secondary"><span className="hidden md:inline">From </span>${c.price}</span>}
+                                                    {c.price && <span className="font-mono text-ds-caption text-fg-secondary">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
                                                 </Link>
                                             );
                                         })}
@@ -437,7 +437,7 @@ const GlobalSearch: FC = () => {
                                                             <span className={`block text-ds-body truncate ${selected?.id === id ? 'text-fg' : 'text-fg-secondary'}`}>{displayName(c)}</span>
                                                             <span className="block mt-0.5 font-mono text-ds-caption text-fg-muted truncate">{consoleMeta(c, res.system)}</span>
                                                         </span>
-                                                        {c.price && <span className="font-mono text-ds-caption text-fg-secondary">${c.price}</span>}
+                                                        {c.price && <span className="font-mono text-ds-caption text-fg-secondary">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
                                                     </Link>
                                                 );
                                             })}
@@ -546,7 +546,7 @@ const GlobalSearch: FC = () => {
                                                     <Link key={c.slug} href={`/consoles/${c.slug}`} onClick={remember} className={`flex items-center gap-3 px-3 py-2 border-b border-line last:border-b-0 hover:bg-surface-raised transition-colors ${focus}`}>
                                                         <Thumb c={c} size="sm" />
                                                         <span className="flex-1 min-w-0 text-ds-body text-fg-secondary truncate">{c.name}</span>
-                                                        {c.price && <span className="font-mono text-ds-caption text-fg-muted">${c.price}</span>}
+                                                        {c.price && <span className="font-mono text-ds-caption text-fg-muted">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
                                                     </Link>
                                                 ))}
                                             </div>

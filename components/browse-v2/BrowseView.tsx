@@ -4,7 +4,7 @@
  * you tap, and every handheld is on the page at once (images load lazily), so each
  * console page gets a real link in the HTML without a separate A-Z list. */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import DeviceCard, { type CardDevice, SHAPE_COLOR, osLabel } from './DeviceCard';
 import Bit from '../brand/Bit';
@@ -36,6 +36,38 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
     const [os, setOs] = useState<string | null>(null);
     const [brand, setBrand] = useState('');
     const [sort, setSort] = useState('new');
+
+    // Filters live in the address (?shape=clamshell&price=60...), so Back from a console
+    // returns to the same filtered list and a filtered view can be shared. Read once after
+    // the first render (the page is static, so the server never sees the query), then
+    // write with replaceState so filtering adds no history entries.
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        const p = new URLSearchParams(window.location.search);
+        const shape = p.get('shape');
+        if (p.get('q')) setQ(p.get('q')!);
+        if (shape && SHAPES.some((s) => s.toLowerCase() === shape)) setShapes([shape]);
+        if (p.get('price') && PRICE_BANDS.some((b) => b.id === p.get('price'))) setBand(p.get('price'));
+        if (p.get('os')) setOs(p.get('os'));
+        if (p.get('brand')) setBrand(p.get('brand')!);
+        if (p.get('sort') && SORTS.some((s) => s.id === p.get('sort'))) setSort(p.get('sort')!);
+        setReady(true);
+    }, []);
+    useEffect(() => {
+        if (!ready) return;
+        const p = new URLSearchParams();
+        if (q.trim()) p.set('q', q.trim());
+        if (shapes[0]) p.set('shape', shapes[0]);
+        if (band) p.set('price', band);
+        if (os) p.set('os', os);
+        if (brand) p.set('brand', brand);
+        if (sort !== 'new') p.set('sort', sort);
+        const qs = p.toString();
+        const url = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+        if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+            window.history.replaceState(window.history.state, '', url);
+        }
+    }, [ready, q, shapes, band, os, brand, sort]);
 
     const osOptions = useMemo(() => {
         const n = new Map<string, number>();
