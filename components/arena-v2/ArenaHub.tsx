@@ -72,6 +72,7 @@ export default function ArenaHub({ consoles, popular, first = null }: {
     // The visitor can switch the Fight animation off; the choice is remembered on this device.
     const [anim, setAnim] = useState(true);
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- saved choice is browser-only, read after mount
         try { if (localStorage.getItem('vs-anim') === 'off') setAnim(false); } catch {}
     }, []);
     const toggleAnim = (on: boolean) => {

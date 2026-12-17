@@ -47,8 +47,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     // Only admins get here, so this browser is the owner's: their clicks and visits stop counting.
     useEffect(() => { markOwnerBrowser(); }, []);
 
+    // Read after mount: the server can't see localStorage, and reading it in the first
+    // render would make the server and browser HTML differ.
     useEffect(() => {
         try {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only setting, read once after mount
             setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'collapsed');
             setFocusState(localStorage.getItem(FOCUS_KEY) === 'on');
         } catch { /* private mode: defaults are fine */ }

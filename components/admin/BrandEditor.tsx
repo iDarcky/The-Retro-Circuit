@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from './shell/AdminLink';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
@@ -13,6 +13,7 @@ import { TextInput, TextArea, NumberInput, Field, noAutofill } from './kit/field
 import { ImageField } from './kit/ImageField';
 import { Section, SaveStatus, ShowMore, type SaveState } from './kit/layout';
 import { buttonClass } from '../ds/Button';
+import { useSaveQueue } from '@/lib/hooks/useSaveQueue';
 
 /**
  * A brand, edited the way a console is: kit fields that save one at a time when you
@@ -40,7 +41,7 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
     const [busy, setBusy] = useState(false);
     const [limit, setLimit] = useState(10);
     const [slugDraft, setSlugDraft] = useState(b.slug);
-    const queue = useRef<Promise<void>>(Promise.resolve());
+    const enqueue = useSaveQueue();
 
     const onStatus = useCallback((state: SaveState, message?: string) => setSave({ state, message }), []);
 
@@ -59,7 +60,7 @@ export default function BrandEditor({ initialBrand, consoles }: { initialBrand: 
         setErrors(p => ({ ...p, [k]: undefined }));
         setData(p => ({ ...p, [k]: v }));
         onStatus('saving');
-        queue.current = queue.current.then(async () => {
+        enqueue(async () => {
             const res = await updateManufacturer(b.id, { [k]: v } as any);
             if (!res.success) { onStatus('error', `Not saved: ${res.message}`); return; }
             onStatus('saved');
