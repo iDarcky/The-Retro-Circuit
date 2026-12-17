@@ -97,6 +97,8 @@ const nextConfig = {
       { source: '/best', destination: '/news#rankings', permanent: true },
       { source: '/signals', destination: '/', permanent: true },
       { source: '/roadmap', destination: '/', permanent: true },
+      // The old database news editor was retired (Dec 2026): guides are Markdown files, short news are Signals.
+      { source: '/admin/news', destination: '/admin/articles', permanent: false },
       { source: '/archive', destination: '/', permanent: true },
       // ─── Admin: three buy-path queues merged into one tabbed screen ───
       // Not permanent: these are admin-only URLs behind auth, never indexed, and a 308
