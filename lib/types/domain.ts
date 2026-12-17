@@ -230,6 +230,9 @@ export interface ConsoleVariant {
   // Batch B — structured replacements for the imported free text.
   soc_vendor?: string | null;
   soc_name?: string | null;
+  /** Link to the chips table; `chip` is the embedded row on public reads. */
+  chip_id?: string | null;
+  chip?: import('../chips/tier').Chip | import('../chips/tier').Chip[] | null;
   gpu_vendor?: string | null;
   gpu_name?: string | null;
   cpu_clusters?: CpuCluster[] | null;

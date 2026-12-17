@@ -107,7 +107,7 @@ async function fetchSide(id: string, variantSlug: string | null): Promise<ArenaS
     const { data: c } = await supabaseAnon.from('consoles').select('*, manufacturer:manufacturer(*)').eq('id', id).maybeSingle();
     if (!c) return null;
     const [{ data: vs }, { data: links }] = await Promise.all([
-        supabaseAnon.from('console_variants').select('*, emulation_profiles(*), variant_input_profile(*)').eq('console_id', c.id),
+        supabaseAnon.from('console_variants').select('*, emulation_profiles(*), variant_input_profile(*), chip:chips(slug, name, tier, cpu_score, gpu_score, tier_basis)').eq('console_id', c.id),
         supabaseAnon.from('console_links').select('kind, url, approved').eq('console_id', c.id).eq('approved', true),
     ]);
     const variants = (vs ?? []).map((v: any) => normalizeVariant(v)).filter(Boolean) as any[];

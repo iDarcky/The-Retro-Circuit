@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateConsoleVariant } from '../../app/actions';
-import { fetchVariantValueLists, type VariantListColumn } from '../../app/actions/admin-hub';
+import { fetchVariantValueLists, fetchChipList, addChip, type VariantListColumn, type AdminChip } from '../../app/actions/admin-hub';
+import { tierLabel } from '../../lib/chips/tier';
 import { aspectRatioOf, ppiOf } from '../../lib/utils/aspect-ratio';
 import { ConsoleVariantSchema, VariantInputProfileSchema, type ConsoleVariant } from '../../lib/types';
 import {
@@ -142,6 +143,8 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
     const [slugOpen, setSlugOpen] = useState(false);
     const [seen, setSeen] = useState<Partial<Record<VariantListColumn | 'cpu_core' | 'gpu_name', string[]>>>({});
     useEffect(() => { fetchVariantValueLists().then(setSeen).catch(() => {}); }, []);
+    const [chips, setChips] = useState<AdminChip[]>([]);
+    useEffect(() => { fetchChipList().then(setChips).catch(() => {}); }, []);
     // The newest values, for a second edit that lands before React re-renders.
     const latest = useLatest(() => d);
     useEffect(() => { latest.set(d); }, [d, latest]);
@@ -241,6 +244,16 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
         ...(SECTIONS[id] ? { filled: SECTIONS[id].filter(k => filled(d[k])).length, total: SECTIONS[id].length } : {}),
     });
 
+    /** Under the chip name: the chip's tier from the tier list, or what to do when it isn't on it. */
+    const chipHint = (): ReactNode => {
+        const chip = chips.find(x => x.id === d.chip_id);
+        if (!d.soc_name) return 'Pick from the list. A new name adds a new chip to the tier list.';
+        if (!chip) return chips.length ? 'Not linked to the tier list yet. Pick the chip again from the list to link it.' : null;
+        const label = tierLabel(chip.tier);
+        if (!label) return 'On the tier list, not rated yet. Its tier gets filled in later.';
+        return `${label} on the chip tier list${chip.tier_basis === 'estimated' ? ' (estimated)' : ''}.`;
+    };
+
     const cores = (Array.isArray(d.cpu_clusters) ? d.cpu_clusters : []).reduce((s: number, x: any) => s + (Number(x?.count) || 0), 0);
 
     return (
@@ -283,7 +296,21 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
             <Section {...sec('silicon', 'Silicon', 'Chip, CPU and GPU')}>
                 <Group title="Chip" />
                 {select('soc_vendor', 'Chip maker', SOC_VENDORS)}
-                {text('soc_name', 'Chip name', { placeholder: 'e.g. Snapdragon G3x Gen 2' })}
+                <ComboInput label="Chip name" value={d.soc_name} options={chips.map(x => x.name)} placeholder="e.g. Snapdragon G3x Gen 2" error={err.soc_name}
+                    hint={chipHint()}
+                    onCommit={async (v) => {
+                        if (!v) { commit({ soc_name: null, chip_id: null }); return; }
+                        const low = v.trim().toLowerCase();
+                        let chip = chips.find(x => x.name.toLowerCase() === low || x.aliases?.some(a => a.toLowerCase() === low));
+                        if (!chip) {
+                            const res = await addChip(v, d.soc_vendor ?? null);
+                            if (!res.success || !res.chip) { onStatus('error', `Chip not added: ${res.message ?? 'unknown error'}`); return; }
+                            chip = res.chip;
+                            setChips(p => [...p, res.chip!].sort((a, b) => a.name.localeCompare(b.name)));
+                        }
+                        const vendor = !d.soc_vendor && chip.maker && SOC_VENDORS.includes(chip.maker) ? { soc_vendor: chip.maker } : {};
+                        commit({ soc_name: chip.name, chip_id: chip.id, ...vendor });
+                    }} />
                 {text('cpu_process_node', 'Process node', { placeholder: 'e.g. 4 nm' })}
                 <span className="hidden md:block" />
                 <Group title="CPU" />
