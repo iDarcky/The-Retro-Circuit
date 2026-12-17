@@ -38,7 +38,7 @@ const JUMPS = [
     { name: 'Fabricators', sub: 'Brands', href: '/fabricators', color: 'bg-[#34d399]' },
     { name: 'VS Mode', sub: 'Compare two', href: '/arena', color: 'bg-[#3b82f6]' },
     { name: 'News & Guides', sub: 'Best of lists', href: '/news', color: 'bg-[#fb923c]' },
-    { name: 'Help me pick', sub: 'A few questions', href: '/finder', color: 'bg-[#8b5cf6]', wide: true },
+    { name: 'Find my handheld', sub: '1-minute quiz', href: '/finder', color: 'bg-[#8b5cf6]', wide: true },
 ];
 const TRIES = ['ps2 under 200', 'clamshell', 'thor vs odin 3', 'snapdragon 865', 'game boy style'];
 

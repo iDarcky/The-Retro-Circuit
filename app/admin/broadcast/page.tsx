@@ -64,13 +64,13 @@ export default function BroadcastHub() {
          </Link>
 
          {/* 3. NEWS */}
-         <Link href="/admin/news" className="group relative block h-64 bg-bg-secondary border border-border-normal overflow-hidden hover:border-violet-500/50 transition-colors">
+         <Link href="/admin/articles" className="group relative block h-64 bg-bg-secondary border border-border-normal overflow-hidden hover:border-violet-500/50 transition-colors">
             <div className="absolute top-4 left-4 z-10">
-               <span className="font-mono text-xs text-violet-500/70 group-hover:text-violet-400 transition-colors">03 // PRESS</span>
+               <span className="font-mono text-xs text-violet-500/70 group-hover:text-violet-400 transition-colors">03 // GUIDES</span>
             </div>
             <div className="absolute inset-0 flex items-center justify-center">
                <h2 className="font-pixel text-3xl text-gray-700 group-hover:text-violet-400 transition-colors duration-300">
-                  NEWS
+                  ARTICLES
                </h2>
             </div>
             <div className="absolute bottom-4 right-4">

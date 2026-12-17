@@ -20,6 +20,15 @@ const safeEnum = <T extends readonly [string, ...string[]]>(values: T) =>
     z.enum(values).nullable()
   );
 
+/** A pick-several field: keeps only known values, and an empty pick is null. A lone string
+ *  (rows saved before the field became a list) is read as a one-item list. */
+const safeEnumArray = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess((val) => {
+    const list = Array.isArray(val) ? val : val === '' || val == null ? [] : [val];
+    const out = Array.from(new Set(list.map(String).filter((v) => (values as readonly string[]).includes(v))));
+    return out.length ? out : null;
+  }, z.array(z.enum(values)).nullable());
+
 const safeNumber = z.preprocess((val) => {
   if (val === '' || val === null || val === undefined) return undefined;
   const n = Number(val);
@@ -98,7 +107,7 @@ export const ConsoleSchema = z.object({
 // Every column below except the counts, booleans and free text is a Postgres enum, so all
 // of them need safeEnum for the same reason cpu_arch did — leaving one blank in the admin
 // otherwise submits '' and the whole save is rejected.
-const BUTTON_TECH = ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown'] as const;
+const BUTTON_TECH = ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'capacitive', 'unknown'] as const;
 const PLACEMENT = ['left', 'right', 'center', 'top', 'bottom', 'unknown'] as const;
 const TRIGGER_TYPE = ['none', 'digital', 'analog', 'unknown'] as const;
 
@@ -230,16 +239,16 @@ export const ConsoleVariantSchema = z.object({
   speaker_config: safeEnum(['mono', 'stereo', 'surround'] as const),
   speaker_placement: safeEnum(['front', 'bottom', 'rear', 'top', 'side', 'front_side', 'internal'] as const),
 
-  charge_port: safeEnum(['usb_c', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none'] as const),
+  // Pick several: the OneXFly Apex charges over USB-C or a DC barrel plug.
+  charge_port: safeEnumArray(['usb_c', 'barrel_dc', 'micro_usb', 'mini_usb', 'proprietary', 'none'] as const),
   charge_port_count: safeNumber,
   charge_port_position: safeEnum(['top', 'bottom', 'side', 'back', 'multiple'] as const),
   charge_port_positions: safeStringArray,
 
   expansion_slot_count: safeNumber,
-  // Storage expansion is not always one slot of one kind: the AYANEO Next 2 takes a
-  // microSD card and an M.2 SSD. The combined value says so in one column rather than
-  // forcing a choice between two true answers.
-  expansion_card_type: safeEnum(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'proprietary'] as const),
+  // Pick several: the AYANEO Next 2 takes a microSD card and an M.2 SSD, the OneXFly Apex
+  // a microSD card and a mini SSD card.
+  expansion_card_type: safeEnumArray(['microsd', 'sd', 'mini_ssd', 'm2_2230', 'm2_2242', 'cfexpress', 'memory_stick', 'external_ssd', 'proprietary'] as const),
   expansion_speed_class: safeString,
 
   lens_material: safeEnum(['tempered_glass', 'gorilla_glass', 'plastic', 'none'] as const),

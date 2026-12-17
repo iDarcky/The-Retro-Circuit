@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /* The Finder on the design system: the usual page header, then Bit hosting the eight
- * questions and the matches (components/finder-v2). Violet, like every "Help me pick". */
+ * questions and the matches (components/finder-v2). Violet, like every "Find my handheld" button. */
 /** How many handhelds are published. Read at build time (the page is static). */
 async function publishedCount(): Promise<number | null> {
     const { count, error } = await supabaseAnon.from('consoles').select('id', { count: 'exact', head: true }).eq('status', 'published');

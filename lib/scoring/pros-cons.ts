@@ -1,6 +1,7 @@
 import { SYSTEM_TIERS } from '../config/emulation';
 import type { ConsoleVariant, EmulationProfile, VariantInputProfile } from '../types';
 import { noEmDash } from './verdict';
+import { storageGb, storageLabel } from '../utils/storage';
 
 /* PROS AND CONS FROM THE SPECS
  *
@@ -203,9 +204,9 @@ export function buildProsCons(opts: {
     if (v.has_headphone_jack === false) missing.push('no headphone jack');
     if (missing.length) cons.push(list(missing).replace(/^./, c => c.toUpperCase()));
 
-    const storage = Number(v.storage_gb) || 0;
+    const storage = storageGb(v.storage_mb) ?? 0;
     if (storage > 0 && storage <= 16 && v.storage_expandable !== false) {
-        cons.push(`Only ${storage} GB of storage, so you'll need a microSD card`);
+        cons.push(`Only ${storageLabel(v.storage_mb)} of storage, so you'll need a microSD card`);
     }
     if (gen === 4) cons.push('Older Wi-Fi (Wi-Fi 4)');
     if (weightRank !== null && weight && weightRank >= 0.9) cons.push(`Heavy at ${num(weight)} g`);
