@@ -117,7 +117,7 @@ export interface EmulationProfile {
 }
 
 // --- New Input Enums ---
-export type RcButtonTech = 'membrane' | 'microswitch' | 'mechanical' | 'hall' | 'tmr' | 'potentiometer' | 'spring' | 'optical' | 'unknown';
+export type RcButtonTech = 'membrane' | 'microswitch' | 'mechanical' | 'hall' | 'tmr' | 'potentiometer' | 'spring' | 'optical' | 'capacitive' | 'unknown';
 export type RcDpadShape = 'cross' | 'disc' | 'segmented' | 'unknown';
 export type RcPlacement = 'left' | 'right' | 'center' | 'top' | 'bottom' | 'unknown';
 // RcFaceLayout removed

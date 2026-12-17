@@ -50,6 +50,8 @@ const asList = (v: unknown): string[] => (Array.isArray(v) ? v : v ? [String(v)]
 
 const OS = opts(['android', 'linux', 'steamos', 'windows', 'proprietary', 'other']);
 const TECH = opts(['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown']);
+/* Sticks only: capacitive (touch-sensing) sticks, as on the OneXFly Apex. */
+const STICK_TECH = opts(['hall', 'tmr', 'potentiometer', 'capacitive', 'unknown']);
 const PLACE = opts(['left', 'right', 'center', 'top', 'bottom', 'unknown']);
 /* Starter lists for the typed pick lists. Whatever is already saved in the database is
  * added to these when the editor opens, so a new value typed once is offered next time. */
@@ -365,7 +367,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 <span className="hidden md:block" />
                 <Group title="Sticks" />
                 {pick('stick_count', 'Count', ['0', '1', '2'], true)}
-                {select('stick_tech', 'Tech', TECH)}
+                {select('stick_tech', 'Tech', STICK_TECH)}
                 {pick('stick_layout', 'Layout', ['symmetric', 'asymmetric', 'centered'], false, 'Symmetric is PlayStation style, asymmetric is Xbox style.')}
                 {pick('stick_placement', 'Sticks sit', ['top', 'bottom'], false, 'Above or below the D-pad and face buttons.')}
                 {select('stick_cap', 'Cap', opts(['concave', 'convex', 'flat', 'domed', 'textured', 'unknown']))}

@@ -107,7 +107,7 @@ export const ConsoleSchema = z.object({
 // Every column below except the counts, booleans and free text is a Postgres enum, so all
 // of them need safeEnum for the same reason cpu_arch did — leaving one blank in the admin
 // otherwise submits '' and the whole save is rejected.
-const BUTTON_TECH = ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown'] as const;
+const BUTTON_TECH = ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'capacitive', 'unknown'] as const;
 const PLACEMENT = ['left', 'right', 'center', 'top', 'bottom', 'unknown'] as const;
 const TRIGGER_TYPE = ['none', 'digital', 'analog', 'unknown'] as const;
 

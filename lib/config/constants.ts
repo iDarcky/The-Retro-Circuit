@@ -193,7 +193,7 @@ export const VARIANT_FORM_GROUPS = [
             { label: 'Count', key: 'stick_count', type: 'select', required: false, subGroup: 'Sticks', options: ['0', '1', '2'] },
             { label: 'Layout', key: 'stick_layout', type: 'select', required: false, subGroup: 'Sticks', options: ['symmetric', 'asymmetric', 'centered', 'unknown'] },
             { label: 'Placement', key: 'stick_placement', type: 'select', required: false, subGroup: 'Sticks', options: ['left', 'right', 'center', 'top', 'bottom', 'unknown'] },
-            { label: 'Tech', key: 'stick_tech', type: 'select', required: false, subGroup: 'Sticks', options: ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown'] },
+            { label: 'Tech', key: 'stick_tech', type: 'select', required: false, subGroup: 'Sticks', options: ['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'capacitive', 'unknown'] },
             { label: 'Cap style', key: 'stick_cap', type: 'select', required: false, subGroup: 'Sticks', options: ['concave', 'convex', 'flat', 'domed', 'textured', 'unknown'] },
             { label: 'L3/R3 clicks?', key: 'stick_clicks', type: 'checkbox', required: false, subGroup: 'Sticks' },
 
