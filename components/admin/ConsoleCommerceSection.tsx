@@ -32,6 +32,24 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
     const [label, setLabel] = useState('');
     const [editing, setEditing] = useState<string | null>(null);
 
+    // Set by "Use for all variants", so the other rows show the ID they were just given.
+    const [asinOverride, setAsinOverride] = useState<Record<string, string>>({});
+
+    /** Give every other variant the same Amazon ID (one listing often covers all of them). */
+    const applyAsinToAll = (fromId: string, asin: string) => startTransition(async () => {
+        const others = variants.filter(v => v.id !== fromId);
+        const failed: string[] = [];
+        const done: Record<string, string> = {};
+        for (const v of others) {
+            const res = await setVariantAsin(v.id, asin);
+            if (res.success) done[v.id] = asin; else failed.push(v.variant_name || 'Unnamed');
+        }
+        setAsinOverride(p => ({ ...p, ...done }));
+        setNote(failed.length
+            ? { ok: false, text: `Not saved for: ${failed.join(', ')}` }
+            : { ok: true, text: `${asin} saved for all ${variants.length} variants` });
+    });
+
     const discontinued = (c as any).release_status === 'discontinued';
     const hasBuyPath = links.some(l => l.approved && l.kind === 'vendor') || variants.some(v => Boolean((v as any).amazon_asin));
 
@@ -76,7 +94,10 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
                 <p className="text-ds-caption text-fg-muted">Add a variant first. An Amazon listing belongs to one configuration.</p>
             ) : (
                 <div className="border border-line divide-y divide-line">
-                    {variants.map(v => <AsinRow key={v.id} variant={v} query={[(c.manufacturer as any)?.name, c.name, v.variant_name].filter(Boolean).join(' ')}
+                    {variants.map(v => <AsinRow key={`${v.id}:${asinOverride[v.id] ?? ''}`} variant={v}
+                        override={asinOverride[v.id]}
+                        query={[(c.manufacturer as any)?.name, c.name, v.variant_name].filter(Boolean).join(' ')}
+                        onApplyAll={variants.length > 1 ? applyAsinToAll : undefined}
                         onNote={(ok, text) => setNote({ ok, text })} />)}
                 </div>
             )}
@@ -192,9 +213,23 @@ function LinkEditor({ link, pending, onSave, onDelete, onCancel }: {
     );
 }
 
+/** Pulls the Amazon ID (ASIN) out of whatever was pasted: a bare ID, or a full product
+ * link such as amazon.com/Some-Name/dp/B0CXYZ1234?ref=... (any Amazon country). */
+export function extractAsin(raw: string): string {
+    const s = raw.trim();
+    const fromLink = s.match(/\/(?:dp|gp\/product|gp\/aw\/d|product|exec\/obidos\/asin)\/([A-Za-z0-9]{10})(?=[/?#&]|$)/);
+    if (fromLink) return fromLink[1].toUpperCase();
+    const asinParam = s.match(/[?&]asin=([A-Za-z0-9]{10})(?=&|$)/i);
+    if (asinParam) return asinParam[1].toUpperCase();
+    return s.toUpperCase();
+}
+
 /** One variant's ASIN. Saves when you leave the box, on its own, so one slip cannot lose the others. */
-function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: string; onNote: (ok: boolean, text: string) => void }) {
-    const initial = ((variant as any).amazon_asin as string) ?? '';
+function AsinRow({ variant, query, onNote, onApplyAll, override }: {
+    variant: ConsoleVariant; query: string; onNote: (ok: boolean, text: string) => void;
+    onApplyAll?: (fromId: string, asin: string) => void; override?: string;
+}) {
+    const initial = override ?? ((variant as any).amazon_asin as string) ?? '';
     const [value, setValue] = useState(initial);
     const [saved, setSaved] = useState(initial);
     const [busy, setBusy] = useState(false);
@@ -212,9 +247,11 @@ function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: s
     };
 
     const commit = async () => {
-        const next = value.trim().toUpperCase();
+        const next = extractAsin(value);
+        if (/^[A-Z0-9]{10}$/.test(next) && next !== value) setValue(next);
         if (next === saved) return;
-        if (next && !/^[A-Z0-9]{10}$/.test(next)) { onNote(false, 'An Amazon ID is 10 letters and numbers, like B0CXYZ1234.'); return; }
+        if (next && /AMZN\.|A\.CO\//.test(next)) { onNote(false, 'Short amzn.to links hide the ID. Open the link and paste the full address from the browser instead.'); return; }
+        if (next && !/^[A-Z0-9]{10}$/.test(next)) { onNote(false, 'Paste an Amazon product link, or the 10-character ID like B0CXYZ1234.'); return; }
         setBusy(true);
         const res = await setVariantAsin(variant.id, next || null);
         setBusy(false);
@@ -232,10 +269,10 @@ function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: s
                 className="inline-flex items-center gap-1 text-ds-caption text-fg-muted hover:text-fg">
                 <Search size={12} /> Find on Amazon <ExternalLink size={11} />
             </a>
-            <input type="search" {...noAutofill} value={value} onChange={e => setValue(e.target.value.toUpperCase())}
+            <input type="search" {...noAutofill} value={value} onChange={e => { const v = e.target.value; const a = extractAsin(v); setValue(/^[A-Z0-9]{10}$/.test(a) ? a : v); }}
                 onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                placeholder="B0XXXXXXXX" spellCheck={false} maxLength={10} aria-label={`Amazon ID for ${variant.variant_name}`}
-                className={`${input} w-40 font-mono ${busy ? 'opacity-60' : ''}`} />
+                placeholder="Amazon link or B0XXXXXXXX" spellCheck={false} aria-label={`Amazon ID for ${variant.variant_name}`}
+                className={`${input} w-56 font-mono ${busy ? 'opacity-60' : ''}`} />
             {/* Renewed / used listings (e.g. Amazon Renewed for a discontinued console) show
                 as "Amazon (renewed)" on the site, so nobody expects a new unit. */}
             <select value={condition} onChange={e => changeCondition(e.target.value as 'new' | 'renewed' | 'used')} disabled={busy}
@@ -244,6 +281,12 @@ function AsinRow({ variant, query, onNote }: { variant: ConsoleVariant; query: s
                 <option value="renewed">Renewed</option>
                 <option value="used">Used</option>
             </select>
+            {onApplyAll && saved && saved === value && (
+                <button type="button" onClick={() => onApplyAll(variant.id, saved)}
+                    className="text-ds-caption text-fg-muted hover:text-fg underline-offset-2 hover:underline">
+                    Use for all variants
+                </button>
+            )}
         </div>
     );
 }

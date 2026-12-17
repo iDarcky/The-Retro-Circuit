@@ -207,6 +207,7 @@ export default function ConsoleDetailsEditor({
                 <Group title="On the site" />
                 <Segmented label="Visibility" value={data.status} onCommit={(v) => v && set('status')(v)} options={[...STATUSES]}
                     hint={errors.status ? <span className="text-status-error">{errors.status}</span> : 'Only published consoles show on the site.'} />
+                <PublishChecklist console={initialConsole} data={data} links={initialLinks} />
                 <div className="md:pt-7">
                     <Switch label="Featured on the home page" checked={!!data.is_featured} onCommit={set('is_featured')} />
                 </div>
@@ -278,6 +279,62 @@ export default function ConsoleDetailsEditor({
                     <span className="text-ds-caption text-fg-muted">Only drafts can be deleted. Its variants go with it.</span>
                 </div>
             )}
+        </div>
+    );
+}
+
+/* What a console should have before it goes live. Only the photo blocks publishing; the
+ * rest is a reminder so nothing is found missing later on the console report.
+ * Console fields (photo, text, shop switches) update as you edit; variant and link items
+ * are read when the page loads. */
+const GRADE_KEYS = new Set(['master_system', 'xbox', 'wii_u', 'xbox_360']);
+const NOT_A_GRADE = new Set(['', 'n/a', 'na', 'untested', 'unknown', 'not tested']);
+
+function PublishChecklist({ console: c, data, links }: { console: ConsoleDetails; data: Record<string, any>; links: LinkReviewRow[] }) {
+    const variants: any[] = (c as any).variants || [];
+    const kind = data.device_category || (c as any).device_category;
+    const original = kind === 'legacy' || kind === 'fpga';
+    const discontinued = data.release_status === 'discontinued';
+
+    const hasChip = variants.some(v => v.chip_id || String(v.soc_name ?? '').trim());
+    const hasPrice = variants.some(v => Number(v.price_launch_usd) > 0);
+    const hasGrades = variants.some(v => {
+        const p = Array.isArray(v.emulation_profiles) ? v.emulation_profiles[0] : (v.emulation_profiles ?? v.emulation_profile);
+        if (!p) return false;
+        return Object.entries(p).some(([k, val]) => (k.endsWith('_state') || GRADE_KEYS.has(k)) && typeof val === 'string'
+            && !NOT_A_GRADE.has(val.trim().toLowerCase()));
+    });
+    const hasBuy = discontinued
+        || variants.some(v => String(v.amazon_asin ?? '').trim())
+        || links.some(l => l.approved && l.kind === 'vendor')
+        || (data.not_on_amazon && data.not_on_aliexpress);
+
+    const items: { ok: boolean; label: string; must?: boolean }[] = [
+        { ok: filled(data.image_url), label: 'Main photo', must: true },
+        { ok: variants.length > 0, label: 'At least one variant' },
+        { ok: hasPrice, label: 'Launch price' },
+        { ok: hasChip, label: 'Chip' },
+        { ok: hasBuy, label: discontinued ? 'Buy link (not needed, discontinued)' : 'Amazon or AliExpress link, or both "Not sold" switches on' },
+        ...(original ? [] : [{ ok: hasGrades, label: 'Play grades' }]),
+        { ok: filled(String(data.description ?? '').trim()), label: 'Description' },
+    ];
+    const missing = items.filter(i => !i.ok).length;
+
+    return (
+        <div className="col-span-full border border-line bg-surface-card px-4 py-3">
+            <p className="text-ds-label font-normal text-fg mb-2">
+                {missing === 0 ? 'Ready to publish: everything is in' : `Ready to publish: ${missing} missing`}
+            </p>
+            <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                {items.map(i => (
+                    <li key={i.label} className={`flex items-center gap-2 text-ds-caption ${i.ok ? 'text-fg-secondary' : i.must ? 'text-status-error' : 'text-status-warning'}`}>
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${i.ok ? 'bg-status-success' : i.must ? 'bg-status-error' : 'bg-status-warning'}`} aria-hidden="true" />
+                        <span>{i.label}{!i.ok && i.must ? ' (needed to publish)' : ''}</span>
+                        <span className="sr-only">{i.ok ? 'done' : 'missing'}</span>
+                    </li>
+                ))}
+            </ul>
+            <p className="mt-2 text-ds-caption text-fg-muted">Only the photo is required. Variant and link items refresh when you reload the page.</p>
         </div>
     );
 }
