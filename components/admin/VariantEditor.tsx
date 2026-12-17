@@ -36,16 +36,22 @@ const WORDS: Record<string, string> = {
     arm64: 'ARM 64-bit', arm32: 'ARM 32-bit', x86_64: 'x86-64',
     usb_c: 'USB-C', micro_usb: 'Micro-USB', mini_usb: 'Mini-USB', barrel_dc: 'Barrel DC', none: 'None',
     microsd: 'microSD', sd: 'SD', memory_stick: 'Memory Stick', cfexpress: 'CFexpress', m2_2230: 'M.2 2230', m2_2242: 'M.2 2242',
-    external_ssd: 'External SSD', microsd_plus_m2: 'microSD and M.2',
+    external_ssd: 'External SSD', mini_ssd: 'Mini SSD',
     tempered_glass: 'Tempered glass', gorilla_glass: 'Gorilla Glass', plastic: 'Plastic',
     tmr: 'TMR', hall: 'Hall effect', front_side: 'Front and side', nintendo: 'Nintendo (A right)', xbox: 'Xbox (A bottom)',
     playstation: 'PlayStation', unknown: 'Unknown',
 };
 const word = (v: string) => WORDS[v] ?? (v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, ' '));
 const opts = (vs: string[]): Option[] => vs.map(v => ({ value: v, label: word(v) }));
+/* 'proprietary' reads 'Own system' for an OS; for a port or a card slot it means its own plug or card. */
+const partOpts = (vs: string[]): Option[] => vs.map(v => ({ value: v, label: v === 'proprietary' ? 'Own type' : word(v) }));
+/* Rows saved before these became pick-several lists hold a single string. */
+const asList = (v: unknown): string[] => (Array.isArray(v) ? v : v ? [String(v)] : []);
 
 const OS = opts(['android', 'linux', 'steamos', 'windows', 'proprietary', 'other']);
 const TECH = opts(['membrane', 'microswitch', 'mechanical', 'hall', 'tmr', 'potentiometer', 'spring', 'optical', 'unknown']);
+/* Sticks only: capacitive (touch-sensing) sticks, as on the OneXFly Apex. */
+const STICK_TECH = opts(['hall', 'tmr', 'potentiometer', 'capacitive', 'unknown']);
 const PLACE = opts(['left', 'right', 'center', 'top', 'bottom', 'unknown']);
 /* Starter lists for the typed pick lists. Whatever is already saved in the database is
  * added to these when the editor opens, so a new value typed once is offered next time. */
@@ -292,7 +298,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {select('gpu_vendor', 'GPU maker', GPU_VENDORS)}
                 <ComboInput label="GPU name" value={d.gpu_name} onCommit={c('gpu_name')} options={seen.gpu_name ?? []} placeholder="e.g. Adreno 740" error={err.gpu_name} />
                 {text('gpu_architecture', 'GPU architecture', { placeholder: 'e.g. RDNA 3' })}
-                {num('gpu_cores', 'GPU cores', { integer: true, hint: 'AMD calls these compute units (CUs).' })}
+                {num('gpu_cores', 'GPU cores / CUs', { integer: true, hint: 'For AMD chips, enter the compute units (CUs). The site shows them as CUs.' })}
                 {num('gpu_clock_min_mhz', 'Lowest GPU clock', { units: CLOCK })}
                 {num('gpu_clock_mhz', 'Top GPU clock', { units: CLOCK, hint: 'Boost clock.' })}
                 {num('gpu_teraflops', 'Teraflops', { suffix: 'TFLOPS', hint: 'Mostly for PC handhelds.' })}
@@ -310,7 +316,8 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {toggles([['storage_expandable', 'Takes a memory card']])}
                 {!!d.storage_expandable && <>
                     {pick('expansion_slot_count', 'Card slots', ['1', '2'], true)}
-                    {select('expansion_card_type', 'Card type', opts(['microsd', 'sd', 'memory_stick', 'cfexpress', 'm2_2230', 'm2_2242', 'external_ssd', 'microsd_plus_m2', 'proprietary']))}
+                    <Chips label="Card types" value={asList(d.expansion_card_type)} onCommit={c('expansion_card_type')}
+                        options={partOpts(['microsd', 'sd', 'mini_ssd', 'm2_2230', 'm2_2242', 'cfexpress', 'memory_stick', 'external_ssd', 'proprietary'])} hint="Pick every kind of slot, e.g. microSD and mini SSD." />
                     {text('expansion_speed_class', 'Speed class', { placeholder: 'UHS-I, UHS-II' })}
                 </>}
             </Section>
@@ -360,7 +367,7 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 <span className="hidden md:block" />
                 <Group title="Sticks" />
                 {pick('stick_count', 'Count', ['0', '1', '2'], true)}
-                {select('stick_tech', 'Tech', TECH)}
+                {select('stick_tech', 'Tech', STICK_TECH)}
                 {pick('stick_layout', 'Layout', ['symmetric', 'asymmetric', 'centered'], false, 'Symmetric is PlayStation style, asymmetric is Xbox style.')}
                 {pick('stick_placement', 'Sticks sit', ['top', 'bottom'], false, 'Above or below the D-pad and face buttons.')}
                 {select('stick_cap', 'Cap', opts(['concave', 'convex', 'flat', 'domed', 'textured', 'unknown']))}
@@ -400,8 +407,9 @@ export default function VariantEditor({ variant, onStatus, narrow = false }: {
                 {combo('battery_type', 'Battery type', 'AA or AAA for devices that take shop batteries.')}
                 {tri('battery_swappable', 'Swappable battery', 'A removable pack. Leave Unknown if not checked.')}
                 <Group title="Charging" />
-                {select('charge_port', 'Charge port', opts(['usb_c', 'micro_usb', 'mini_usb', 'barrel_dc', 'proprietary', 'none']))}
-                {pick('charge_port_count', 'USB-C ports', ['1', '2', '3'], true, 'How many USB-C ports in total.')}
+                <Chips label="Charge ports" value={asList(d.charge_port)} onCommit={c('charge_port')}
+                    options={partOpts(['usb_c', 'barrel_dc', 'micro_usb', 'mini_usb', 'proprietary', 'none'])} hint="Pick every kind, e.g. USB-C and Barrel DC." />
+                {pick('charge_port_count', 'USB-C ports', ['1', '2', '3'], true, 'How many USB-C ports in total (not counting a barrel plug).')}
                 {num('charging_speed_w', 'Top charging speed', { suffix: 'W' })}
                 <span className="hidden md:block" />
                 <Chips label="Port positions" value={d.charge_port_positions} onCommit={c('charge_port_positions')}

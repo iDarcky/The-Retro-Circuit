@@ -47,7 +47,8 @@ const NICE: Record<string, string> = {
     usb_c: 'USB-C', usbc: 'USB-C', hall: 'Hall effect', tmr: 'TMR', alps: 'ALPS', potentiometer: 'Potentiometer',
     analog: 'Analog', digital: 'Digital', cross: 'Cross', disc: 'Disc', microsd: 'microSD', sd: 'SD',
     active: 'Fan', passive: 'Passive', asymmetric: 'Offset', symmetric: 'Side by side', ips: 'IPS', oled: 'OLED',
-    amoled: 'AMOLED', lcd: 'LCD', aluminium: 'Aluminium', plastic: 'Plastic', stereo: 'Stereo', mono: 'Mono',
+    amoled: 'AMOLED', barrel_dc: 'DC barrel', mini_ssd: 'Mini SSD', external_ssd: 'External SSD',
+    m2_2230: 'M.2 2230 SSD', m2_2242: 'M.2 2242 SSD', memory_stick: 'Memory Stick', cfexpress: 'CFexpress', lcd: 'LCD', aluminium: 'Aluminium', plastic: 'Plastic', stereo: 'Stereo', mono: 'Mono',
 };
 
 /** A text value as a person would write it, or null for empty / placeholder values. */
@@ -65,6 +66,12 @@ export function text(v: unknown): string | null {
     const spaced = s.replace(/_/g, ' ');
     return spaced === spaced.toLowerCase() ? spaced[0].toUpperCase() + spaced.slice(1) : spaced;
 }
+
+/** A pick-several field (or an older single string) as "USB-C + DC barrel". */
+const list = (v: unknown): string | null => {
+    const parts = (Array.isArray(v) ? v : [v]).map(text).filter(Boolean);
+    return parts.length ? parts.join(' + ') : null;
+};
 
 const yesNo = (v: unknown): string | null => (v === true ? 'Yes' : v === false ? 'No' : null);
 
@@ -150,7 +157,7 @@ const GROUPS: { title: string; defs: Def[] }[] = [
             { label: 'RAM type', ...t((v) => v.ram_type) },
             { label: 'Storage', get: (v) => ({ show: storageLabel(v.storage_mb as any), n: storageGb(v.storage_mb as any) }), better: 'higher' },
             { label: 'Storage type', ...t((v) => v.storage_type) },
-            { label: 'Card slot', get: (v) => ({ show: text(v.expansion_card_type) ?? yesNo(v.storage_expandable) }) },
+            { label: 'Card slot', get: (v) => ({ show: list(v.expansion_card_type) ?? yesNo(v.storage_expandable) }) },
         ],
     },
     {
@@ -180,7 +187,7 @@ const GROUPS: { title: string; defs: Def[] }[] = [
             { label: 'Bluetooth', ...t((v) => v.bluetooth_specs) },
             { label: 'Video out', ...t((v) => v.video_out) },
             { label: 'Headphone jack', ...b((v) => v.has_headphone_jack) },
-            { label: 'Charge port', ...t((v) => v.charge_port) },
+            { label: 'Charge port', get: (v) => ({ show: list(v.charge_port) }) },
         ],
     },
     {
