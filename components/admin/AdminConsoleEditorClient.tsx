@@ -16,6 +16,7 @@ import { StatusChip } from './shell/ui';
 import { SaveStatus, type SaveState } from './kit/layout';
 import { buttonClass } from '../ds/Button';
 import type { LinkReviewRow } from '../../app/actions/commerce';
+import { bumpPendingRefresh } from '../../lib/admin/pending-refresh';
 
 type EditorClientProps = {
     initialConsole: ConsoleDetails;
@@ -43,7 +44,13 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
     const [checkedAt, setCheckedAt] = useState<string | null>(initialCheckedAt ?? null);
     const [busy, setBusy] = useState(false);
 
-    const onStatus = useCallback((state: SaveState, message?: string) => setSave({ state, message }), []);
+    // A save on a live console updates its own page only; count it so "Refresh site" can
+    // remind you that lists, Best and VS still show the old data. Publishing refreshes all.
+    const isLive = c.status === 'published';
+    const onStatus = useCallback((state: SaveState, message?: string) => {
+        setSave({ state, message });
+        if (state === 'saved' && isLive && message !== 'Published' && !message?.startsWith('Checked')) bumpPendingRefresh();
+    }, [isLive]);
 
     // Keep the open variant in the address so a refresh or a shared link lands on it.
     useEffect(() => {
@@ -54,9 +61,11 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
     }, [level, variantId]);
 
     // A variant that was deleted, or a stale ?v=, falls back to the first one.
-    useEffect(() => {
-        if (!variants.some(v => v.id === variantId)) setVariantId(variants.find(v => v.is_default)?.id || variants[0]?.id || '');
-    }, [variants, variantId]);
+    // (Set while rendering, React's pattern for state that follows props; no extra pass.)
+    if (!variants.some(v => v.id === variantId)) {
+        const fallback = variants.find(v => v.is_default)?.id || variants[0]?.id || '';
+        if (fallback !== variantId) setVariantId(fallback);
+    }
 
     // Warn before leaving with an unsaved change still waiting for its timer.
     useEffect(() => {

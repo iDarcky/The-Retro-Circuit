@@ -38,7 +38,7 @@ const JUMPS = [
     { name: 'Fabricators', sub: 'Brands', href: '/fabricators', color: 'bg-[#34d399]' },
     { name: 'VS Mode', sub: 'Compare two', href: '/arena', color: 'bg-[#3b82f6]' },
     { name: 'News & Guides', sub: 'Best of lists', href: '/news', color: 'bg-[#fb923c]' },
-    { name: 'Help me pick', sub: 'A few questions', href: '/finder', color: 'bg-[#8b5cf6]', wide: true },
+    { name: 'Find my handheld', sub: '1-minute quiz', href: '/finder', color: 'bg-[#8b5cf6]', wide: true },
 ];
 const TRIES = ['ps2 under 200', 'clamshell', 'thor vs odin 3', 'snapdragon 865', 'game boy style'];
 
@@ -74,21 +74,31 @@ const GlobalSearch: FC = () => {
     const [recent, setRecent] = useState<string[]>([]);
     const [wide, setWide] = useState(true);
 
+    // Opening and closing reset the box (set while rendering, not in an effect).
+    const [seenOpen, setSeenOpen] = useState(isOpen);
+    if (isOpen !== seenOpen) {
+        setSeenOpen(isOpen);
+        if (!isOpen) { setQuery(''); setTab('all'); }
+        else { setSel(0); setFailed(false); }
+    }
+
     useEffect(() => {
-        if (!isOpen) { setQuery(''); setTab('all'); return; }
+        if (!isOpen) return;
+        // Browser-only values (saved searches, screen width), read when the box opens.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage / matchMedia
         setRecent(readRecent());
         setWide(window.matchMedia('(min-width: 768px)').matches);
-        setSel(0);
         setTimeout(() => inputRef.current?.focus(), 30);
-        setFailed(false);
         loadIndex().then(setIndex).catch((e) => { console.error('[search] index failed', e); setFailed(true); });
         const prev = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => { document.body.style.overflow = prev; };
     }, [isOpen]);
 
-    useEffect(() => { setSel(0); setTab('all'); }, [query]);
-    useEffect(() => { setSel(0); }, [tab]);
+    const [seenQuery, setSeenQuery] = useState(query);
+    if (query !== seenQuery) { setSeenQuery(query); setSel(0); setTab('all'); }
+    const [seenTab, setSeenTab] = useState(tab);
+    if (tab !== seenTab) { setSeenTab(tab); setSel(0); }
 
     const q = query.trim();
     const res: SearchResults | null = useMemo(() => (index && q ? runSearch(index, q) : null), [index, q]);
@@ -372,7 +382,7 @@ const GlobalSearch: FC = () => {
                                                         {c.image ? <Image src={c.image} alt="" fill sizes="160px" className="object-contain p-1.5" /> : null}
                                                     </span>
                                                     <span className="flex-1 md:flex-none min-w-0 text-ds-body text-fg truncate">{displayName(c)}</span>
-                                                    {c.price && <span className="font-mono text-ds-caption text-fg-secondary"><span className="hidden md:inline">From </span>${c.price}</span>}
+                                                    {c.price && <span className="font-mono text-ds-caption text-fg-secondary">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
                                                 </Link>
                                             );
                                         })}
@@ -437,7 +447,7 @@ const GlobalSearch: FC = () => {
                                                             <span className={`block text-ds-body truncate ${selected?.id === id ? 'text-fg' : 'text-fg-secondary'}`}>{displayName(c)}</span>
                                                             <span className="block mt-0.5 font-mono text-ds-caption text-fg-muted truncate">{consoleMeta(c, res.system)}</span>
                                                         </span>
-                                                        {c.price && <span className="font-mono text-ds-caption text-fg-secondary">${c.price}</span>}
+                                                        {c.price && <span className="font-mono text-ds-caption text-fg-secondary">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
                                                     </Link>
                                                 );
                                             })}
@@ -546,7 +556,7 @@ const GlobalSearch: FC = () => {
                                                     <Link key={c.slug} href={`/consoles/${c.slug}`} onClick={remember} className={`flex items-center gap-3 px-3 py-2 border-b border-line last:border-b-0 hover:bg-surface-raised transition-colors ${focus}`}>
                                                         <Thumb c={c} size="sm" />
                                                         <span className="flex-1 min-w-0 text-ds-body text-fg-secondary truncate">{c.name}</span>
-                                                        {c.price && <span className="font-mono text-ds-caption text-fg-muted">${c.price}</span>}
+                                                        {c.price && <span className="font-mono text-ds-caption text-fg-muted">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
                                                     </Link>
                                                 ))}
                                             </div>

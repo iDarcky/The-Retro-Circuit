@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react';
 import Bit from '../brand/Bit';
 import { DOT_GRID } from '../arena-v2/side';
-import { checkBudgetConflict } from '../finder/FinderFlow';
+import { checkBudgetConflict } from '../../lib/finder/budget-conflict';
 import { QUESTIONS } from '../../lib/finder/questions';
 import { getFinderResults, type FinderResultConsole } from '../../app/finder/actions';
 import { logEvent, setVia } from '../../lib/analytics/events';
@@ -103,7 +103,9 @@ function Progress({ step, params }: { step: number; params: URLSearchParams }) {
 function Question({ step, onAnswer, initial }: { step: number; onAnswer: (ids: string[]) => void; initial: string[] }) {
     const q = QS[step];
     const [picked, setPicked] = useState<string[]>(initial);
-    useEffect(() => setPicked(initial), [step]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A new question starts from its saved answer (set while rendering, not in an effect).
+    const [seenStep, setSeenStep] = useState(step);
+    if (step !== seenStep) { setSeenStep(step); setPicked(initial); }
 
     const choose = useCallback((id: string) => {
         if (!q.multiSelect) {
@@ -198,9 +200,11 @@ function answerLabel(step: number, value: string | null): string | null {
 function Results({ params, base, onRestart, editHref }: { params: URLSearchParams; base: string; onRestart: () => void; editHref: (step: number) => string }) {
     const [results, setResults] = useState<FinderResultConsole[] | null>(null);
     const key = params.toString();
+    // New answers: drop the old list at once so the loading state shows.
+    const [seenKey, setSeenKey] = useState(key);
+    if (key !== seenKey) { setSeenKey(key); setResults(null); }
     useEffect(() => {
         let live = true;
-        setResults(null);
         const p: Record<string, string> = {};
         params.forEach((v, k) => { p[k] = v; });
         getFinderResults(p).then((r) => {
@@ -272,7 +276,7 @@ function Results({ params, base, onRestart, editHref }: { params: URLSearchParam
         }),
     };
     const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}${base}?${key}` : `${base}?${key}`;
-    const note = LINES.relaxedNote(winner._relaxed_features) ?? LINES.overBudgetNote(winner.price, params.get('budget_band'));
+    const note = LINES.relaxedNote(winner._relaxed_features) ?? LINES.overBudgetNote(winner.price, params.get('budget_band'), others);
 
     return (
         <div className="grid lg:grid-cols-[220px_1fr] gap-5 sm:gap-8 lg:gap-16 items-start" onClickCapture={onPick}>
@@ -397,7 +401,10 @@ function FinderV2Content({ base }: { base: string }) {
 
     const go = useCallback((p: URLSearchParams) => {
         router.push(`${base}?${p.toString()}`, { scroll: false });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        // The site scrolls an inner box, not the window (see lib/hooks/useScrollRoot.ts),
+        // and a query-only change keeps its place, so each step used to open where the
+        // last one was scrolled: question 8 showed only its answers on phones.
+        (document.querySelector<HTMLElement>('[data-scroll-root]') ?? window).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }, [router, base]);
 
     const answer = useCallback((ids: string[]) => {

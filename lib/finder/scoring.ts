@@ -1,6 +1,7 @@
 
 import { ConsoleDetails } from '../types';
 import type { SystemKey } from '../config/emulation';
+import { variantTierRank } from '../chips/tier';
 
 export type ProfileType = 'nostalgia' | 'completionist' | 'performance' | 'onthego' | 'gift';
 
@@ -147,7 +148,10 @@ const getTierMaxLibrary = (tier: string | null) => {
 export const calculatePowerCeilingScore = (consoleItem: ConsoleDetails, targetTier: string | null = null): number => {
     const variants = consoleItem.variants || [];
     if (variants.length === 0) return 0;
-    if (consoleItem.device_category === 'pc_gaming') return 1.0;
+    const chipRank = bestChipRank(consoleItem);
+    // PC handhelds run their games natively, so play grades don't measure them. Their
+    // chip tier does (an old Atom handheld is not a Max+ 395). Unrated chips keep full marks.
+    if (consoleItem.device_category === 'pc_gaming') return chipRank === null ? 1.0 : PC_TIER_POWER[chipRank];
 
     const targetMax = getTierMaxWeight(targetTier);
     let maxWeight = 0;
@@ -164,8 +168,27 @@ export const calculatePowerCeilingScore = (consoleItem: ConsoleDetails, targetTi
         }
     }
 
+    // No play grades yet: fall back to what the chip tier says it can reach.
+    if (maxWeight === 0 && chipRank !== null) maxWeight = TIER_FALLBACK_WEIGHT[chipRank];
+
     return normalize(maxWeight, 0, targetMax);
 };
+
+/* ---------- chip tier (tier list, Dec 2026) ---------- */
+
+/** Best chip tier across the console's configurations, 0 (F) to 6 (S), or null. */
+export const bestChipRank = (consoleItem: ConsoleDetails): number | null => {
+    let best: number | null = null;
+    for (const v of consoleItem.variants || []) {
+        const r = variantTierRank(v);
+        if (r !== null && (best === null || r > best)) best = r;
+    }
+    return best;
+};
+/* Indexed by rank: F, E, D, C, B, A, S. */
+const PC_TIER_POWER = [0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0];
+/* System weight a chip of that tier typically reaches: F/E 32-bit, D/C 2000s, B 6th gen, A/S modern. */
+const TIER_FALLBACK_WEIGHT = [0.4, 0.5, 0.75, 0.85, 1.0, 1.25, 1.25];
 
 export const calculateTierFitScore = (consoleItem: ConsoleDetails, targetTier: string | null): number => {
     if (!targetTier) return 1.0;
@@ -393,7 +416,11 @@ export const calculateConsoleScore = (
     // --- STEP 3: COMPUTE BASE WEIGHTED SCORE ---
     // The sum is naturally out of 100 since the weights distribute precisely 100 points
     // and the RAW values are explicitly clamped 0.0 to 1.0
-    const baseWeightedScore = sPower + sLibrary + sPortability + sEase + sValue;
+    // Tie-breaker: a stronger chip edges ahead when everything else is level (at most
+    // about 1 point of 100 for "Performance chaser", half that for the others).
+    const chipRank = bestChipRank(consoleItem);
+    const chipEdge = chipRank === null ? 0 : chipRank * 0.1 * (weights.power / 20);
+    const baseWeightedScore = sPower + sLibrary + sPortability + sEase + sValue + chipEdge;
 
     // --- STEP 4 & 5: APPLY MAJOR MULTIPLIERS (Tier & Budget) ---
     // Instead of penalties, we scale the entire base score down if requirements aren't met.

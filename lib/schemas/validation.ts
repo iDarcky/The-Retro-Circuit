@@ -224,6 +224,8 @@ export const ConsoleVariantSchema = z.object({
   // --- Batch B: structured replacements for the imported free text ----------
   soc_vendor: safeString,
   soc_name: safeString,
+  // Link to the chips table (tier list, Dec 2026). Set by the admin chip picker.
+  chip_id: z.string().uuid().nullable().optional(),
   gpu_vendor: safeString,
   gpu_name: safeString,
   cpu_clusters: CpuClusterSchema.array().nullable().optional(),

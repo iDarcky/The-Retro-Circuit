@@ -36,8 +36,6 @@ export interface ScrollRoot {
     past: boolean;
     /** Scroll an element into view, accounting for whichever thing is scrolling. */
     scrollToEl: (el: HTMLElement, offset?: number) => void;
-    /** The scrolling element, or null when it is the window. */
-    root: HTMLElement | null;
 }
 
 export function useScrollRoot(threshold = 420): ScrollRoot {
@@ -71,5 +69,5 @@ export function useScrollRoot(threshold = 420): ScrollRoot {
         }
     }, []);
 
-    return { ref, past, scrollToEl, root: rootRef.current };
+    return { ref, past, scrollToEl };
 }

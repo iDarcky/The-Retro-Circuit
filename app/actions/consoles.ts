@@ -69,7 +69,7 @@ export const fetchAllConsoles = async (includeHidden: boolean = false): Promise<
             .select(`
                 *,
                 manufacturer:manufacturer(*),
-                variants:console_variants(*, emulation_profiles(*), variant_input_profile(*)), og_icon_url,
+                variants:console_variants(*, emulation_profiles(*), variant_input_profile(*), chip:chips(slug, name, tier, cpu_score, gpu_score, tier_basis)), og_icon_url,
                 links:console_links(kind, url, label, title, approved)
             `)
             .order('name', { ascending: true });
@@ -159,7 +159,7 @@ export const fetchConsoleBySlug = async (slug: string, includeHidden: boolean = 
             .select(`
                 *,
                 manufacturer:manufacturer(*),
-                variants:console_variants(*, emulation_profiles(*), variant_input_profile(*)),
+                variants:console_variants(*, emulation_profiles(*), variant_input_profile(*), chip:chips(slug, name, tier, cpu_score, gpu_score, tier_basis)),
                 links:console_links(*), og_icon_url
             `)
             .eq('slug', slug);

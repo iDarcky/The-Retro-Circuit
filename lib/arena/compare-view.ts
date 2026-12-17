@@ -6,6 +6,7 @@
 
 import { SYSTEM_TIERS } from '../config/emulation';
 import { storageLabel, storageGb } from '../utils/storage';
+import { chipOf as chipRow, strongerChip, tierLabel } from '../chips/tier';
 
 type V = Record<string, any>;
 
@@ -77,6 +78,13 @@ const yesNo = (v: unknown): string | null => (v === true ? 'Yes' : v === false ?
 
 const fmt = (n: number, unit = '') => `${Number.isInteger(n) ? n : Math.round(n * 10) / 10}${unit}`;
 
+/** "Snapdragon 8 Elite · S tier": the chip name with its tier from the chip tier list. */
+function chipWithTier(v: V): string | null {
+    const name = chipOf(v);
+    const t = tierLabel(chipRow(v)?.tier);
+    return name && t && t !== 'Not ranked' ? `${name} · ${t}` : name;
+}
+
 export function chipOf(v: V): string | null {
     return text(v.soc_name) ?? text(v.cpu_model);
 }
@@ -142,7 +150,7 @@ const GROUPS: { title: string; defs: Def[] }[] = [
     {
         title: 'Performance',
         defs: [
-            { label: 'Chip', get: (v) => ({ show: chipOf(v) }) },
+            { label: 'Chip', get: (v) => ({ show: chipWithTier(v) }) },
             { label: 'CPU cores', ...n('cpu_cores', '', null) },
             { label: 'CPU max clock', ...n('cpu_clock_max_mhz', ' MHz') },
             { label: 'Graphics', ...t((v) => v.gpu_name ?? v.gpu_model) },
@@ -216,6 +224,8 @@ function row(def: Def, a: V, b: V): SpecRow {
         const aBetter = def.better === 'higher' ? ra.n > rb.n : ra.n < rb.n;
         win = aBetter ? 'a' : 'b';
     }
+    // The chip has no number to compare: its tier on the chip tier list decides.
+    if (def.label === 'Chip') win = strongerChip(a, b);
     const nums = def.better && ra.n && rb.n ? { a: ra.n, b: rb.n, lowerWins: def.better === 'lower' } : undefined;
     return { label: def.label, a: ra.show, b: rb.show, win, nums };
 }
@@ -283,6 +293,15 @@ const pct = (x: number, y: number) => Math.round(((x - y) / y) * 100);
 export function reasons(a: V, b: V): { a: string[]; b: string[] } {
     const out = { a: [] as string[], b: [] as string[] };
     const side = (aWins: boolean) => (aWins ? out.a : out.b);
+
+    // The chip first: it decides what a handheld can play.
+    const chipWin = strongerChip(a, b);
+    if (chipWin) {
+        const w = chipRow(chipWin === 'a' ? a : b)!, l = chipRow(chipWin === 'a' ? b : a)!;
+        side(chipWin === 'a').push(w.tier === l.tier
+            ? `Faster chip (${w.name}, against ${l.name})`
+            : `Stronger chip (${w.tier} tier, against ${l.tier} tier)`);
+    }
 
     const pa = priceOf(a), pb = priceOf(b);
     if (pa && pb && Math.abs(pa - pb) >= 10) side(pa < pb).push(`Costs $${Math.abs(pa - pb)} less at launch`);

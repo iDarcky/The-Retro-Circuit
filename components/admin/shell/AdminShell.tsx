@@ -37,7 +37,32 @@ function NavLink({ item, collapsed, active }: { item: AdminNavItem; collapsed: b
     return <Link href={item.href} className={cls} aria-current={active ? 'page' : undefined} title={collapsed ? item.label : undefined}>{inner}</Link>;
 }
 
-export default function AdminShell({ children }: { children: ReactNode }) {
+/** Asks for a reload once a newer deploy is live: checks /build-id when the tab comes back
+ * into view and every 10 minutes while it is open. */
+function useNewDeploy(buildId: string): boolean {
+    const [stale, setStale] = useState(false);
+    useEffect(() => {
+        if (buildId === 'dev') return;
+        let stopped = false;
+        const check = async () => {
+            if (stopped || document.visibilityState !== 'visible') return;
+            try {
+                const res = await fetch(`/build-id?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const { id } = await res.json();
+                if (id && id !== 'dev' && id !== buildId) setStale(true);
+            } catch { /* offline: try again later */ }
+        };
+        const timer = window.setInterval(check, 10 * 60 * 1000);
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('focus', check);
+        return () => { stopped = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); };
+    }, [buildId]);
+    return stale;
+}
+
+export default function AdminShell({ children, buildId = 'dev', isPreview = false }: { children: ReactNode; buildId?: string; isPreview?: boolean }) {
+    const newDeploy = useNewDeploy(buildId);
     const pathname = usePathname() ?? '';
     const [collapsed, setCollapsed] = useState(false);
     const [focus, setFocusState] = useState(false);
@@ -47,8 +72,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     // Only admins get here, so this browser is the owner's: their clicks and visits stop counting.
     useEffect(() => { markOwnerBrowser(); }, []);
 
+    // Read after mount: the server can't see localStorage, and reading it in the first
+    // render would make the server and browser HTML differ.
     useEffect(() => {
         try {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only setting, read once after mount
             setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'collapsed');
             setFocusState(localStorage.getItem(FOCUS_KEY) === 'on');
         } catch { /* private mode: defaults are fine */ }
@@ -124,6 +152,21 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 )}
 
                 <div ref={scroller} className="flex-1 min-w-0 overflow-y-auto custom-scrollbar">
+                    {isPreview && (
+                        <div role="note" className="px-4 md:px-8 py-2 border-b border-status-warning bg-surface-raised text-ds-caption text-status-warning">
+                            Test copy of the admin. Edits here save to the real database, but the live site doesn&rsquo;t refresh from here.
+                            Edit in the live admin: <a href="https://theretrocircuit.com/admin" className="underline hover:text-fg">theretrocircuit.com/admin</a>
+                        </div>
+                    )}
+                    {newDeploy && (
+                        <div role="alert" className="sticky top-0 z-20 px-4 md:px-8 py-2 flex flex-wrap items-center gap-3 border-b border-status-warning bg-surface-raised text-ds-caption text-fg">
+                            <span>The site was updated since this page opened. Reload before you keep editing, or your next save may fail.</span>
+                            <button type="button" onClick={() => window.location.reload()}
+                                className="h-8 px-3 border border-fg-muted text-ds-label text-fg hover:bg-fg hover:text-surface-page">
+                                Reload
+                            </button>
+                        </div>
+                    )}
                     {/* Phones and narrow windows get a row of links instead of the sidebar, with the
                         way back to the site pinned at the right so it never scrolls out of view. */}
                     {!focusOn && (
