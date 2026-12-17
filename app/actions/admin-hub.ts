@@ -343,3 +343,46 @@ export async function fetchConsoleReport(days = 30): Promise<ConsoleReport | nul
     rows.sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || (b.viewsAllTime ?? 0) - (a.viewsAllTime ?? 0) || a.name.localeCompare(b.name));
     return { rows, done, notDone, drafts, days, noAmazon, noAliExpress, topPages: gc?.topPages ?? null };
 }
+
+/* ---------- chip list (tier list, Dec 2026) ---------- */
+
+export interface AdminChip {
+    id: string;
+    slug: string;
+    name: string;
+    maker: string | null;
+    tier: string | null;
+    cpu_score: number | null;
+    gpu_score: number | null;
+    tier_basis: string | null;
+    aliases: string[];
+}
+
+/** Every chip, for the variant editor's chip picker. */
+export async function fetchChipList(): Promise<AdminChip[]> {
+    const ctx = await requireAdmin();
+    if (!ctx) return [];
+    const { data, error } = await ctx.supabase
+        .from('chips')
+        .select('id, slug, name, maker, tier, cpu_score, gpu_score, tier_basis, aliases')
+        .order('name');
+    return error || !data ? [] : (data as AdminChip[]);
+}
+
+/** Adds a chip that isn't on the list yet. It starts "not rated yet" (no tier); the tier
+ * and scores are filled in later. Returns the existing row if the name is already taken. */
+export async function addChip(name: string, maker: string | null): Promise<{ success: boolean; chip?: AdminChip; message?: string }> {
+    const ctx = await requireAdmin();
+    if (!ctx) return { success: false, message: 'Not signed in as admin' };
+    const clean = name.trim();
+    if (!clean) return { success: false, message: 'Empty chip name' };
+    const slug = clean.toLowerCase().replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const cols = 'id, slug, name, maker, tier, cpu_score, gpu_score, tier_basis, aliases';
+    const { data: found } = await ctx.supabase.from('chips').select(cols).eq('slug', slug).maybeSingle();
+    if (found) return { success: true, chip: found as AdminChip };
+    const { data, error } = await ctx.supabase.from('chips')
+        .insert([{ slug, name: clean, maker: maker || null, aliases: [clean] }])
+        .select(cols).single();
+    if (error || !data) return { success: false, message: error?.message ?? 'Insert failed' };
+    return { success: true, chip: data as AdminChip };
+}
