@@ -8,22 +8,32 @@ export function Slide({
     id,
     label,
     fill = false,
+    story,
     className = '',
     children,
 }: {
     id: string;
     label: string;
+    /** For award stories: the chapter and place, read by the fixed story bar (StoryProgress). */
+    story?: { chapter: string; index: number; total: number };
     /** The body fills the whole height (award stories) instead of sitting in the middle. */
     fill?: boolean;
     className?: string;
     children: ReactNode;
 }) {
     return (
-        <section id={id} aria-label={label} data-awards-slide className={`awards-slide relative flex flex-col ${fill ? 'awards-story' : ''} ${className}`}>
+        <section
+            id={id}
+            aria-label={label}
+            data-awards-slide
+            data-chapter={story?.chapter}
+            data-index={story?.index}
+            data-total={story?.total}
+            className={`awards-slide relative flex flex-col ${fill ? 'awards-story' : ''} ${className}`}>
             <div
                 className={`flex-1 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
                     fill
-                        ? 'flex flex-col pt-10 pb-14 md:py-8'
+                        ? 'flex flex-col pt-14 pb-8 md:pt-16 md:pb-10'
                         : 'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 content-center py-12 md:py-16'
                 }`}
             >

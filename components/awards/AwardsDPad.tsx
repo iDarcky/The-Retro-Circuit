@@ -127,6 +127,53 @@ export function AwardsDPad() {
         };
     }, []);
 
+    // Phones: the first swipe up on an award that hasn't been revealed shows the winner instead of
+    // moving on; the next swipe moves on (same rule as the wheel and arrow keys). The direction is
+    // read on the gesture's first move, because once the browser starts scrolling it can't be stopped.
+    useEffect(() => {
+        const r = root();
+        let startY = 0;
+        let decided = false;
+        let holding: HTMLElement | null = null;
+        const onStart = (e: TouchEvent) => {
+            startY = e.touches[0]?.clientY ?? 0;
+            decided = false;
+            holding = null;
+        };
+        const onMove = (e: TouchEvent) => {
+            if (holding) {
+                if (e.cancelable) e.preventDefault();
+                return;
+            }
+            if (decided || e.touches.length !== 1) return;
+            const dy = (e.touches[0]?.clientY ?? startY) - startY;
+            if (Math.abs(dy) < 2) return;
+            decided = true;
+            if (dy > 0 || document.querySelector('[role="dialog"]')) return; // going back, or the sheet is open
+            const cur = slides()[currentIndex()];
+            if (cur?.dataset.unrevealed !== 'true') return;
+            const box = cur.getBoundingClientRect();
+            const top = r.getBoundingClientRect().top + barHeight();
+            if (Math.abs(box.top - top) > 6) return; // only when the slide sits snapped on screen
+            holding = cur;
+            if (e.cancelable) e.preventDefault();
+        };
+        const onEnd = () => {
+            if (holding) window.dispatchEvent(new CustomEvent(REVEAL_SLIDE, { detail: holding.id }));
+            holding = null;
+        };
+        r.addEventListener('touchstart', onStart, { passive: true });
+        r.addEventListener('touchmove', onMove, { passive: false });
+        r.addEventListener('touchend', onEnd);
+        r.addEventListener('touchcancel', onEnd);
+        return () => {
+            r.removeEventListener('touchstart', onStart);
+            r.removeEventListener('touchmove', onMove);
+            r.removeEventListener('touchend', onEnd);
+            r.removeEventListener('touchcancel', onEnd);
+        };
+    }, []);
+
     useEffect(() => {
         const press = (dir: Dir) => {
             if (dir === 'mid') reveal();
@@ -169,7 +216,7 @@ export function AwardsDPad() {
             <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 z-40 h-[3px] pointer-events-none">
                 <div className="h-full bg-page" style={{ width: `${progress * 100}%` }} />
             </div>
-            <nav data-dpad aria-label="Move through the awards" className="hidden md:grid fixed right-5 bottom-5 z-40 grid-cols-3 grid-rows-3 w-[96px] h-[96px]">
+            <nav data-dpad aria-label="Move through the awards" className="hidden md:grid [@media(max-height:720px)]:hidden fixed right-5 bottom-5 z-40 grid-cols-3 grid-rows-3 w-[96px] h-[96px]">
                 <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad('up')} col-start-2 row-start-1 -mb-px`}>
                     {arrow('M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z')}
                 </button>

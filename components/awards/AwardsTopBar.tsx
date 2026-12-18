@@ -1,11 +1,12 @@
 import Link from '../ui/HoverPrefetchLink';
 import { FaceButtons } from '../layout/DesktopHeader';
+import { JumpLink } from './JumpLink';
 
 const LINKS = [
-    { href: '#main-awards', label: 'Awards', mobile: true },
-    { href: '#circuit-specials', label: 'Specials' },
-    { href: '#golden-d-pad', label: 'Golden D-Pad' },
-    { href: '#hall-of-fame', label: 'Hall of fame', mobile: true },
+    { to: 'main-awards', label: 'Awards', wide: true },
+    { to: 'circuit-specials', label: 'Specials', desktop: true },
+    { to: 'golden-d-pad', label: 'Golden D-Pad', desktop: true },
+    { to: 'hall-of-fame', label: 'Hall of fame' },
 ];
 
 /**
@@ -26,13 +27,13 @@ export function AwardsTopBar() {
             </Link>
             <nav aria-label="Awards sections" className="flex items-stretch">
                 {LINKS.map((l) => (
-                    <a
-                        key={l.href}
-                        href={l.href}
-                        className={`${l.mobile ? 'flex' : 'hidden md:flex'} items-center px-3 md:px-5 border-l border-line-strong font-mono text-ds-caption text-fg-secondary hover:bg-fg hover:text-surface-page whitespace-nowrap`}
+                    <JumpLink
+                        key={l.to}
+                        to={l.to}
+                        className={`${l.desktop ? 'hidden md:flex' : l.wide ? 'hidden min-[400px]:flex' : 'flex'} items-center px-3 md:px-5 border-l border-line-strong font-mono text-ds-caption text-fg-secondary hover:bg-fg hover:text-surface-page whitespace-nowrap`}
                     >
                         {l.label}
-                    </a>
+                    </JumpLink>
                 ))}
             </nav>
         </header>

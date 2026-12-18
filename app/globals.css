@@ -349,33 +349,27 @@ html { --zoom: 1; }
 
 /* ── Awards page (/awards/[year]) ────────────────────────────────────────────
    Full screen (no site header or dock, see isAwardsTakeover), with its own sticky top bar.
-   Each section is at least one screen tall, over a faint 12-column grid: the "industrial" sheet. */
+   Each section is one screen tall. The background is a faint dot matrix, like an unlit
+   handheld LCD (owner, 18 Dec: wanted the old full-width line grid "a bit different"). */
 .awards-slide {
   /* The sticky top bar is 48px. Divide by --zoom: wide screens zoom the whole page (see the html
      rule above), and viewport units get zoomed too, which made slides taller than the screen. */
   min-height: calc(100svh / var(--zoom) - 48px);
   background-color: #0a0a0c;
-  background-image:
-    linear-gradient(rgba(38, 38, 44, 0.45) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(38, 38, 44, 0.45) 1px, transparent 1px);
-  background-size: 100% 25%, 8.3333% 100%;
+  background-image: radial-gradient(circle, rgba(70, 70, 80, 0.55) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  background-position: center top;
 }
-/* Snapping is back (owner, 18 Dec): one section per stop. The class is set by MainLayout. */
+/* Snapping on every screen size (owner, 18 Dec: wanted it back on phones too). One section per stop. */
 .awards-scroll { scroll-snap-type: y mandatory; scroll-padding-top: 48px; }
 .awards-slide { scroll-snap-align: start; }
-/* Phones scroll freely; winners reveal as you scroll down to them (owner, 18 Dec). */
-@media (max-width: 767px) {
-  .awards-scroll { scroll-snap-type: none; }
-  /* Award stories stack at their own height on phones, with a rule between them. */
-  .awards-story { min-height: 0; border-top: 1px solid var(--line); }
-}
-/* Chapter covers and the Golden D-Pad reveal: the whole section turns the page colour. */
 .awards-slide.awards-gold { background-color: var(--page); background-image: none; color: var(--page-ink); }
 .awards-gold .awards-rule { border-color: rgba(10, 10, 12, 0.25); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes awards-pop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
   @keyframes awards-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 1; } 100% { transform: translateY(calc(105svh / var(--zoom))) rotate(270deg); opacity: 0.9; } }
   @keyframes awards-sheet { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes awards-fill { from { width: 0; } to { width: 100%; } }
   .awards-rise { animation: awards-rise 0.6s ease-out both; }
   @keyframes awards-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 }

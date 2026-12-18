@@ -52,7 +52,7 @@ export interface AwardsEdition {
     eligibleTo: string;
     intro: string[];
     disclaimer: string[];
-    /** The year text. `**bold**` marks the numbers. */
+    /** The year text. `**bold**` marks the numbers; `{count}` becomes the catalogued count. */
     year_text: string[];
     stats: YearStat[];
     goldenDPad: Award;
@@ -81,15 +81,23 @@ export const AWARDS_2026: AwardsEdition = {
         "These are our opinions, not an absolute verdict on the entire handheld market. You might agree with some choices, disagree with others, or wonder how on earth we came up with them. That's part of the fun.",
     ],
     year_text: [
-        'Approximately **60 handhelds** were released in 2026, and **32 of them** are already catalogued here on The Retro Circuit.',
+        'Approximately **60 handhelds** were released in 2026, and **{count} of them** are already catalogued here on The Retro Circuit.',
         "We've picked some of the year's most impressive devices, celebrated a few unexpected favourites and made room for some less conventional awards along the way.",
         "So, without further ado, let's get to the winners!",
         "And if you think we've missed a device or got something completely wrong, let us know. We'd love to hear what your picks would have been.",
     ],
+    // Counted from the catalogue at build time (lib/awards/year-stats.ts). These are the numbers
+    // on 18 Dec 2026, shown only if the database can't be reached during the build.
     stats: [
+        { value: '35', label: 'handhelds from this year in our catalogue' },
+        { value: '13', label: 'brands released at least one' },
+        { value: '9', label: 'from Anbernic, the busiest brand' },
         { value: '6', label: 'dual-screen handhelds' },
+        { value: '7', label: 'with an OLED screen' },
+        { value: '8', label: 'cost under $100 at launch' },
         { value: '$65', label: 'cheapest: Anbernic RG SP' },
         { value: '$2,999', label: 'priciest: Ayaneo Next 2' },
+        { value: '167 g', label: 'lightest: Anbernic RG Rotate' },
     ],
     goldenDPad: {
         id: 'golden-d-pad',

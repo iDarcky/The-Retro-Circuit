@@ -10,6 +10,9 @@ import { Slide } from '../../../components/awards/Slide';
 import { Trophy } from '../../../components/awards/Trophy';
 import { AwardsDPad } from '../../../components/awards/AwardsDPad';
 import { AwardsTopBar } from '../../../components/awards/AwardsTopBar';
+import { StoryProgress } from '../../../components/awards/StoryProgress';
+import { JumpLink } from '../../../components/awards/JumpLink';
+import { fetchYearStats } from '../../../lib/awards/year-stats';
 import { AwardStory, GoldenStory } from '../../../components/awards/AwardStory';
 import { buttonClass } from '../../../components/ds';
 
@@ -43,16 +46,16 @@ function Chapter({ id, title, blurb, awards, facts }: { id: string; title: strin
                 <ol className="md:col-start-9 md:col-span-4 self-center m-0 mt-8 md:mt-0 p-0 list-none border-t awards-rule">
                     {awards.map((a, i) => (
                         <li key={a.id}>
-                            <a href={`#${a.id}`} className="flex items-baseline gap-4 py-1.5 md:py-2.5 border-b awards-rule hover:bg-surface-page hover:text-page px-1">
+                            <JumpLink to={a.id} className="flex items-baseline gap-4 py-1.5 md:py-2.5 border-b awards-rule hover:bg-surface-page hover:text-page px-1">
                                 <span className="font-mono text-ds-caption w-6 shrink-0">{String(i + 1).padStart(2, '0')}</span>
                                 <span className="text-ds-body font-semibold">{a.name}</span>
-                            </a>
+                            </JumpLink>
                         </li>
                     ))}
                 </ol>
             </Slide>
             {awards.map((a, i) => (
-                <Slide key={a.id} id={a.id} label={a.name} fill>
+                <Slide key={a.id} id={a.id} label={a.name} fill story={{ chapter: title, index: i, total: awards.length }}>
                     <AwardStory id={a.id} award={a} index={i} total={awards.length} chapter={title} facts={facts} />
                 </Slide>
             ))}
@@ -64,71 +67,76 @@ export default async function Awards2026Page() {
     if (!E.live && !SHOW_DRAFTS) notFound();
 
     const everyAward = [E.goldenDPad, ...E.main, ...E.specials];
-    const facts = await fetchHandheldFacts(
-        everyAward.flatMap((a) => [...a.winners, ...a.nominees]).flatMap((x) => (x.slug ? [x.slug] : [])),
-    );
+    const [facts, year] = await Promise.all([
+        fetchHandheldFacts(everyAward.flatMap((a) => [...a.winners, ...a.nominees]).flatMap((x) => (x.slug ? [x.slug] : []))),
+        fetchYearStats(E.eligibleFrom, E.eligibleTo, E.stats),
+    ]);
+    // `{count}` in the year text is the catalogued count (the fallback stats' first number offline).
+    const count = String(year.count || E.stats[0]?.value || '');
 
     return (
         <div data-page="best" data-awards className="w-full bg-surface-page text-fg font-sans">
             <AwardsTopBar />
             <AwardsDPad />
+            <StoryProgress />
 
             <Slide id="opening" label="Opening">
+                <div className="md:hidden">
+                    <Trophy finish="gold" className="awards-rise w-16 h-auto" title="The Golden D-Pad trophy" />
+                </div>
                 <div className="md:col-span-8 md:row-start-1">
-                    <h1 className="awards-rise m-0 font-sans font-black tracking-[-0.05em] leading-[0.88] text-[clamp(44px,7.6vw,120px)]">
+                    <h1 className="awards-rise m-0 font-sans font-black tracking-[-0.05em] leading-[0.88] text-[clamp(46px,14.5vw,84px)] md:text-[clamp(44px,7.6vw,120px)]">
                         The Retro Circuit&apos;s
                         <br />
-                        <span className="text-page">Golden D-Pad</span>
+                        <span className="text-page">Golden D&#8209;Pad</span>
                         <br />
                         Awards {E.year}
                     </h1>
-                    <p className="awards-rise m-0 mt-8 text-[clamp(20px,2.4vw,28px)] leading-snug font-semibold">{E.tagline}</p>
+                    <p className="awards-rise m-0 mt-6 md:mt-8 text-[clamp(22px,6.4vw,28px)] md:text-[clamp(20px,2.4vw,28px)] leading-snug font-semibold">{E.tagline}</p>
                 </div>
                 <div className="hidden md:block md:col-start-9 md:col-span-4 md:row-start-1 self-center justify-self-end w-full max-w-[320px]">
                     <Trophy finish="gold" className="awards-rise w-full h-auto" title="The Golden D-Pad trophy" />
                 </div>
-                <a
-                    href="#welcome"
+                <JumpLink
+                    to="welcome"
                     className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 font-mono text-ds-label text-page hover:text-fg"
                 >
                     Scroll to begin
                     <ArrowDown aria-hidden className="w-4 h-4 motion-safe:animate-bounce" />
-                </a>
+                </JumpLink>
             </Slide>
 
+            {/* Welcome and disclaimer share one slide (owner, 18 Dec). */}
             <Slide id="welcome" label="Welcome">
-                <div className="md:col-span-9">
-                    <p className="awards-rise m-0 text-[clamp(26px,3.6vw,46px)] leading-[1.12] font-bold tracking-[-0.02em]">{E.intro[0]}</p>
+                <div className="md:col-span-7">
+                    <p className="awards-rise m-0 text-[clamp(26px,3.2vw,42px)] leading-[1.12] font-bold tracking-[-0.02em]">{E.intro[0]}</p>
                     {E.intro.slice(1).map((p, i) => (
-                        <p key={i} className="m-0 mt-6 max-w-[62ch] text-ds-body-lg text-fg-secondary">{p}</p>
+                        <p key={i} className="m-0 mt-5 max-w-[62ch] text-ds-body-lg text-fg-secondary">{p}</p>
                     ))}
                 </div>
-            </Slide>
-
-            <Slide id="disclaimer" label="A quick disclaimer">
-                <h2 className={`md:col-span-12 mb-8 ${sectionTitle}`}>A quick disclaimer</h2>
-                <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-3 pl-px pt-px">
+                <aside aria-label="A quick disclaimer" className="md:col-start-8 md:col-span-5 self-center mt-4 md:mt-0 bg-surface-card border border-line p-5 md:p-7">
+                    <h2 className="m-0 font-pixel text-[13px] leading-relaxed text-page">A quick disclaimer</h2>
                     {E.disclaimer.map((p, i) => (
-                        <p key={i} className="-ml-px -mt-px m-0 bg-surface-card border border-line p-5 md:p-7 text-ds-body-lg text-fg-secondary">{p}</p>
+                        <p key={i} className="m-0 mt-4 pt-4 border-t border-line first-of-type:border-t-0 first-of-type:pt-0 text-ds-body text-fg-secondary">{p}</p>
                     ))}
-                </div>
+                </aside>
             </Slide>
 
             <Slide id="the-year" label="A year in handhelds">
-                <h2 className={`md:col-span-12 mb-8 ${sectionTitle}`}>A year in handhelds</h2>
-                <div className="md:col-span-7">
-                    <p className="m-0 text-[clamp(22px,2.8vw,34px)] leading-[1.2] font-bold tracking-[-0.02em]">{rich(E.year_text[0])}</p>
+                <div className="md:col-span-5">
+                    <h2 className={`mb-6 md:mb-8 ${sectionTitle}`}>A year in handhelds</h2>
+                    <p className="m-0 text-[clamp(22px,2.4vw,32px)] leading-[1.2] font-bold tracking-[-0.02em]">{rich(E.year_text[0].replace('{count}', count))}</p>
                     {E.year_text.slice(1).map((p, i) => (
-                        <p key={i} className="m-0 mt-5 max-w-[60ch] text-ds-body-lg text-fg-secondary">{rich(p)}</p>
+                        <p key={i} className="m-0 mt-4 max-w-[60ch] text-ds-body text-fg-secondary">{rich(p.replace('{count}', count))}</p>
                     ))}
                 </div>
-                <dl className="md:col-start-9 md:col-span-4 self-center m-0 mt-8 md:mt-0 grid grid-cols-2 md:grid-cols-1 pl-px pt-px">
-                    {E.stats.map((s) => (
-                        <div key={s.label} className="-ml-px -mt-px bg-surface-card border border-line p-4 md:p-5">
+                <dl className="md:col-start-7 md:col-span-6 self-center m-0 mt-8 md:mt-0 grid grid-cols-2 sm:grid-cols-3 pl-px pt-px">
+                    {year.stats.map((s, i) => (
+                        <div key={s.label} className={`-ml-px -mt-px bg-surface-card border border-line p-4 md:p-5 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
                             <dt className="sr-only">{s.label}</dt>
                             <dd className="m-0">
-                                <span className="block font-black tracking-[-0.04em] leading-none text-[clamp(30px,3.4vw,48px)]">{s.value}</span>
-                                <span className="block mt-2 text-ds-body text-fg-secondary">{s.label}</span>
+                                <span className={`block font-black tracking-[-0.04em] leading-none text-[clamp(28px,3vw,44px)] ${i === 0 ? 'text-page' : ''}`}>{s.value}</span>
+                                <span className="block mt-2 text-ds-caption md:text-ds-body text-fg-secondary">{s.label}</span>
                             </dd>
                         </div>
                     ))}
@@ -180,7 +188,7 @@ export default async function Awards2026Page() {
                     })}
                 </div>
                 <div className="md:col-span-12 mt-10 flex flex-wrap gap-3">
-                    <a href="#opening" className={buttonClass('outline')}>Back to the top</a>
+                    <JumpLink to="opening" className={buttonClass('outline')}>Back to the top</JumpLink>
                     <Link href="/consoles" className={buttonClass('outline')}>All handhelds</Link>
                     <Link href="/arena" className={buttonClass('outline')}>Compare in VS</Link>
                     <Link href="/finder" className={buttonClass('outline')}>Find your handheld</Link>

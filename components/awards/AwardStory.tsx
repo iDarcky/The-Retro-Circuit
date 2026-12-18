@@ -12,14 +12,11 @@ import { OwnerNote } from "./Slide";
 const key = (e: Entry) => `${e.brand ?? ""} ${e.name}`;
 const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
 
-/** Listens for the d-pad's middle button on this slide. */
 /**
  * Reveal state for one slide. Nothing reveals on a timer (owner, 18 Dec). It opens on a press
- * (button, Enter, the d-pad's middle) or by scrolling:
- * - desktop (snapping): the first scroll down, arrow down or d-pad down on an unrevealed award
- *   reveals it, the next one moves on. The slide says so with `data-unrevealed` (read by AwardsDPad);
- * - phone (no snapping): when the slide's `[data-reveal-at]` part (the nominee tiles, or the
- *   envelope line) scrolls up to the middle of the screen.
+ * (button, Enter, the d-pad's middle) or by scrolling: on every screen size the first scroll,
+ * swipe, arrow down or d-pad down on an unrevealed award reveals it, and the next one moves on.
+ * The slide says so with `data-unrevealed`, which AwardsDPad reads.
  */
 export function useReveal(id: string) {
   const [revealed, setRevealed] = useState(false);
@@ -34,60 +31,39 @@ export function useReveal(id: string) {
       if ((ev as CustomEvent<string>).detail === id) setRevealed(true);
     };
     window.addEventListener(REVEAL_SLIDE, on);
-
-    const slide = document.getElementById(id);
-    let io: IntersectionObserver | undefined;
-    if (slide && window.matchMedia('(max-width: 767px)').matches) {
-      const target = slide.querySelector<HTMLElement>('[data-reveal-at]') ?? slide;
-      io = new IntersectionObserver(([entry]) => entry.isIntersecting && setRevealed(true), {
-        rootMargin: '0px 0px -45% 0px',
-      });
-      io.observe(target);
-    }
-
-    return () => {
-      window.removeEventListener(REVEAL_SLIDE, on);
-      io?.disconnect();
-    };
+    return () => window.removeEventListener(REVEAL_SLIDE, on);
   }, [id]);
   return [revealed, setRevealed] as const;
 }
 
-/** Instagram-style bars: one per award in the chapter, this one lit. */
-export function StoryBars({ index, total }: { index: number; total: number }) {
-  return (
-    <div aria-hidden className="flex gap-1">
-      {Array.from({ length: total }, (_, i) => (
-        <span
-          key={i}
-          className={`h-[3px] flex-1 ${i < index ? "bg-fg-secondary" : i === index ? "bg-page" : "bg-line-strong"}`}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** A handheld (or brand) as a square tile: photo on top, name below. */
+/**
+ * A handheld (or brand) as a tile: photo, then brand and name. On phones an award's nominees
+ * stack as rows (photo left, name right) so they fill the screen; `compact` keeps the column
+ * tile everywhere (the Golden D-Pad's row of four).
+ */
 export function Tile({
   entry,
   facts,
   state,
+  compact = false,
 }: {
   entry: Entry;
   facts?: HandheldFacts;
   state: "idle" | "won" | "lost";
+  compact?: boolean;
 }) {
   const won = state === "won";
+  const row = !compact; // rows on phones, columns from md up
   return (
     <div
-      className={`-ml-px -mt-px flex flex-col border transition-[opacity,background-color] duration-500 motion-reduce:transition-none ${
+      className={`-ml-px -mt-px flex ${row ? "flex-row md:flex-col" : "flex-col"} border transition-[opacity,background-color] duration-500 motion-reduce:transition-none ${
         won
           ? "relative z-10 bg-page border-page text-surface-page motion-safe:animate-[awards-pop_0.5s_ease-out_both]"
           : "bg-surface-card border-line text-fg"
       } ${state === "lost" ? "opacity-35" : ""}`}
     >
       <div
-        className={`relative aspect-square grid place-items-center overflow-hidden ${won ? "bg-page" : "bg-surface-raised"}`}
+        className={`relative aspect-[4/3] grid place-items-center overflow-hidden ${row ? "w-[38%] shrink-0 md:w-auto" : ""} ${won ? "bg-page" : "bg-surface-raised"}`}
       >
         {facts?.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -105,17 +81,19 @@ export function Tile({
           </span>
         )}
         {won && (
-          <span className="absolute top-0 left-0 right-0 flex items-center gap-2 h-7 md:h-8 px-2.5 md:px-3 bg-surface-page text-page font-mono text-[12px] md:text-ds-caption">
-            <Crown
-              aria-hidden
-              className="w-3.5 h-3.5 md:w-4 md:h-4"
-              strokeWidth={2.5}
-            />
+          <span className={`${row ? "hidden md:flex" : "flex"} absolute top-0 left-0 right-0 items-center gap-2 h-7 md:h-8 px-2.5 md:px-3 bg-surface-page text-page font-mono text-[12px] md:text-ds-caption`}>
+            <Crown aria-hidden className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={2.5} />
             Winner
           </span>
         )}
       </div>
-      <div className="p-2 md:p-3.5 min-h-[54px] md:min-h-[72px]">
+      <div className={`p-2 md:p-3.5 min-h-[54px] md:min-h-[72px] ${row ? "flex-1 flex flex-col justify-center px-4 md:block md:px-3.5" : ""}`}>
+        {won && row && (
+          <span className="md:hidden mb-1.5 inline-flex items-center gap-1.5 font-mono text-[12px]">
+            <Crown aria-hidden className="w-3.5 h-3.5" strokeWidth={2.5} />
+            Winner
+          </span>
+        )}
         {entry.brand && (
           <span
             className={`block text-[12px] md:text-ds-caption font-mono ${won ? "text-surface-page" : "text-fg-muted"}`}
@@ -124,7 +102,11 @@ export function Tile({
           </span>
         )}
         <span
-          className={`block leading-tight ${won ? "font-black text-[14px] md:text-ds-heading" : "font-semibold text-[13px] md:text-ds-body-lg"}`}
+          className={`block leading-tight ${
+            won
+              ? `font-black ${row ? "text-ds-heading" : "text-[14px] md:text-ds-heading"}`
+              : `font-semibold ${row ? "text-ds-body-lg" : "text-[13px] md:text-ds-body-lg"}`
+          }`}
         >
           {entry.name}
         </span>
@@ -299,63 +281,37 @@ export function AwardStory({
     ? award.winners
     : [...award.winners, ...award.nominees].sort(byName);
   const winners = new Set(award.winners.map(key));
-  const cols =
-    entries.length >= 3
-      ? "grid-cols-3"
-      : entries.length === 2
-        ? "grid-cols-2"
-        : "grid-cols-1";
+  const n = sealed && !revealed ? 1 : entries.length;
+  // The tiles take the width the screen's height allows: each tile is a 4:3 photo plus about
+  // 72px of name, under roughly 360px of bars, title and buttons. Capped at 400px a tile.
+  const gridWidth = `min(100%, ${n * 400}px, calc(${n} * (100svh / var(--zoom) - 430px) * 4 / 3))`;
 
   return (
-    <div className="flex-1 flex flex-col">
-      <StoryBars index={index} total={total} />
-      <p className="m-0 mt-4 font-mono text-ds-caption text-fg-muted">
-        {chapter} · {String(index + 1).padStart(2, "0")} /{" "}
-        {String(total).padStart(2, "0")}
-      </p>
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center mt-4 md:mt-0">
-        <div className="md:col-span-5 relative">
-          <span
-            aria-hidden
-            className="block mb-4 md:mb-6 font-pixel leading-none text-[clamp(56px,8vw,120px)] text-line-strong select-none"
-          >
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <h3 className="relative m-0 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(38px,5.6vw,88px)]">
-            {award.name}
-          </h3>
-          {award.subtitle && (
-            <p className="relative m-0 mt-3 font-mono text-ds-label text-page">
-              {award.subtitle}
-            </p>
-          )}
-          <div className="relative mt-6 md:mt-8 flex flex-wrap gap-3">
-            {!revealed ? (
-              <button
-                type="button"
-                onClick={() => setRevealed(true)}
-                className="h-11 px-5 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
-              >
-                {award.winners.length > 1
-                  ? "Reveal the winners"
-                  : "Reveal the winner"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSheet(true)}
-                className="h-11 px-5 border border-fg-muted font-mono text-ds-label hover:bg-fg hover:text-surface-page motion-safe:animate-[awards-rise_0.4s_ease-out_both]"
-              >
-                Why it won
-              </button>
-            )}
-          </div>
-        </div>
-        <div
-          data-reveal-at
-          className={`md:col-span-7 ${sealed ? "max-w-[300px] md:max-w-[360px] w-full md:justify-self-end" : ""}`}
+    <div className="flex-1 flex flex-col justify-center">
+      <div className="w-full">
+        <span
+          aria-hidden
+          className="block font-pixel leading-none text-[clamp(22px,2.6vw,40px)] text-line-strong select-none"
         >
-          <p className="m-0 mb-3 font-mono text-ds-caption text-fg-muted">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <h3 className="m-0 mt-3 md:mt-4 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(36px,min(5.4vw,8.5svh/var(--zoom)),84px)]">
+          {award.name}
+        </h3>
+        {award.subtitle && (
+          <p className="m-0 mt-2 md:mt-3 font-mono text-ds-label text-page">
+            {award.subtitle}
+          </p>
+        )}
+      </div>
+
+      <div
+        data-reveal-at
+        className="mt-6 md:mt-8 w-full md:w-[var(--grid-w)]"
+        style={{ "--grid-w": gridWidth } as CSSProperties}
+      >
+        <div className="flex items-end justify-between gap-3 mb-3">
+          <p className="m-0 font-mono text-ds-caption text-fg-muted">
             {!revealed
               ? sealed
                 ? "One pick"
@@ -364,31 +320,49 @@ export function AwardStory({
                 ? "The winners"
                 : "The winner"}
           </p>
-          {sealed && !revealed ? (
-            <div className="aspect-square grid place-items-center gap-3 border border-dashed border-line-strong bg-surface-card text-center p-6">
-              <Trophy finish="gold" className="w-16 h-auto opacity-40" />
-              <span className="font-mono text-ds-label text-fg-muted">
-                Sealed until the reveal
-              </span>
-            </div>
-          ) : (
-            <div
-              className={`grid ${entries.length === 2 && sealed ? "grid-cols-2" : cols} pl-px pt-px`}
+          {!revealed ? (
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
             >
-              {entries.map((e) => (
-                <Tile
-                  key={key(e)}
-                  entry={e}
-                  facts={e.slug ? facts[e.slug] : undefined}
-                  state={
-                    !revealed ? "idle" : winners.has(key(e)) ? "won" : "lost"
-                  }
-                />
-              ))}
-            </div>
+              {award.winners.length > 1 ? "Reveal the winners" : "Reveal the winner"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSheet(true)}
+              className="shrink-0 h-10 md:h-11 px-4 md:px-5 border border-fg-muted font-mono text-ds-label hover:bg-fg hover:text-surface-page motion-safe:animate-[awards-rise_0.4s_ease-out_both]"
+            >
+              Why it won
+            </button>
           )}
         </div>
+        {sealed && !revealed ? (
+          <div className="aspect-[2/1] md:aspect-[4/3] grid place-items-center gap-3 border border-dashed border-line-strong bg-surface-card text-center p-6">
+            <Trophy finish="gold" className="w-16 h-auto opacity-40" />
+            <span className="font-mono text-ds-label text-fg-muted">
+              Sealed until the reveal
+            </span>
+          </div>
+        ) : (
+          <div
+            className={`grid grid-cols-1 ${entries.length >= 3 ? "md:grid-cols-3" : entries.length === 2 ? "md:grid-cols-2" : ""} pl-px pt-px`}
+          >
+            {entries.map((e) => (
+              <Tile
+                key={key(e)}
+                entry={e}
+                facts={e.slug ? facts[e.slug] : undefined}
+                state={!revealed ? "idle" : winners.has(key(e)) ? "won" : "lost"}
+              />
+            ))}
+          </div>
+        )}
       </div>
+      <span className="sr-only">
+        {chapter}, award {index + 1} of {total}
+      </span>
       {sheet && (
         <WhySheet award={award} facts={facts} onClose={() => setSheet(false)} />
       )}
@@ -434,13 +408,14 @@ export function GoldenStory({
         <p className="m-0 mt-4 md:mt-5 text-ds-body-lg text-fg-secondary">
           The nominees are
         </p>
-        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[min(680px,72vh/var(--zoom))]">
+        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[min(680px,64vh/var(--zoom))]">
           {all.map((e) => (
             <Tile
               key={key(e)}
               entry={e}
               facts={e.slug ? facts[e.slug] : undefined}
               state="idle"
+              compact
             />
           ))}
         </div>
