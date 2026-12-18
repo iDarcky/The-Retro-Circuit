@@ -27,6 +27,12 @@ function currentIndex(): number {
 
 function go(step: number) {
     const all = slides();
+    // Moving forward from an award that hasn't been revealed yet reveals it first.
+    const here = all[currentIndex()];
+    if (step > 0 && here?.dataset.unrevealed === 'true') {
+        window.dispatchEvent(new CustomEvent(REVEAL_SLIDE, { detail: here.id }));
+        return;
+    }
     const next = all[Math.min(all.length - 1, Math.max(0, currentIndex() + step))];
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     next?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
@@ -81,8 +87,9 @@ export function AwardsDPad() {
         let quiet: ReturnType<typeof setTimeout> | undefined;
         const onWheel = (e: WheelEvent) => {
             if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; // pinch-zoom, sideways
+            const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); // Firefox/Zen wheels count lines
             if (document.querySelector('[role="dialog"]')) return; // the sheet scrolls on its own
-            const dir = e.deltaY > 0 ? 1 : -1;
+            const dir = dy > 0 ? 1 : -1;
             // A slide taller than the screen (phone, hall of fame) scrolls normally until its edge.
             const cur = slides()[currentIndex()];
             const view = r.getBoundingClientRect();
@@ -95,7 +102,7 @@ export function AwardsDPad() {
             // Stay locked while wheel events keep coming (momentum), then wait for a new gesture.
             clearTimeout(quiet);
             quiet = setTimeout(() => (locked = false), 220);
-            if (locked || Date.now() < until || Math.abs(e.deltaY) < 4) return;
+            if (locked || Date.now() < until || Math.abs(dy) < 4) return;
             locked = true;
             until = Date.now() + 650;
             go(dir);
@@ -149,7 +156,7 @@ export function AwardsDPad() {
             <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 z-40 h-[3px] pointer-events-none">
                 <div className="h-full bg-page" style={{ width: `${progress * 100}%` }} />
             </div>
-            <nav data-dpad aria-label="Move through the awards" className="hidden md:grid fixed right-6 bottom-6 z-40 grid-cols-3 grid-rows-3 w-[84px] h-[84px] md:w-[108px] md:h-[108px]">
+            <nav data-dpad aria-label="Move through the awards" className="hidden md:grid fixed right-5 bottom-5 z-40 grid-cols-3 grid-rows-3 w-[96px] h-[96px]">
                 <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad('up')} col-start-2 row-start-1 -mb-px`}>
                     {arrow('M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z')}
                 </button>
@@ -166,11 +173,6 @@ export function AwardsDPad() {
                     {arrow('M3 7h2V6h1V5h1V4H5V1H3v3H1v1h1v1h1z')}
                 </button>
             </nav>
-            <p aria-hidden className="hidden lg:block fixed right-6 bottom-[140px] z-40 m-0 px-2 py-1 bg-surface-page font-mono text-ds-caption text-fg-muted text-right">
-                Arrow keys to move
-                <br />
-                Enter to reveal
-            </p>
         </>
     );
 }

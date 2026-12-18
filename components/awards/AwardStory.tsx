@@ -14,14 +14,21 @@ const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
 
 /** Listens for the d-pad's middle button on this slide. */
 /**
- * Reveal state for one slide. It opens on a press (button, Enter, the d-pad's middle) or by itself:
- * - desktop: once the slide has settled on screen for `delay` ms (snapping moves one slide at a time);
- * - phone (no snapping, no d-pad): as you scroll, when the slide's `[data-reveal-at]` part
- *   (the nominee tiles, or the envelope line) reaches the middle of the screen.
- * Either way people who only scroll still see every winner (owner, 18 Dec).
+ * Reveal state for one slide. Nothing reveals on a timer (owner, 18 Dec). It opens on a press
+ * (button, Enter, the d-pad's middle) or by scrolling:
+ * - desktop (snapping): the first scroll down, arrow down or d-pad down on an unrevealed award
+ *   reveals it, the next one moves on. The slide says so with `data-unrevealed` (read by AwardsDPad);
+ * - phone (no snapping): when the slide's `[data-reveal-at]` part (the nominee tiles, or the
+ *   envelope line) scrolls up to the middle of the screen.
  */
-export function useReveal(id: string, delay = 700) {
+export function useReveal(id: string) {
   const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const slide = document.getElementById(id);
+    if (slide) slide.dataset.unrevealed = revealed ? 'false' : 'true';
+  }, [id, revealed]);
+
   useEffect(() => {
     const on = (ev: Event) => {
       if ((ev as CustomEvent<string>).detail === id) setRevealed(true);
@@ -29,32 +36,20 @@ export function useReveal(id: string, delay = 700) {
     window.addEventListener(REVEAL_SLIDE, on);
 
     const slide = document.getElementById(id);
-    const phone = window.matchMedia('(max-width: 767px)').matches;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let io: IntersectionObserver | undefined;
-    if (slide && phone) {
+    if (slide && window.matchMedia('(max-width: 767px)').matches) {
       const target = slide.querySelector<HTMLElement>('[data-reveal-at]') ?? slide;
       io = new IntersectionObserver(([entry]) => entry.isIntersecting && setRevealed(true), {
         rootMargin: '0px 0px -45% 0px',
       });
       io.observe(target);
-    } else if (slide) {
-      io = new IntersectionObserver(
-        ([entry]) => {
-          clearTimeout(timer);
-          if (entry.isIntersecting) timer = setTimeout(() => setRevealed(true), delay);
-        },
-        { threshold: 0.6 },
-      );
-      io.observe(slide);
     }
 
     return () => {
       window.removeEventListener(REVEAL_SLIDE, on);
-      clearTimeout(timer);
       io?.disconnect();
     };
-  }, [id, delay]);
+  }, [id]);
   return [revealed, setRevealed] as const;
 }
 
@@ -411,7 +406,7 @@ export function GoldenStory({
   award: Award;
   facts: Record<string, HandheldFacts>;
 }) {
-  const [revealed, setRevealed] = useReveal(id, 2500);
+  const [revealed, setRevealed] = useReveal(id);
   const [sheet, setSheet] = useState(false);
   const winner = award.winners[0];
   const all = [...award.winners, ...award.nominees].sort(byName);
@@ -424,22 +419,22 @@ export function GoldenStory({
 
   if (!revealed) {
     return (
-      <div className="md:col-span-12 grid justify-items-center text-center">
+      <div className="md:col-span-12 self-center grid justify-items-center text-center">
         <Trophy
           finish="gold"
-          className="w-12 md:w-24 h-auto opacity-60"
+          className="w-12 md:w-16 h-auto opacity-60 [@media(max-height:760px)]:hidden"
           title="The Golden D-Pad trophy"
         />
         <p className="m-0 mt-6 font-mono text-ds-label text-fg-secondary">
           {award.subtitle}
         </p>
-        <h2 className="m-0 mt-2 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(40px,6vw,96px)] text-page">
+        <h2 className="m-0 mt-2 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(36px,min(5vw,8vh),80px)] text-page">
           {award.name}
         </h2>
-        <p className="m-0 mt-6 md:mt-8 text-ds-body-lg text-fg-secondary">
+        <p className="m-0 mt-4 md:mt-5 text-ds-body-lg text-fg-secondary">
           The nominees are
         </p>
-        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[880px]">
+        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[min(680px,72vh)]">
           {all.map((e) => (
             <Tile
               key={key(e)}
@@ -449,13 +444,13 @@ export function GoldenStory({
             />
           ))}
         </div>
-        <p data-reveal-at className="m-0 mt-8 text-[clamp(22px,3vw,36px)] font-bold tracking-[-0.02em]">
+        <p data-reveal-at className="m-0 mt-5 md:mt-6 text-[clamp(20px,2.4vw,32px)] font-bold tracking-[-0.02em]">
           And the Golden D-Pad goes to...
         </p>
         <button
           type="button"
           onClick={() => setRevealed(true)}
-          className="mt-5 h-12 px-6 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
+          className="mt-4 h-12 px-6 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
         >
           Open the envelope
         </button>
@@ -466,7 +461,7 @@ export function GoldenStory({
   return (
     <>
       <PixelConfetti />
-      <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-center text-surface-page motion-safe:animate-[awards-rise_0.7s_ease-out_both]">
+      <div className="md:col-span-12 self-center grid grid-cols-1 md:grid-cols-12 gap-8 items-center text-surface-page motion-safe:animate-[awards-rise_0.7s_ease-out_both]">
         <div className="md:col-span-7">
           <p className="m-0 font-mono text-ds-label">
             {award.name} · {award.subtitle}

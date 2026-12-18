@@ -144,7 +144,7 @@ export default async function Awards2026Page() {
             />
             <Chapter id="circuit-specials" title="The Circuit specials" blurb="The less conventional ones." awards={E.specials} facts={facts} />
 
-            <Slide id="golden-d-pad" label="The Golden D-Pad">
+            <Slide id="golden-d-pad" label="The Golden D-Pad" fill>
                 <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} />
             </Slide>
 
