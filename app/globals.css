@@ -346,3 +346,26 @@ html { --zoom: 1; }
   .type-buddy-mimic { animation: typeBuddyMimic 3.2s steps(1) infinite; }
   .type-buddy-blink { animation: typeBuddyBlink 1.6s steps(1) infinite; }
 }
+
+/* ── Awards page (/awards/[year]) ────────────────────────────────────────────
+   Each slide fills the screen under the site header (the page scrolls inside
+   [data-scroll-root], not the window) and the page snaps from one to the
+   next. Snapping is "proximity" (it never traps a slide taller than the screen) and is
+   off for people who ask for reduced motion. */
+[data-scroll-root]:has([data-awards]) { scroll-snap-type: y proximity; }
+@media (prefers-reduced-motion: reduce) { [data-scroll-root]:has([data-awards]) { scroll-snap-type: none; } }
+.awards-slide {
+  scroll-snap-align: start;
+  min-height: calc(100svh - 57px - 88px); /* phone: header on top, floating bottom nav below */
+  background-color: #0a0a0c;
+  /* faint 12-column grid with four rows, the "industrial" sheet under every slide */
+  background-image:
+    linear-gradient(rgba(38, 38, 44, 0.45) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(38, 38, 44, 0.45) 1px, transparent 1px);
+  background-size: 100% 25%, 8.3333% 100%;
+}
+@media (min-width: 768px) { .awards-slide { min-height: calc(100svh - 66px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .awards-rise { animation: awards-rise 0.6s ease-out both; }
+  @keyframes awards-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+}
