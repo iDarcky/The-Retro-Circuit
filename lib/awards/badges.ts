@@ -37,3 +37,14 @@ export function awardBadgesFor(slug: string): AwardBadge[] {
     }
     return out;
 }
+
+/**
+ * The awards the homepage points to: the newest edition that is live, or on preview deployments
+ * the newest one being built. Null when there is nothing to show (so production shows nothing
+ * until `live` is flipped).
+ */
+export function featuredAwards(): { year: number; href: string } | null {
+    const preview = process.env.VERCEL_ENV !== 'production';
+    const e = [...EDITIONS].sort((a, b) => b.year - a.year).find((x) => x.live || preview);
+    return e ? { year: e.year, href: `/awards/${e.year}` } : null;
+}
