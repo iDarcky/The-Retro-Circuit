@@ -348,10 +348,10 @@ html { --zoom: 1; }
 }
 
 /* ── Awards page (/awards/[year]) ────────────────────────────────────────────
-   Full screen (no site header or dock, see isAwardsTakeover). Each slide is at least one
-   screen tall, over a faint 12-column grid: the "industrial" sheet. No scroll snapping. */
+   Full screen (no site header or dock, see isAwardsTakeover), with its own sticky top bar.
+   Each section is at least one screen tall, over a faint 12-column grid: the "industrial" sheet. No scroll snapping. */
 .awards-slide {
-  min-height: 100svh;
+  min-height: calc(100svh - 48px); /* the sticky top bar is 48px */
   background-color: #0a0a0c;
   background-image:
     linear-gradient(rgba(38, 38, 44, 0.45) 1px, transparent 1px),
