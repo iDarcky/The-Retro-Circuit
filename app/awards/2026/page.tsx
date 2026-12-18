@@ -17,6 +17,7 @@ import { JumpLink } from '../../../components/awards/JumpLink';
 import { fetchYearStats } from '../../../lib/awards/year-stats';
 import { AwardStory, GoldenStory, ShareButton } from '../../../components/awards/AwardStory';
 import { AwardsTracker } from '../../../components/awards/AwardsTracker';
+import { AwardsPhoneFlow } from '../../../components/awards/AwardsPhoneFlow';
 import type { YearHandheld } from '../../../lib/awards/year-stats';
 import { buttonClass } from '../../../components/ds';
 
@@ -70,15 +71,15 @@ function Chapter({ id, title, blurb, awards, facts }: { id: string; title: strin
             <Slide id={id} label={title} className="awards-gold">
                 <div className="md:col-span-7 self-center">
                     <p className="m-0 font-mono text-ds-label">{awards.length} awards</p>
-                    <h2 className="m-0 mt-4 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(56px,9vw,150px)]">{title}</h2>
-                    <p className="m-0 mt-8 max-w-[34ch] text-[clamp(18px,2vw,24px)] font-semibold">{blurb}</p>
+                    <h2 className="m-0 mt-3 md:mt-4 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(44px,9vw,150px)]">{title}</h2>
+                    <p className="m-0 mt-4 md:mt-8 max-w-[34ch] text-[clamp(17px,2vw,24px)] font-semibold">{blurb}</p>
                 </div>
-                <ol className="md:col-start-9 md:col-span-4 self-center m-0 mt-8 md:mt-0 p-0 list-none border-t awards-rule">
+                <ol className="md:col-start-9 md:col-span-4 self-center m-0 mt-1 md:mt-0 p-0 list-none border-t awards-rule">
                     {awards.map((a, i) => (
                         <li key={a.id}>
-                            <JumpLink to={a.id} className="flex items-baseline gap-4 py-1.5 md:py-2.5 border-b awards-rule hover:bg-surface-page hover:text-page px-1">
+                            <JumpLink to={a.id} className="flex items-baseline gap-4 py-[5px] max-md:[@media(max-height:620px)]:py-[3px] md:py-2.5 border-b awards-rule hover:bg-surface-page hover:text-page px-1">
                                 <span className="font-mono text-ds-caption w-6 shrink-0">{String(i + 1).padStart(2, '0')}</span>
-                                <span className="text-ds-body font-semibold">{a.name}</span>
+                                <span className="text-[15px] leading-tight md:text-ds-body md:leading-normal font-semibold">{a.name}</span>
                             </JumpLink>
                         </li>
                     ))}
@@ -113,6 +114,7 @@ export default async function Awards2026Page() {
             <AwardsTopBar />
             <AwardsDPad />
             <StoryProgress />
+            <AwardsPhoneFlow from="main-awards" to="golden-d-pad" />
             <AwardsTracker milestones={['the-year', 'main-awards', 'circuit-specials', 'golden-d-pad', 'all-the-winners', 'hall-of-fame']} />
 
             <Slide id="opening" label="Opening" backdrop={<AwardsSprites sprites={sprites} spots="hero" />}>

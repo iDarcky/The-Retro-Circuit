@@ -38,7 +38,7 @@ export function Slide({
                 className={`relative z-[1] flex-1 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
                     fill
                         ? 'flex flex-col pt-14 pb-8 md:pt-16 md:pb-10'
-                        : 'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 content-center py-12 md:py-16'
+                        : 'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 content-center py-8 md:py-16'
                 }`}
             >
                 {children}

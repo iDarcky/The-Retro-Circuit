@@ -363,6 +363,12 @@ html { --zoom: 1; }
 /* Snapping on every screen size (owner, 18 Dec: wanted it back on phones too). One section per stop. */
 .awards-scroll { scroll-snap-type: y mandatory; scroll-padding-top: 48px; }
 .awards-slide { scroll-snap-align: start; }
+/* Phones (owner, 18 Dec): the intro and the end scroll freely; only the awards snap, one per
+   screen. AwardsPhoneFlow sets data-snap="on" while the awards are on screen. */
+@media (max-width: 767px) {
+  .awards-scroll { scroll-snap-type: none; }
+  .awards-scroll[data-snap="on"] { scroll-snap-type: y mandatory; }
+}
 .awards-slide.awards-gold { background-color: var(--page); background-image: none; color: var(--page-ink); }
 .awards-gold .awards-rule { border-color: rgba(10, 10, 12, 0.25); }
 @media (prefers-reduced-motion: no-preference) {
