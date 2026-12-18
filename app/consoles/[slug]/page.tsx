@@ -13,6 +13,7 @@ import { getConsoleImage } from '../../../lib/utils';
 import { fetchCatalogueStats } from '../../actions/scoring';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
 import { ConsoleDetails } from '../../../lib/types';
+import { awardBadgesFor } from '../../../lib/awards/badges';
 
 export const revalidate = false;
 export const dynamic = 'force-static';
@@ -337,6 +338,7 @@ export default async function ConsoleSpecsPage(props: Props) {
         similar={similarTo(consoleData, allConsoles)}
         successor={successor}
         playToday={(consoleData as any).release_status === 'discontinued' ? playTodayFor(consoleData.slug, allConsoles) : null}
+        awards={awardBadgesFor(consoleData.slug)}
       />
     </>
   );

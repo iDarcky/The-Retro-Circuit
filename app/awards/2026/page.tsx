@@ -15,7 +15,9 @@ import { AwardsTopBar } from '../../../components/awards/AwardsTopBar';
 import { StoryProgress } from '../../../components/awards/StoryProgress';
 import { JumpLink } from '../../../components/awards/JumpLink';
 import { fetchYearStats } from '../../../lib/awards/year-stats';
-import { AwardStory, GoldenStory } from '../../../components/awards/AwardStory';
+import { AwardStory, GoldenStory, ShareButton } from '../../../components/awards/AwardStory';
+import { AwardsTracker } from '../../../components/awards/AwardsTracker';
+import type { YearHandheld } from '../../../lib/awards/year-stats';
 import { buttonClass } from '../../../components/ds';
 
 // Static. Until the edition is switched on (`live`), only preview links and local builds show it.
@@ -30,10 +32,36 @@ export const metadata: Metadata = {
 
 const sectionTitle = 'm-0 font-pixel text-[clamp(16px,2.2vw,26px)] leading-[1.45]';
 
-/** `**bold**` in the edition's text becomes a highlighted number. */
+/** Where "let us know" and "send us your picks" go. */
+const PICKS_MAIL = `mailto:hello@theretrocircuit.com?subject=${encodeURIComponent(`My Golden D-Pad picks for ${E.year}`)}`;
+
+/** `**bold**` in the edition's text becomes a highlighted number; `[words](link)` a link. */
 function rich(text: string): ReactNode[] {
-    return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} className="text-page font-bold">{part}</strong> : part));
+    return text.split(/(\*\*.+?\*\*|\[[^\]]+\]\([^)]+\))/g).map((part, i) => {
+        const bold = /^\*\*(.+)\*\*$/.exec(part);
+        if (bold) return <strong key={i} className="text-page font-bold">{bold[1]}</strong>;
+        const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+        if (link) {
+            const href = link[2] === 'picks' ? PICKS_MAIL : link[2];
+            return <a key={i} href={href} className="text-fg underline decoration-fg-muted underline-offset-4 hover:decoration-fg">{link[1]}</a>;
+        }
+        return part;
+    });
 }
+
+const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** The year's handhelds by release month, oldest first. */
+function byMonth(list: YearHandheld[]): { label: string; items: YearHandheld[] }[] {
+    const groups = new Map<string, YearHandheld[]>();
+    for (const h of list) {
+        const k = h.released.slice(0, 7);
+        groups.set(k, [...(groups.get(k) ?? []), h]);
+    }
+    return [...groups.entries()].map(([k, items]) => ({ label: MONTH.format(new Date(`${k}-01T00:00:00Z`)), items }));
+}
+
+const who = (w: { brand?: string; name: string }) => `${w.brand ? `${w.brand} ` : ''}${w.name}`;
 
 /** A chapter: a gold cover, then one full-screen story per award. */
 function Chapter({ id, title, blurb, awards, facts }: { id: string; title: string; blurb: string; awards: Award[]; facts: Record<string, HandheldFacts> }) {
@@ -85,6 +113,7 @@ export default async function Awards2026Page() {
             <AwardsTopBar />
             <AwardsDPad />
             <StoryProgress />
+            <AwardsTracker milestones={['the-year', 'main-awards', 'circuit-specials', 'golden-d-pad', 'all-the-winners', 'hall-of-fame']} />
 
             <Slide id="opening" label="Opening" backdrop={<AwardsSprites sprites={sprites} spots="hero" />}>
                 <div className="md:hidden">
@@ -162,37 +191,81 @@ export default async function Awards2026Page() {
                 <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} />
             </Slide>
 
+            {/* Every winner on one screen, made to be screenshotted and shared. */}
+            <Slide id="all-the-winners" label="All the winners">
+                {/* One child, so the slide's grid gap doesn't cost height: on a phone it should fit one screenshot. */}
+                <div className="md:col-span-12">
+                    <div className="flex items-end justify-between gap-4">
+                        <div>
+                            <h2 className={sectionTitle}>All the winners</h2>
+                            <p className="hidden md:block m-0 mt-2 text-ds-body-lg text-fg-secondary">The Retro Circuit&apos;s Golden D-Pad Awards {E.year}, on one screen.</p>
+                        </div>
+                        <span className="md:hidden">
+                            <ShareButton id="all-the-winners" label="Share the winners" title={`All the winners · The Retro Circuit's Golden D-Pad Awards ${E.year}`} />
+                        </span>
+                        <span className="hidden md:block">
+                            <ShareButton id="all-the-winners" label="Share the winners" wide title={`All the winners · The Retro Circuit's Golden D-Pad Awards ${E.year}`} />
+                        </span>
+                    </div>
+                    <ol className="m-0 mt-4 md:mt-7 p-0 list-none grid grid-cols-2 md:grid-cols-4 pl-px pt-px">
+                        {everyAward.map((a, i) => {
+                            const gold = i === 0;
+                            const photo = a.winners.length === 1 && (a.winners[0].image ?? (a.winners[0].slug ? facts[a.winners[0].slug]?.image : undefined));
+                            return (
+                                <li key={a.id} className={`-ml-px -mt-px flex items-center gap-3 border p-2.5 md:p-3.5 min-w-0 ${gold ? 'bg-page border-page text-surface-page' : 'bg-surface-card border-line'}`}>
+                                    <span className={`hidden md:grid place-items-center shrink-0 w-14 h-[42px] ${gold ? 'bg-surface-page' : 'bg-surface-raised'}`}>
+                                        {photo ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={photo} alt="" loading="lazy" className="w-[86%] h-[86%] object-contain" />
+                                        ) : (
+                                            <Trophy finish="gold" className="w-6 h-auto" />
+                                        )}
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className={`block font-mono text-[12px] md:text-ds-caption leading-snug ${gold ? '' : 'text-fg-muted'}`}>
+                                            {a.name}
+                                            {gold && <span className="hidden md:inline"> · {a.subtitle}</span>}
+                                        </span>
+                                        <span className="block mt-0.5 font-bold leading-tight text-[14px] md:text-ds-body-lg">{a.winners.map(who).join(' & ')}</span>
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                    <p className="m-0 mt-3 md:mt-4 flex flex-wrap justify-between gap-x-6 gap-y-1 font-mono text-[12px] md:text-ds-caption text-fg-muted">
+                        <span>theretrocircuit.com/awards/{E.year}</span>
+                        <a href={PICKS_MAIL} className="text-fg underline decoration-fg-muted underline-offset-4 hover:decoration-fg">Disagree? Send us your picks</a>
+                    </p>
+                </div>
+            </Slide>
+
             {year.list.length > 0 && (
                 <Slide id="every-handheld" label={`Every handheld of ${E.year}`}>
                     <div className="md:col-span-12">
                         <h2 className={sectionTitle}>Every handheld of {E.year}</h2>
                         <p className="m-0 mt-3 text-ds-body-lg text-fg-secondary">
-                            All {year.list.length} we&apos;ve catalogued from this year, oldest first. Pick one for its full specs.
+                            All {year.list.length} we&apos;ve catalogued from this year, by release month. Pick one for its full specs.
                         </p>
                     </div>
-                    <ul className="md:col-span-12 m-0 mt-6 md:mt-8 p-0 list-none grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 xl:grid-cols-5 pl-px pt-px">
-                        {year.list.map((h) => (
-                            <li key={h.slug} className="-ml-px -mt-px">
-                                <Link
-                                    href={`/consoles/${h.slug}`}
-                                    className="group flex items-center gap-3 h-full bg-surface-card border border-line hover:bg-surface-raised pr-3"
-                                >
-                                    <span className="grid place-items-center shrink-0 w-14 h-14 md:w-16 md:h-16 bg-surface-raised">
-                                        {h.image ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={h.image} alt="" loading="lazy" className="w-[82%] h-[82%] object-contain" />
-                                        ) : (
-                                            <span className="font-pixel text-[12px] text-line-strong">{h.name.slice(0, 2)}</span>
-                                        )}
-                                    </span>
-                                    <span className="min-w-0 py-2">
-                                        <span className="block font-mono text-[12px] text-fg-muted truncate">{h.brand}</span>
-                                        <span className="block text-ds-body font-semibold leading-tight group-hover:text-page">{h.name}</span>
-                                    </span>
-                                </Link>
+                    <ol className="md:col-span-12 m-0 mt-6 md:mt-8 p-0 list-none grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 pl-px pt-px">
+                        {byMonth(year.list).map((m) => (
+                            <li key={m.label} className="-ml-px -mt-px bg-surface-card border border-line p-3 md:p-4 min-w-0">
+                                <h3 className="m-0 flex items-baseline justify-between gap-2 font-mono text-ds-caption">
+                                    <span className="text-page">{m.label}</span>
+                                    <span className="text-fg-muted">{m.items.length}</span>
+                                </h3>
+                                <ul className="m-0 mt-2 p-0 list-none">
+                                    {m.items.map((h) => (
+                                        <li key={h.slug} className="py-0.5">
+                                            <Link href={`/consoles/${h.slug}`} className="group block text-[14px] md:text-ds-body leading-snug hover:text-page">
+                                                <span className="text-fg-muted group-hover:text-page">{h.brand}</span> <span className="font-semibold">{h.name}</span>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
                             </li>
                         ))}
-                    </ul>
+                    </ol>
                 </Slide>
             )}
 

@@ -2,16 +2,81 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Crown, X } from "lucide-react";
+import { ArrowUpRight, Check, Crown, Share2, X } from "lucide-react";
 import Link from "../ui/HoverPrefetchLink";
 import type { Award, Entry } from "../../lib/awards/editions";
 import type { HandheldFacts } from "../../lib/awards/facts";
 import { AWARDS_REPAINT, REVEAL_SLIDE } from "./AwardsDPad";
 import { Trophy } from "./Trophy";
 import { OwnerNote } from "./Slide";
+import ShopButtons from "../shop/ShopButtons";
+import AffiliateDisclosure from "../console/swiss/AffiliateDisclosure";
+import { trackAwards } from "../../lib/awards/track";
 
 const key = (e: Entry) => `${e.brand ?? ""} ${e.name}`;
 const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
+/** No buy buttons under an award that makes fun of the winner. */
+const NO_SHOPS = new Set(["flop-of-the-year"]);
+const names = (list: Entry[]) => list.map((e) => `${e.brand ? `${e.brand} ` : ""}${e.name}`).join(" and ");
+
+/**
+ * Copies a link that opens the page at this slide. Phones get the system share sheet instead.
+ * The shared title never names the winner, so the link doesn't spoil the reveal.
+ */
+export function ShareButton({
+  id,
+  title,
+  label = "Share this award",
+  tone = "outline",
+  wide = false,
+}: {
+  id: string;
+  title: string;
+  label?: string;
+  /** `dark` on the gold slide. */
+  tone?: "outline" | "dark";
+  /** Show the label as text, not just the icon. */
+  wide?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}${window.location.pathname}#${id}`;
+    trackAwards(`share-${id}`);
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard (an insecure page): nothing to do.
+    }
+  };
+  const look =
+    tone === "dark"
+      ? "bg-surface-page text-fg hover:bg-surface-raised"
+      : "border border-fg-muted hover:bg-fg hover:text-surface-page";
+  const Icon = copied ? Check : Share2;
+  return (
+    <button
+      type="button"
+      onClick={share}
+      aria-label={wide ? undefined : copied ? "Link copied" : label}
+      title={copied ? "Link copied" : label}
+      className={`shrink-0 inline-flex items-center justify-center gap-2 h-10 md:h-11 ${wide ? "px-4 md:px-5" : "w-10 md:w-11"} font-mono text-ds-label ${look}`}
+    >
+      <Icon className="w-4 h-4" aria-hidden />
+      {wide && (copied ? "Link copied" : label)}
+      <span className="sr-only" aria-live="polite">{copied ? "Link copied" : ""}</span>
+    </button>
+  );
+}
 
 /**
  * Reveal state for one slide. Nothing reveals on a timer (owner, 18 Dec). It opens on a press
@@ -242,6 +307,16 @@ export function WhySheet({
                     ))}
                   </dl>
                 )}
+                {f?.shops && !NO_SHOPS.has(award.id) && (
+                  <ShopButtons
+                    shops={f.shops}
+                    placement="awards_sheet"
+                    product={w.name}
+                    price={f.price}
+                    label="long"
+                    className="mt-4 max-w-[440px]"
+                  />
+                )}
               </div>
             );
           })}
@@ -266,6 +341,9 @@ export function WhySheet({
             >
               Full specs <ArrowUpRight className="w-4 h-4" aria-hidden />
             </Link>
+          )}
+          {!NO_SHOPS.has(award.id) && award.winners.some((w) => w.slug && facts[w.slug]?.shops) && (
+            <AffiliateDisclosure className="mt-6" />
           )}
         </div>
       </div>
@@ -296,6 +374,10 @@ export function AwardStory({
 }) {
   const [revealed, setRevealed] = useReveal(id);
   const [sheet, setSheet] = useState(false);
+  const openSheet = () => {
+    trackAwards(`why-${id}`);
+    setSheet(true);
+  };
   const sealed = award.nominees.length === 0;
   const entries = sealed
     ? award.winners
@@ -349,13 +431,16 @@ export function AwardStory({
               {award.winners.length > 1 ? "Reveal the winners" : "Reveal the winner"}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => setSheet(true)}
-              className="shrink-0 h-10 md:h-11 px-4 md:px-5 border border-fg-muted font-mono text-ds-label hover:bg-fg hover:text-surface-page motion-safe:animate-[awards-rise_0.4s_ease-out_both]"
-            >
-              Why it won
-            </button>
+            <span className="flex gap-2 motion-safe:animate-[awards-rise_0.4s_ease-out_both]">
+              <button
+                type="button"
+                onClick={openSheet}
+                className="shrink-0 h-10 md:h-11 px-4 md:px-5 border border-fg-muted font-mono text-ds-label hover:bg-fg hover:text-surface-page"
+              >
+                Why it won
+              </button>
+              <ShareButton id={id} title={`${award.name} · The Retro Circuit's Golden D-Pad Awards`} />
+            </span>
           )}
         </div>
         {sealed && !revealed ? (
@@ -383,6 +468,9 @@ export function AwardStory({
       <span className="sr-only">
         {chapter}, award {index + 1} of {total}
       </span>
+      <p className="sr-only" aria-live="polite">
+        {revealed ? `${award.winners.length > 1 ? "The winners" : "The winner"}: ${names(award.winners)}` : ""}
+      </p>
       {sheet && (
         <WhySheet award={award} facts={facts} onClose={() => setSheet(false)} />
       )}
@@ -410,10 +498,15 @@ export function GoldenStory({
   const all = [...award.winners, ...award.nominees].sort(byName);
   const winners = new Set(award.winners.map(key));
   const n = all.length;
+  const openSheet = () => {
+    trackAwards(`why-${id}`);
+    setSheet(true);
+  };
   const gridWidth = `min(100%, ${n * 330}px, calc(${n} * (100svh / var(--zoom) - 430px) * 4 / 3))`;
 
   useEffect(() => {
     document.getElementById(id)?.classList.toggle("awards-gold", revealed);
+    if (revealed) trackAwards(`revealed-${id}`);
     // The fixed story bar switches to dark ink on the gold slide.
     window.dispatchEvent(new Event(AWARDS_REPAINT));
   }, [id, revealed]);
@@ -462,13 +555,16 @@ export function GoldenStory({
                 Open the envelope
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setSheet(true)}
-                className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-surface-page text-fg font-mono text-ds-label hover:bg-surface-raised motion-safe:animate-[awards-rise_0.4s_ease-out_both]"
-              >
-                Why it won
-              </button>
+              <span className="flex gap-2 motion-safe:animate-[awards-rise_0.4s_ease-out_both]">
+                <button
+                  type="button"
+                  onClick={openSheet}
+                  className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-surface-page text-fg font-mono text-ds-label hover:bg-surface-raised"
+                >
+                  Why it won
+                </button>
+                <ShareButton id={id} tone="dark" title={`${award.name} · The Retro Circuit's Golden D-Pad Awards`} />
+              </span>
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 pl-px pt-px">
@@ -485,8 +581,16 @@ export function GoldenStory({
           </div>
         </div>
       </div>
+      <p className="sr-only" aria-live="polite">
+        {revealed ? `The Golden D-Pad goes to the ${names(award.winners)}` : ""}
+      </p>
       {sheet && (
-        <WhySheet award={award} facts={facts} onClose={() => setSheet(false)} />
+        <WhySheet
+          award={award}
+          facts={facts}
+          onClose={() => setSheet(false)}
+          placeholder="Your words go here: why it's the handheld of the year. Worth saying why it beats the Pocket Nova overall, since the Nova won best display and best retro performance."
+        />
       )}
     </>
   );

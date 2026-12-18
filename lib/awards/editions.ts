@@ -70,7 +70,7 @@ export interface AwardsEdition {
     eligibleTo: string;
     intro: string[];
     disclaimer: string[];
-    /** The year text. `**bold**` marks the numbers; `{count}` becomes the catalogued count. */
+    /** The year text. `**bold**` marks the numbers; `{count}` becomes the catalogued count; `[words](picks)` links to the picks email. */
     year_text: string[];
     stats: YearStat[];
     goldenDPad: Award;
@@ -102,16 +102,16 @@ export const AWARDS_2026: AwardsEdition = {
         'Approximately **60 handhelds** were released in 2026, and **{count} of them** are already catalogued here on The Retro Circuit.',
         "We've picked some of the year's most impressive devices, celebrated a few unexpected favourites and made room for some less conventional awards along the way.",
         "So, without further ado, let's get to the winners!",
-        "And if you think we've missed a device or got something completely wrong, let us know. We'd love to hear what your picks would have been.",
+        "And if you think we've missed a device or got something completely wrong, [let us know](picks). We'd love to hear what your picks would have been.",
     ],
     // Counted from the catalogue at build time (lib/awards/year-stats.ts). These are the numbers
     // on 18 Dec 2026, shown only if the database can't be reached during the build.
     stats: [
-        { value: '35', label: 'handhelds from this year in our catalogue' },
-        { value: '13', label: 'brands released at least one' },
+        { value: '34', label: 'handhelds from this year in our catalogue' },
+        { value: '12', label: 'brands released at least one' },
         { value: '9', label: 'from Anbernic, the busiest brand' },
         { value: '6', label: 'dual-screen handhelds' },
-        { value: '7', label: 'with an OLED screen' },
+        { value: '6', label: 'with an OLED screen' },
         { value: '8', label: 'cost under $100 at launch' },
         { value: '$65', label: 'cheapest: Anbernic RG SP' },
         { value: '$2,999', label: 'priciest: Ayaneo Next 2' },
@@ -122,14 +122,15 @@ export const AWARDS_2026: AwardsEdition = {
         name: 'The Golden D-Pad',
         subtitle: 'Handheld of the year',
         winners: [e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
-        nominees: [e('Ayn', 'Odin 3', 'ayn-odin-3'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo'), e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
+        // Nominees: the year's other big winners. The Ayn Odin 3 was here, but it shipped in Nov 2025, before the window.
+        nominees: [e('MINILOONG', 'Pocket 1', 'miniloong-pocket-1'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo'), e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
     },
     main: [
         {
             id: 'best-value',
             name: 'Best value',
             winners: [e('MINILOONG', 'Pocket 1', 'miniloong-pocket-1')],
-            nominees: [e('Anbernic', 'RG SP', 'anbernic-rg-sp'), e('KONKR', 'Pocket Advance', 'konkr-pocket-advance')],
+            nominees: [e('Anbernic', 'RG SP', 'anbernic-rg-sp'), e('Mangmi', 'Air Y', 'mangmi-air-y')],
         },
         {
             id: 'best-pocketable',
@@ -153,19 +154,19 @@ export const AWARDS_2026: AwardsEdition = {
             id: 'best-design',
             name: 'Best design',
             winners: [e('Ayaneo', 'Pocket VERT', 'ayaneo-pocket-vert')],
-            nominees: [e('Anbernic', 'RG Rotate', 'anbernic-rg-rotate'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
+            nominees: [e('Trimui', 'Brick Pro', 'trimui-brick-pro'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
         },
         {
             id: 'best-display',
             name: 'Best display',
             winners: [e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
-            nominees: [e('Ayn', 'Odin 3', 'ayn-odin-3'), e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+            nominees: [e('Mangmi', 'Pocket Max', 'mangmi-pocket-max'), e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
         },
         {
             id: 'best-retro-performance',
             name: 'Best retro performance',
             winners: [e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
-            nominees: [e('Ayn', 'Odin 3', 'ayn-odin-3'), e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+            nominees: [e('Anbernic', 'RG477V', 'anbernic-rg-477v'), e('Ayaneo', 'Pocket VERT', 'ayaneo-pocket-vert')],
         },
         {
             id: 'mad-scientist',

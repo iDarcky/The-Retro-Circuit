@@ -23,6 +23,8 @@ import TechnicalReference from '../console/swiss/TechnicalReference';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import { storageLabel } from '../../lib/utils/storage';
 import CheckedBit from './CheckedBit';
+import AwardBadges from './AwardBadges';
+import type { AwardBadge } from '../../lib/awards/badges';
 import TypeRibbon, { isTypeKind } from './TypeRibbon';
 import PlayTodayBox from './PlayTodayBox';
 import type { PlayToday } from '../../lib/consoles/play-today';
@@ -44,6 +46,8 @@ interface Props {
     successor?: { name: string; slug: string } | null;
     /** Classic pages: the hand-picked modern handheld that plays its games. */
     playToday?: PlayToday | null;
+    /** Awards this console won (lib/awards/badges.ts). */
+    awards?: AwardBadge[];
 }
 
 type Merged = Record<string, any>;
@@ -125,7 +129,7 @@ const H2: FC<{ id?: string; children: React.ReactNode; aside?: React.ReactNode }
     </div>
 );
 
-export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor, playToday }: Props) {
+export default function ConsolePage({ console: c, shots, pixelFallback, catalogueStats, similar, successor, playToday, awards = [] }: Props) {
     const variants: ConsoleVariant[] = useMemo(() => c.variants ?? [], [c.variants]);
     const defaultId = (variants.find((v) => v.is_default) ?? variants[0])?.id ?? '';
     const [variantId, setVariantId] = useState(defaultId);
@@ -423,6 +427,7 @@ export default function ConsolePage({ console: c, shots, pixelFallback, catalogu
                         </div>
                     </div>
                     {shops.length > 0 && <AffiliateDisclosure compact className="mt-3 text-left" />}
+                    <AwardBadges awards={awards} className="mt-6" />
                     {/* Under the affiliate line, in the space beside the photo. */}
                     <CheckedBit checkedAt={(c as any).checked_at} className="mt-6" />
                     {discontinued && playToday && <PlayTodayBox pick={playToday} className="mt-6" />}
