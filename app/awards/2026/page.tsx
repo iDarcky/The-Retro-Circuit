@@ -139,7 +139,7 @@ export default async function Awards2026Page() {
             <Chapter
                 id="main-awards"
                 title="The main awards"
-                blurb="Tap reveal on each one, press Enter, or use the d-pad."
+                blurb="Slide through and each winner reveals itself."
                 awards={E.main}
                 facts={facts}
             />

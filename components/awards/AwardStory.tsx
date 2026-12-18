@@ -13,15 +13,38 @@ const key = (e: Entry) => `${e.brand ?? ""} ${e.name}`;
 const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
 
 /** Listens for the d-pad's middle button on this slide. */
-export function useReveal(id: string) {
+/**
+ * Reveal state for one slide. It opens on a press (button, Enter, the d-pad's middle) or by
+ * itself once the slide has settled on screen for `delay` ms, so people who only slide
+ * through still see every winner (owner, 18 Dec).
+ */
+export function useReveal(id: string, delay = 700) {
   const [revealed, setRevealed] = useState(false);
   useEffect(() => {
     const on = (ev: Event) => {
       if ((ev as CustomEvent<string>).detail === id) setRevealed(true);
     };
     window.addEventListener(REVEAL_SLIDE, on);
-    return () => window.removeEventListener(REVEAL_SLIDE, on);
-  }, [id]);
+
+    const el = document.getElementById(id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = el
+      ? new IntersectionObserver(
+          ([entry]) => {
+            clearTimeout(timer);
+            if (entry.isIntersecting) timer = setTimeout(() => setRevealed(true), delay);
+          },
+          { threshold: 0.6 },
+        )
+      : undefined;
+    if (el) io?.observe(el);
+
+    return () => {
+      window.removeEventListener(REVEAL_SLIDE, on);
+      clearTimeout(timer);
+      io?.disconnect();
+    };
+  }, [id, delay]);
   return [revealed, setRevealed] as const;
 }
 
@@ -377,7 +400,7 @@ export function GoldenStory({
   award: Award;
   facts: Record<string, HandheldFacts>;
 }) {
-  const [revealed, setRevealed] = useReveal(id);
+  const [revealed, setRevealed] = useReveal(id, 2500);
   const [sheet, setSheet] = useState(false);
   const winner = award.winners[0];
   const all = [...award.winners, ...award.nominees].sort(byName);
