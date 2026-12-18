@@ -12,6 +12,7 @@ import { OwnerNote } from "./Slide";
 import ShopButtons from "../shop/ShopButtons";
 import AffiliateDisclosure from "../console/swiss/AffiliateDisclosure";
 import { trackAwards } from "../../lib/awards/track";
+import { AwardVote } from "./AwardVote";
 
 const key = (e: Entry) => `${e.brand ?? ""} ${e.name}`;
 const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
@@ -412,16 +413,14 @@ export function AwardStory({
         className="mt-6 md:mt-8 w-full md:w-[var(--grid-w)]"
         style={{ "--grid-w": gridWidth } as CSSProperties}
       >
-        <div className="flex items-end justify-between gap-3 mb-3">
-          <p className="m-0 font-mono text-ds-caption text-fg-muted">
-            {!revealed
-              ? sealed
-                ? "One pick"
-                : `${entries.length} nominees`
-              : award.winners.length > 1
-                ? "The winners"
-                : "The winner"}
-          </p>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          {revealed ? (
+            <AwardVote id={id} />
+          ) : (
+            <p className="m-0 font-mono text-ds-caption text-fg-muted">
+              {sealed ? "One pick" : `${entries.length} nominees`}
+            </p>
+          )}
           {!revealed ? (
             <button
               type="button"
@@ -542,10 +541,14 @@ export function GoldenStory({
           className="mt-6 md:mt-8 w-full md:w-[var(--grid-w)]"
           style={{ "--grid-w": gridWidth } as CSSProperties}
         >
-          <div className="flex items-end justify-between gap-3 mb-3">
-            <p className={`m-0 ${revealed ? "font-mono text-ds-caption" : "text-[clamp(16px,1.6vw,22px)] font-bold tracking-[-0.01em]"}`}>
-              {revealed ? "The winner" : "And the Golden D-Pad goes to..."}
-            </p>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            {revealed ? (
+              <AwardVote id={id} tone="gold" />
+            ) : (
+              <p className="m-0 text-[clamp(16px,1.6vw,22px)] font-bold tracking-[-0.01em]">
+                And the Golden D-Pad goes to...
+              </p>
+            )}
             {!revealed ? (
               <button
                 type="button"
