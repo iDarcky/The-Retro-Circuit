@@ -8,14 +8,16 @@ function root(): HTMLElement | null {
 }
 
 /**
- * Phones only (owner, 18 Dec): the intro and the end scroll freely, and snapping (one screen per
- * swipe) is on only through the awards, from the first chapter cover to the Golden D-Pad.
- * This sets `data-snap="on"` on the scroll root while the slide across the middle of the screen
- * is in that stretch; globals.css turns snapping on from it, on phones only. Desktop always snaps.
+ * Where the page snaps one screen at a time (owner, 18 Dec). Desktop: from the opening to the
+ * Golden D-Pad. Phones: only through the awards, from the first chapter cover (`phoneFrom`) to the
+ * Golden D-Pad, so the long intro reads freely. Everywhere, from "All the winners" on, the page
+ * scrolls freely. This sets `data-snap="on"` on the scroll root while the slide across the middle
+ * of the screen is in that stretch; globals.css snaps from it, and the wheel and arrow keys only
+ * move slide by slide while it is on (AwardsDPad).
  * Also a back-to-top button once the opening is off screen. Through the awards it only shows
  * while you scroll back up, so it never sits on top of a winner's tile as you go forward.
  */
-export function AwardsPhoneFlow({ from, to }: { from: string; to: string }) {
+export function AwardsScrollFlow({ phoneFrom, to }: { phoneFrom: string; to: string }) {
   const [away, setAway] = useState(false);
 
   useEffect(() => {
@@ -27,7 +29,8 @@ export function AwardsPhoneFlow({ from, to }: { from: string; to: string }) {
     const update = () => {
       frame = 0;
       const slides = Array.from(document.querySelectorAll<HTMLElement>("[data-awards-slide]"));
-      const start = slides.findIndex((s) => s.id === from);
+      const phone = !window.matchMedia("(min-width: 768px)").matches;
+      const start = phone ? slides.findIndex((s) => s.id === phoneFrom) : 0;
       const end = slides.findIndex((s) => s.id === to);
       const box = el.getBoundingClientRect();
       const mid = box.top + box.height / 2;
@@ -58,7 +61,7 @@ export function AwardsPhoneFlow({ from, to }: { from: string; to: string }) {
       if (frame) cancelAnimationFrame(frame);
       delete el.dataset.snap;
     };
-  }, [from, to]);
+  }, [phoneFrom, to]);
 
   const toTop = () => {
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;

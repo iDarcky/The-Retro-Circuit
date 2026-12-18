@@ -40,15 +40,24 @@ function currentIndex(): number {
     return best;
 }
 
+/** Snapping is on here (AwardsScrollFlow). Off at the free-scrolling end of the page. */
+function snapping(): boolean {
+    return root().dataset.snap === 'on';
+}
+
 function go(step: number) {
     const all = slides();
+    const i = currentIndex();
     // Moving forward from an award that hasn't been revealed yet reveals it first.
-    const here = all[currentIndex()];
+    const here = all[i];
     if (step > 0 && here?.dataset.unrevealed === 'true') {
         window.dispatchEvent(new CustomEvent(REVEAL_SLIDE, { detail: here.id }));
         return;
     }
-    const next = all[Math.min(all.length - 1, Math.max(0, currentIndex() + step))];
+    // Partway down a slide (coming back up from the free-scrolling end): line it up first.
+    const partway = (here?.getBoundingClientRect().top ?? 0) < root().getBoundingClientRect().top + barHeight() - 4;
+    const target = step < 0 && partway ? i : i + step;
+    const next = all[Math.min(all.length - 1, Math.max(0, target))];
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     next?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 }
@@ -104,6 +113,7 @@ export function AwardsDPad() {
             if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; // pinch-zoom, sideways
             const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); // Firefox/Zen wheels count lines
             if (document.querySelector('[role="dialog"]')) return; // the sheet scrolls on its own
+            if (!snapping() && Date.now() >= until) return; // the free-scrolling end of the page
             const dir = dy > 0 ? 1 : -1;
             // A slide taller than the screen (phone, hall of fame) scrolls normally until its edge.
             const cur = slides()[currentIndex()];
@@ -191,6 +201,8 @@ export function AwardsDPad() {
             if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
             // Enter and Space on a focused link or button keep doing what they normally do.
             if (dir === 'mid' && t?.closest('a, button') && !t.closest('[data-dpad]')) return;
+            // At the free-scrolling end, up and down keys (and Space) scroll the page as usual.
+            if (!snapping() && (dir === 'up' || dir === 'down' || e.key === ' ')) return;
             e.preventDefault();
             setLit(dir);
             if (!e.repeat) press(dir);

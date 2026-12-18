@@ -17,7 +17,7 @@ import { JumpLink } from '../../../components/awards/JumpLink';
 import { fetchYearStats } from '../../../lib/awards/year-stats';
 import { AwardStory, GoldenStory, ShareButton } from '../../../components/awards/AwardStory';
 import { AwardsTracker } from '../../../components/awards/AwardsTracker';
-import { AwardsPhoneFlow } from '../../../components/awards/AwardsPhoneFlow';
+import { AwardsScrollFlow } from '../../../components/awards/AwardsScrollFlow';
 import type { YearHandheld } from '../../../lib/awards/year-stats';
 import { buttonClass } from '../../../components/ds';
 
@@ -114,7 +114,7 @@ export default async function Awards2026Page() {
             <AwardsTopBar />
             <AwardsDPad />
             <StoryProgress />
-            <AwardsPhoneFlow from="main-awards" to="golden-d-pad" />
+            <AwardsScrollFlow phoneFrom="main-awards" to="golden-d-pad" />
             <AwardsTracker milestones={['the-year', 'main-awards', 'circuit-specials', 'golden-d-pad', 'all-the-winners', 'hall-of-fame']} />
 
             <Slide id="opening" label="Opening" backdrop={<AwardsSprites sprites={sprites} spots="hero" />}>
