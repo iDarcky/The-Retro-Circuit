@@ -1,17 +1,30 @@
 import Link from '../ui/HoverPrefetchLink';
 import { FaceButtons } from '../layout/DesktopHeader';
 import { JumpLink } from './JumpLink';
+import { AwardsMenu } from './AwardsMenu';
 
 const LINKS = [
-    { to: 'main-awards', label: 'Awards', wide: true },
-    { to: 'circuit-specials', label: 'Specials', desktop: true },
-    { to: 'golden-d-pad', label: 'Golden D-Pad', desktop: true },
+    { to: 'main-awards', label: 'Awards' },
+    { to: 'circuit-specials', label: 'Specials' },
+    { to: 'golden-d-pad', label: 'Golden D-Pad' },
     { to: 'hall-of-fame', label: 'Hall of fame' },
+];
+
+/** Phones get every section behind a menu button (owner, 18 Dec). */
+const MENU = [
+    { to: 'opening', label: 'Back to the top' },
+    { to: 'main-awards', label: 'The main awards' },
+    { to: 'circuit-specials', label: 'The Circuit specials' },
+    { to: 'golden-d-pad', label: 'The Golden D-Pad' },
+    { to: 'all-the-winners', label: 'All the winners' },
+    { to: 'every-handheld', label: 'Every handheld of the year' },
+    { to: 'hall-of-fame', label: 'The hall of fame' },
 ];
 
 /**
  * The awards page runs without the site header. This bar stays on top while you scroll:
- * the logo on the left goes home, the links on the right jump to the page's sections.
+ * the logo on the left goes home, the links on the right jump to the page's sections. On phones
+ * the links move into a menu.
  */
 export function AwardsTopBar() {
     return (
@@ -25,12 +38,13 @@ export function AwardsTopBar() {
                     RETRO CIRCUIT<span className="text-page">_</span>
                 </span>
             </Link>
-            <nav aria-label="Awards sections" className="flex items-stretch">
+            <AwardsMenu items={MENU} />
+            <nav aria-label="Awards sections" className="hidden md:flex items-stretch">
                 {LINKS.map((l) => (
                     <JumpLink
                         key={l.to}
                         to={l.to}
-                        className={`${l.desktop ? 'hidden md:flex' : l.wide ? 'hidden min-[400px]:flex' : 'flex'} items-center px-3 md:px-5 border-l border-line-strong font-mono text-ds-caption text-fg-secondary hover:bg-fg hover:text-surface-page whitespace-nowrap`}
+                        className={`flex items-center px-3 md:px-5 border-l border-line-strong font-mono text-ds-caption text-fg-secondary hover:bg-fg hover:text-surface-page whitespace-nowrap`}
                     >
                         {l.label}
                     </JumpLink>
