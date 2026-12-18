@@ -4,13 +4,13 @@ import Link from '../../../components/ui/HoverPrefetchLink';
 import { notFound } from 'next/navigation';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { AWARDS_2026 as E, HALL_OF_FAME, type Award } from '../../../lib/awards/editions';
+import { fetchHandheldFacts, type HandheldFacts } from '../../../lib/awards/facts';
 import { SHOW_DRAFTS } from '../../../lib/articles';
 import { Slide } from '../../../components/awards/Slide';
 import { Trophy } from '../../../components/awards/Trophy';
-import { AwardsRail } from '../../../components/awards/AwardsRail';
+import { AwardsDPad } from '../../../components/awards/AwardsDPad';
 import { AwardsTopBar } from '../../../components/awards/AwardsTopBar';
-import { AwardCard, RevealAll } from '../../../components/awards/AwardCard';
-import { GoldenReveal } from '../../../components/awards/GoldenReveal';
+import { AwardStory, GoldenStory } from '../../../components/awards/AwardStory';
 import { buttonClass } from '../../../components/ds';
 
 // Static. Until the edition is switched on (`live`), only preview links and local builds show it.
@@ -23,17 +23,6 @@ export const metadata: Metadata = {
     robots: E.live ? undefined : { index: false, follow: false },
 };
 
-const SLIDES = [
-    { id: 'opening', label: 'Opening', minor: true },
-    { id: 'welcome', label: 'Welcome', minor: true },
-    { id: 'disclaimer', label: 'A quick disclaimer', minor: true },
-    { id: 'the-year', label: 'A year in handhelds', minor: true },
-    { id: 'main-awards', label: 'The main awards' },
-    { id: 'circuit-specials', label: 'The Circuit specials' },
-    { id: 'golden-d-pad', label: 'The Golden D-Pad' },
-    { id: 'hall-of-fame', label: 'The hall of fame', minor: true },
-];
-
 const EDITION = `Golden D-Pad Awards ${E.year}`;
 const sectionTitle = 'm-0 font-pixel text-[clamp(16px,2.2vw,26px)] leading-[1.45]';
 
@@ -42,23 +31,38 @@ function rich(text: string): ReactNode[] {
     return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} className="text-page font-bold">{part}</strong> : part));
 }
 
-function AwardGrid({ awards, group }: { awards: Award[]; group: string }) {
+/** A chapter: a gold cover, then one full-screen story per award. */
+function Chapter({ id, title, blurb, awards, facts }: { id: string; title: string; blurb: string; awards: Award[]; facts: Record<string, HandheldFacts> }) {
     return (
-        <div className="md:col-span-12 mt-8 grid grid-cols-1 md:grid-cols-2 pl-px pt-px">
+        <>
+            <Slide id={id} label={title} edition={EDITION} className="awards-gold">
+                <div className="md:col-span-12">
+                    <p className="m-0 font-mono text-ds-label">{awards.length} awards</p>
+                    <h2 className="m-0 mt-4 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(56px,11vw,176px)]">{title}</h2>
+                    <p className="m-0 mt-8 max-w-[40ch] text-[clamp(18px,2vw,24px)] font-semibold">{blurb}</p>
+                </div>
+            </Slide>
             {awards.map((a, i) => (
-                <AwardCard key={a.id} award={a} index={i} total={awards.length} group={group} />
+                <Slide key={a.id} id={a.id} label={a.name} edition={title} fill>
+                    <AwardStory id={a.id} award={a} index={i} total={awards.length} chapter={title} facts={facts} />
+                </Slide>
             ))}
-        </div>
+        </>
     );
 }
 
-export default function Awards2026Page() {
+export default async function Awards2026Page() {
     if (!E.live && !SHOW_DRAFTS) notFound();
+
+    const everyAward = [E.goldenDPad, ...E.main, ...E.specials];
+    const facts = await fetchHandheldFacts(
+        everyAward.flatMap((a) => [...a.winners, ...a.nominees]).flatMap((x) => (x.slug ? [x.slug] : [])),
+    );
 
     return (
         <div data-page="best" data-awards className="w-full bg-surface-page text-fg font-sans">
             <AwardsTopBar />
-            <AwardsRail slides={SLIDES} />
+            <AwardsDPad />
 
             <Slide id="opening" label="Opening" plain>
                 <div className="md:col-span-8 md:row-start-1">
@@ -122,24 +126,17 @@ export default function Awards2026Page() {
                 </dl>
             </Slide>
 
-            <Slide id="main-awards" label="The main awards" edition={EDITION}>
-                <div className="md:col-span-12 flex flex-wrap items-end justify-between gap-4">
-                    <h2 className={sectionTitle}>The main awards</h2>
-                    <RevealAll group="main" />
-                </div>
-                <AwardGrid awards={E.main} group="main" />
-            </Slide>
-
-            <Slide id="circuit-specials" label="The Circuit specials" edition={EDITION}>
-                <div className="md:col-span-12 flex flex-wrap items-end justify-between gap-4">
-                    <h2 className={sectionTitle}>The Circuit specials</h2>
-                    <RevealAll group="specials" />
-                </div>
-                <AwardGrid awards={E.specials} group="specials" />
-            </Slide>
+            <Chapter
+                id="main-awards"
+                title="The main awards"
+                blurb="Tap reveal on each one, or press the middle of the d-pad."
+                awards={E.main}
+                facts={facts}
+            />
+            <Chapter id="circuit-specials" title="The Circuit specials" blurb="The less conventional ones." awards={E.specials} facts={facts} />
 
             <Slide id="golden-d-pad" label="The Golden D-Pad" edition={EDITION}>
-                <GoldenReveal award={E.goldenDPad} />
+                <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} />
             </Slide>
 
             <Slide id="hall-of-fame" label="The hall of fame" edition={EDITION}>

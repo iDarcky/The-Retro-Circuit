@@ -9,6 +9,7 @@ export function Slide({
     label,
     edition,
     plain = false,
+    fill = false,
     className = '',
     children,
 }: {
@@ -17,13 +18,15 @@ export function Slide({
     edition?: string;
     /** No divider strip (the opening section). */
     plain?: boolean;
+    /** The body fills the whole height (award stories) instead of sitting in the middle. */
+    fill?: boolean;
     className?: string;
     children: ReactNode;
 }) {
     return (
-        <section id={id} aria-label={label} data-awards-slide className={`awards-slide relative flex flex-col scroll-mt-12 ${className}`}>
+        <section id={id} aria-label={label} data-awards-slide className={`awards-slide relative flex flex-col ${className}`}>
             {!plain && (
-                <div className="flex items-stretch h-10 border-y border-line-strong bg-surface-card font-mono text-ds-caption">
+                <div className="awards-strip flex items-stretch h-10 border-b border-line-strong bg-surface-card font-mono text-ds-caption">
                     <span className="flex items-center gap-2.5 px-4 md:px-6 text-fg">
                         <span aria-hidden className="w-2 h-2 bg-page" />
                         {label}
@@ -33,7 +36,11 @@ export function Slide({
                     )}
                 </div>
             )}
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 content-center w-full max-w-[1320px] mx-auto px-4 py-12 md:px-10 md:py-16">
+            <div
+                className={`flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
+                    fill ? 'content-stretch pt-6 pb-32 md:py-8' : 'content-center pt-12 pb-32 md:py-16'
+                }`}
+            >
                 {children}
             </div>
         </section>

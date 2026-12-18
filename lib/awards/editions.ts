@@ -2,7 +2,7 @@
  * The Retro Circuit's Golden D-Pad Awards: one entry per yearly edition.
  *
  * Words, picks and numbers all live here so the page code never needs touching to change them.
- * The intro, disclaimer and year text are the owner's own words. Winners are the owner's picks;
+ * The intro, disclaimer, year text and every `why` are the owner's own words. Winners are the owner's picks;
  * the other nominees on each card are suggestions for the owner to keep or swap.
  */
 
@@ -31,6 +31,8 @@ export interface Award {
     winners: Entry[];
     /** Shown alongside the winner before the reveal. Empty for single-pick specials. */
     nominees: Entry[];
+    /** Why it won, in the owner's words. Shown in the "Why it won" sheet after the reveal. */
+    why?: string[];
 }
 
 export interface HallOfFameEntry {
@@ -79,7 +81,7 @@ export const AWARDS_2026: AwardsEdition = {
         "These are our opinions, not an absolute verdict on the entire handheld market. You might agree with some choices, disagree with others, or wonder how on earth we came up with them. That's part of the fun.",
     ],
     year_text: [
-        'Approximately **[X] handhelds** were released in 2026, and **32 of them** are already catalogued here on The Retro Circuit.',
+        'Approximately **60 handhelds** were released in 2026, and **32 of them** are already catalogued here on The Retro Circuit.',
         "We've picked some of the year's most impressive devices, celebrated a few unexpected favourites and made room for some less conventional awards along the way.",
         "So, without further ado, let's get to the winners!",
         "And if you think we've missed a device or got something completely wrong, let us know. We'd love to hear what your picks would have been.",

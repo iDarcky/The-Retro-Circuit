@@ -349,7 +349,7 @@ html { --zoom: 1; }
 
 /* ── Awards page (/awards/[year]) ────────────────────────────────────────────
    Full screen (no site header or dock, see isAwardsTakeover), with its own sticky top bar.
-   Each section is at least one screen tall, over a faint 12-column grid: the "industrial" sheet. No scroll snapping. */
+   Each section is at least one screen tall, over a faint 12-column grid: the "industrial" sheet. */
 .awards-slide {
   min-height: calc(100svh - 48px); /* the sticky top bar is 48px */
   background-color: #0a0a0c;
@@ -358,7 +358,16 @@ html { --zoom: 1; }
     linear-gradient(90deg, rgba(38, 38, 44, 0.45) 1px, transparent 1px);
   background-size: 100% 25%, 8.3333% 100%;
 }
+/* Snapping is back (owner, 18 Dec): one section per stop. The class is set by MainLayout. */
+.awards-scroll { scroll-snap-type: y mandatory; scroll-padding-top: 48px; }
+.awards-slide { scroll-snap-align: start; }
+/* Chapter covers and the Golden D-Pad reveal: the whole section turns the page colour. */
+.awards-slide.awards-gold { background-color: var(--page); background-image: none; color: var(--page-ink); }
+.awards-gold .awards-strip { background-color: var(--page); color: var(--page-ink); border-color: rgba(10, 10, 12, 0.25); }
+.awards-gold .awards-strip * { color: var(--page-ink); border-color: rgba(10, 10, 12, 0.25); }
+.awards-gold .awards-strip [aria-hidden] { background-color: var(--page-ink); }
 @media (prefers-reduced-motion: no-preference) {
+  @keyframes awards-sheet { from { transform: translateY(100%); } to { transform: none; } }
   .awards-rise { animation: awards-rise 0.6s ease-out both; }
   @keyframes awards-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 }

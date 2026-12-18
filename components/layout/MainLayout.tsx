@@ -84,7 +84,7 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
   if (isAwardsTakeover(pathname)) {
     return (
       <div className="h-screen flex flex-col overflow-hidden bg-surface-page">
-        <div ref={scrollRoot} data-scroll-root className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">{children}</div>
+        <div ref={scrollRoot} data-scroll-root className="awards-scroll flex-1 min-h-0 overflow-y-auto custom-scrollbar">{children}</div>
       </div>
     );
   }

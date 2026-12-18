@@ -1,0 +1,89 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+/** Fired by the d-pad's middle button: the slide with this id reveals its winner. */
+export const REVEAL_SLIDE = 'awards:reveal';
+
+function slides(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>('[data-awards-slide]'));
+}
+
+function root(): HTMLElement {
+    // The site scrolls inside [data-scroll-root] (see MainLayout), not the window.
+    return (document.querySelector('[data-scroll-root]') as HTMLElement | null) ?? document.documentElement;
+}
+
+/** The slide whose top is nearest the top of the screen. */
+function currentIndex(): number {
+    const r = root();
+    const top = r.scrollTop + 48; // the sticky top bar
+    let best = 0;
+    slides().forEach((el, i) => {
+        if (Math.abs(el.offsetTop - top) < Math.abs(slides()[best].offsetTop - top)) best = i;
+    });
+    return best;
+}
+
+function go(step: number) {
+    const all = slides();
+    const next = all[Math.min(all.length - 1, Math.max(0, currentIndex() + step))];
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    next?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+}
+
+/**
+ * A pixel d-pad in the bottom right corner: up and left go back a slide, down and right go
+ * forward, the middle button reveals the winner on the slide in view. Plus a thin progress line.
+ */
+export function AwardsDPad() {
+    const [progress, setProgress] = useState(0);
+
+    useEffect(() => {
+        const r = root();
+        const onScroll = () => {
+            const max = r.scrollHeight - r.clientHeight;
+            setProgress(max > 0 ? r.scrollTop / max : 0);
+        };
+        onScroll();
+        r.addEventListener('scroll', onScroll, { passive: true });
+        return () => r.removeEventListener('scroll', onScroll);
+    }, []);
+
+    const reveal = () => {
+        const el = slides()[currentIndex()];
+        if (el) window.dispatchEvent(new CustomEvent(REVEAL_SLIDE, { detail: el.id }));
+    };
+
+    const pad = 'grid place-items-center bg-surface-raised border border-line-strong text-fg hover:bg-fg hover:text-surface-page active:bg-page active:text-surface-page';
+    const arrow = (d: string) => (
+        <svg viewBox="0 0 8 8" className="w-2.5 h-2.5" shapeRendering="crispEdges" aria-hidden>
+            <path d={d} fill="currentColor" />
+        </svg>
+    );
+
+    return (
+        <>
+            <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 z-40 h-[3px] pointer-events-none">
+                <div className="h-full bg-page" style={{ width: `${progress * 100}%` }} />
+            </div>
+            <nav aria-label="Move through the awards" className="fixed right-4 bottom-5 md:right-6 md:bottom-6 z-40 grid grid-cols-3 grid-rows-3 w-[84px] h-[84px] md:w-[108px] md:h-[108px]">
+                <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad} col-start-2 row-start-1 -mb-px`}>
+                    {arrow('M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z')}
+                </button>
+                <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad} col-start-1 row-start-2 -mr-px`}>
+                    {arrow('M1 3h1V2h1V1h1v2h3v2H4v2H3V6H2V5H1z')}
+                </button>
+                <button type="button" onClick={reveal} aria-label="Reveal the winner" className={`${pad} col-start-2 row-start-2 relative z-10`}>
+                    <span className="w-2 h-2 bg-page" aria-hidden />
+                </button>
+                <button type="button" onClick={() => go(1)} aria-label="Next" className={`${pad} col-start-3 row-start-2 -ml-px`}>
+                    {arrow('M7 3H6V2H5V1H4v2H1v2h3v2h1V6h1V5h1z')}
+                </button>
+                <button type="button" onClick={() => go(1)} aria-label="Next" className={`${pad} col-start-2 row-start-3 -mt-px`}>
+                    {arrow('M3 7h2V6h1V5h1V4H5V1H3v3H1v1h1v1h1z')}
+                </button>
+            </nav>
+        </>
+    );
+}
