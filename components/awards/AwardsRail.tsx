@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * Side rail (desktop) and a thin progress line for the awards page.
- * Marks the slide in view, and lets the arrow and page keys step one slide at a time.
+ * Marks the slide in view; a click on a mark scrolls to that slide.
  */
 export function AwardsRail({ slides }: { slides: { id: string; label: string; minor?: boolean }[] }) {
     const [active, setActive] = useState(slides[0]?.id);
@@ -24,28 +24,11 @@ export function AwardsRail({ slides }: { slides: { id: string; label: string; mi
             const max = root.scrollHeight - root.clientHeight;
             setProgress(max > 0 ? root.scrollTop / max : 0);
         };
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const onKey = (e: KeyboardEvent) => {
-            if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) return;
-            const t = e.target as HTMLElement | null;
-            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-            // The first slide whose top is less than half a screen above the scroll area's top is the one in view.
-            const rootTop = root === document.documentElement ? 0 : root.getBoundingClientRect().top;
-            const tops = els.map((el) => el.getBoundingClientRect().top - rootTop);
-            let cur = tops.findIndex((top) => top > -root.clientHeight / 2);
-            if (cur < 0) cur = els.length - 1;
-            const next = /Down/.test(e.key) ? Math.min(cur + 1, els.length - 1) : Math.max(cur - 1, 0);
-            if (next === cur) return;
-            e.preventDefault();
-            els[next].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
-        };
         onScroll();
         root.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('keydown', onKey);
         return () => {
             io.disconnect();
             root.removeEventListener('scroll', onScroll);
-            window.removeEventListener('keydown', onKey);
         };
     }, [slides]);
 

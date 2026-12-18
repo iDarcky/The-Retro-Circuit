@@ -6,13 +6,14 @@ import { SHOW_DRAFTS } from '../../../lib/articles';
 import { Slide, OwnerNote } from '../../../components/awards/Slide';
 import { Trophy } from '../../../components/awards/Trophy';
 import { AwardsRail } from '../../../components/awards/AwardsRail';
+import { AwardsLogo } from '../../../components/awards/AwardsLogo';
 import { buttonClass } from '../../../components/ds';
 
 // Static. Until the edition is switched on (`live`), only preview links and local builds show it.
 export const revalidate = false;
 
 export const metadata: Metadata = {
-    title: { absolute: `${E.title} ${E.year} | The Retro Circuit` },
+    title: { absolute: `${E.title} ${E.year}` },
     description: `${E.tagline} The best handhelds of ${E.year}, picked by The Retro Circuit.`,
     alternates: { canonical: `/awards/${E.year}` },
     robots: E.live ? undefined : { index: false, follow: false },
@@ -34,16 +35,17 @@ export default function Awards2026Page() {
 
     return (
         <div data-page="best" data-awards className="w-full bg-surface-page text-fg font-sans">
+            <AwardsLogo />
             <AwardsRail slides={SLIDES} />
 
-            <Slide id="opening" label="Opening" plate={[...plateBase, 'Edition 1']} plateRight={`theretrocircuit.com/awards/${E.year}`} foot="Opening" footRight="Scroll or use the arrow keys">
+            <Slide id="opening" label="Opening" plate={[...plateBase, 'Edition 1']} foot="Opening" footRight={`theretrocircuit.com/awards/${E.year}`}>
                 <div className="md:col-span-8 md:row-start-1">
-                    <h1 className="awards-rise m-0 font-sans font-black tracking-[-0.06em] leading-[0.84] text-[clamp(56px,12vw,180px)]">
-                        The Retro
+                    <h1 className="awards-rise m-0 font-sans font-black tracking-[-0.05em] leading-[0.88] text-[clamp(44px,7.6vw,120px)]">
+                        The Retro Circuit
                         <br />
-                        Circuit
+                        <span className="text-page">Golden D-Pad</span>
                         <br />
-                        <span className="text-page">Awards</span> {E.year}
+                        Awards {E.year}
                     </h1>
                 </div>
                 <div className="hidden md:block md:col-start-9 md:col-span-4 md:row-start-1 self-center justify-self-end w-full max-w-[320px]">
@@ -60,7 +62,7 @@ export default function Awards2026Page() {
                 </div>
             </Slide>
 
-            <Slide id="foreword" label="Foreword" plate={[...plateBase, 'Foreword']} plateRight="Why we do this" foot="Foreword">
+            <Slide id="foreword" label="Foreword" plate={[...plateBase, 'Foreword']} footRight="Why we do this" foot="Foreword">
                 <div className="md:col-span-7">
                     {E.foreword.length ? (
                         E.foreword.map((p, i) => (
@@ -84,7 +86,7 @@ export default function Awards2026Page() {
                 </div>
             </Slide>
 
-            <Slide id="the-year" label={`${E.year} in handhelds`} plate={[...plateBase, 'The year']} plateRight={`${E.year} in handhelds`} foot="The year">
+            <Slide id="the-year" label={`${E.year} in handhelds`} plate={[...plateBase, 'The year']} foot="The year" footRight={`${E.year} in handhelds`}>
                 <h2 className="md:col-span-12 m-0 mb-6 font-pixel text-[clamp(15px,2vw,22px)] leading-relaxed">{E.yearHeadline}</h2>
                 <dl className="md:col-span-12 m-0 grid grid-cols-2 md:grid-cols-5 border-t border-l border-line-strong">
                     {E.stats.map((s) => (
@@ -99,7 +101,7 @@ export default function Awards2026Page() {
                 </dl>
             </Slide>
 
-            <Slide id="awards" label="The awards" plate={[...plateBase, 'The awards']} plateRight="Coming next" foot="The awards">
+            <Slide id="awards" label="The awards" plate={[...plateBase, 'The awards']} footRight="Coming next" foot="The awards">
                 <div className="md:col-span-12 grid place-items-center text-center gap-5 py-10">
                     <Trophy finish="gold" className="w-20 h-auto" />
                     <h2 className="m-0 font-pixel text-[clamp(15px,2vw,22px)] leading-relaxed">The awards</h2>
@@ -107,7 +109,7 @@ export default function Awards2026Page() {
                 </div>
             </Slide>
 
-            <Slide id="how-we-judged" label="How we judged" plate={[...plateBase, 'Method']} plateRight="How we judged" foot="How we judged">
+            <Slide id="how-we-judged" label="How we judged" plate={[...plateBase, 'Method']} footRight="How we judged" foot="How we judged">
                 <h2 className="md:col-span-12 m-0 mb-6 font-pixel text-[clamp(15px,2vw,22px)] leading-relaxed">How we judged</h2>
                 <div className="md:col-span-12 grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] border-t border-l border-line-strong">
                     {E.method.map((m) => (
@@ -119,7 +121,7 @@ export default function Awards2026Page() {
                 </div>
             </Slide>
 
-            <Slide id="hall-of-fame" label="Hall of fame" plate={[...plateBase, 'Hall of fame']} plateRight="Every Golden D-Pad" foot={`${E.title} ${E.year}`} footRight={`Next edition: December ${E.year + 1}`}>
+            <Slide id="hall-of-fame" label="Hall of fame" plate={[...plateBase, 'Hall of fame']} foot={`${E.title} ${E.year}`} footRight={`Next edition: December ${E.year + 1}`}>
                 <p className="md:col-span-8 m-0 text-[clamp(26px,3.6vw,46px)] leading-[1.15] font-bold tracking-[-0.02em]">{E.closing}</p>
                 <div className="md:col-span-12 mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] border-t border-l border-line-strong">
                     {[...HALL_OF_FAME, ...[1, 2, 3].map((n) => ({ year: E.year + n, winnerName: undefined, winnerSlug: undefined }))].map((h) => (

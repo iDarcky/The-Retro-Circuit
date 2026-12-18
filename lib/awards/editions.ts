@@ -44,8 +44,8 @@ export interface AwardsEdition {
 
 export const AWARDS_2026: AwardsEdition = {
     year: 2026,
-    title: 'The Retro Circuit Awards',
-    tagline: 'One year. Dozens of handhelds. A handful of winners.',
+    title: 'The Retro Circuit Golden D-Pad Awards',
+    tagline: 'The good, the bad and the... weird?',
     eligibleFrom: '2025-12-01',
     eligibleTo: '2026-12-15',
     foreword: [],
