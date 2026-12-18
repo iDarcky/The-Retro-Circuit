@@ -23,7 +23,6 @@ export const metadata: Metadata = {
     robots: E.live ? undefined : { index: false, follow: false },
 };
 
-const EDITION = `Golden D-Pad Awards ${E.year}`;
 const sectionTitle = 'm-0 font-pixel text-[clamp(16px,2.2vw,26px)] leading-[1.45]';
 
 /** `**bold**` in the edition's text becomes a highlighted number. */
@@ -35,7 +34,7 @@ function rich(text: string): ReactNode[] {
 function Chapter({ id, title, blurb, awards, facts }: { id: string; title: string; blurb: string; awards: Award[]; facts: Record<string, HandheldFacts> }) {
     return (
         <>
-            <Slide id={id} label={title} edition={EDITION} className="awards-gold">
+            <Slide id={id} label={title} className="awards-gold">
                 <div className="md:col-span-7 self-center">
                     <p className="m-0 font-mono text-ds-label">{awards.length} awards</p>
                     <h2 className="m-0 mt-4 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(56px,9vw,150px)]">{title}</h2>
@@ -53,7 +52,7 @@ function Chapter({ id, title, blurb, awards, facts }: { id: string; title: strin
                 </ol>
             </Slide>
             {awards.map((a, i) => (
-                <Slide key={a.id} id={a.id} label={a.name} edition={title} fill>
+                <Slide key={a.id} id={a.id} label={a.name} fill>
                     <AwardStory id={a.id} award={a} index={i} total={awards.length} chapter={title} facts={facts} />
                 </Slide>
             ))}
@@ -74,7 +73,7 @@ export default async function Awards2026Page() {
             <AwardsTopBar />
             <AwardsDPad />
 
-            <Slide id="opening" label="Opening" plain>
+            <Slide id="opening" label="Opening">
                 <div className="md:col-span-8 md:row-start-1">
                     <h1 className="awards-rise m-0 font-sans font-black tracking-[-0.05em] leading-[0.88] text-[clamp(44px,7.6vw,120px)]">
                         The Retro Circuit&apos;s
@@ -97,7 +96,7 @@ export default async function Awards2026Page() {
                 </a>
             </Slide>
 
-            <Slide id="welcome" label="Welcome" edition={EDITION}>
+            <Slide id="welcome" label="Welcome">
                 <div className="md:col-span-9">
                     <p className="awards-rise m-0 text-[clamp(26px,3.6vw,46px)] leading-[1.12] font-bold tracking-[-0.02em]">{E.intro[0]}</p>
                     {E.intro.slice(1).map((p, i) => (
@@ -106,7 +105,7 @@ export default async function Awards2026Page() {
                 </div>
             </Slide>
 
-            <Slide id="disclaimer" label="A quick disclaimer" edition={EDITION}>
+            <Slide id="disclaimer" label="A quick disclaimer">
                 <h2 className={`md:col-span-12 mb-8 ${sectionTitle}`}>A quick disclaimer</h2>
                 <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-3 pl-px pt-px">
                     {E.disclaimer.map((p, i) => (
@@ -115,7 +114,7 @@ export default async function Awards2026Page() {
                 </div>
             </Slide>
 
-            <Slide id="the-year" label="A year in handhelds" edition={EDITION}>
+            <Slide id="the-year" label="A year in handhelds">
                 <h2 className={`md:col-span-12 mb-8 ${sectionTitle}`}>A year in handhelds</h2>
                 <div className="md:col-span-7">
                     <p className="m-0 text-[clamp(22px,2.8vw,34px)] leading-[1.2] font-bold tracking-[-0.02em]">{rich(E.year_text[0])}</p>
@@ -145,11 +144,11 @@ export default async function Awards2026Page() {
             />
             <Chapter id="circuit-specials" title="The Circuit specials" blurb="The less conventional ones." awards={E.specials} facts={facts} />
 
-            <Slide id="golden-d-pad" label="The Golden D-Pad" edition={EDITION}>
+            <Slide id="golden-d-pad" label="The Golden D-Pad">
                 <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} />
             </Slide>
 
-            <Slide id="hall-of-fame" label="The hall of fame" edition={EDITION}>
+            <Slide id="hall-of-fame" label="The hall of fame">
                 <h2 className={`md:col-span-12 ${sectionTitle}`}>The hall of fame</h2>
                 <p className="md:col-span-12 m-0 mt-3 text-ds-body-lg text-fg-secondary">An ongoing collection of legendary handhelds.</p>
                 <div className="md:col-span-12 mt-8 grid grid-cols-1 sm:grid-cols-3 pl-px pt-px">

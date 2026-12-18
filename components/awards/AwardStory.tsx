@@ -14,9 +14,11 @@ const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
 
 /** Listens for the d-pad's middle button on this slide. */
 /**
- * Reveal state for one slide. It opens on a press (button, Enter, the d-pad's middle) or by
- * itself once the slide has settled on screen for `delay` ms, so people who only slide
- * through still see every winner (owner, 18 Dec).
+ * Reveal state for one slide. It opens on a press (button, Enter, the d-pad's middle) or by itself:
+ * - desktop: once the slide has settled on screen for `delay` ms (snapping moves one slide at a time);
+ * - phone (no snapping, no d-pad): as you scroll, when the slide's `[data-reveal-at]` part
+ *   (the nominee tiles, or the envelope line) reaches the middle of the screen.
+ * Either way people who only scroll still see every winner (owner, 18 Dec).
  */
 export function useReveal(id: string, delay = 700) {
   const [revealed, setRevealed] = useState(false);
@@ -26,18 +28,26 @@ export function useReveal(id: string, delay = 700) {
     };
     window.addEventListener(REVEAL_SLIDE, on);
 
-    const el = document.getElementById(id);
+    const slide = document.getElementById(id);
+    const phone = window.matchMedia('(max-width: 767px)').matches;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const io = el
-      ? new IntersectionObserver(
-          ([entry]) => {
-            clearTimeout(timer);
-            if (entry.isIntersecting) timer = setTimeout(() => setRevealed(true), delay);
-          },
-          { threshold: 0.6 },
-        )
-      : undefined;
-    if (el) io?.observe(el);
+    let io: IntersectionObserver | undefined;
+    if (slide && phone) {
+      const target = slide.querySelector<HTMLElement>('[data-reveal-at]') ?? slide;
+      io = new IntersectionObserver(([entry]) => entry.isIntersecting && setRevealed(true), {
+        rootMargin: '0px 0px -45% 0px',
+      });
+      io.observe(target);
+    } else if (slide) {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          clearTimeout(timer);
+          if (entry.isIntersecting) timer = setTimeout(() => setRevealed(true), delay);
+        },
+        { threshold: 0.6 },
+      );
+      io.observe(slide);
+    }
 
     return () => {
       window.removeEventListener(REVEAL_SLIDE, on);
@@ -347,6 +357,7 @@ export function AwardStory({
           </div>
         </div>
         <div
+          data-reveal-at
           className={`md:col-span-7 ${sealed ? "max-w-[300px] md:max-w-[360px] w-full md:justify-self-end" : ""}`}
         >
           <p className="m-0 mb-3 font-mono text-ds-caption text-fg-muted">
@@ -438,7 +449,7 @@ export function GoldenStory({
             />
           ))}
         </div>
-        <p className="m-0 mt-8 text-[clamp(22px,3vw,36px)] font-bold tracking-[-0.02em]">
+        <p data-reveal-at className="m-0 mt-8 text-[clamp(22px,3vw,36px)] font-bold tracking-[-0.02em]">
           And the Golden D-Pad goes to...
         </p>
         <button

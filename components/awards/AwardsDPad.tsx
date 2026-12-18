@@ -72,6 +72,41 @@ export function AwardsDPad() {
         return () => r.removeEventListener('scroll', onScroll);
     }, []);
 
+    // Mouse wheel and trackpad: one slide per gesture. Without this, a single flick (and the
+    // trackpad's momentum after it) carries the snap through several slides at once.
+    useEffect(() => {
+        const r = root();
+        let locked = false;
+        let until = 0; // the smooth scroll to the next slide takes about this long
+        let quiet: ReturnType<typeof setTimeout> | undefined;
+        const onWheel = (e: WheelEvent) => {
+            if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; // pinch-zoom, sideways
+            if (document.querySelector('[role="dialog"]')) return; // the sheet scrolls on its own
+            const dir = e.deltaY > 0 ? 1 : -1;
+            // A slide taller than the screen (phone, hall of fame) scrolls normally until its edge.
+            const cur = slides()[currentIndex()];
+            const view = r.getBoundingClientRect();
+            if (cur && cur.offsetHeight > view.height - 48 + 8 && Date.now() >= until) {
+                const box = cur.getBoundingClientRect();
+                if (dir > 0 && box.bottom > view.bottom + 4) return;
+                if (dir < 0 && box.top < view.top + 48 - 4) return;
+            }
+            e.preventDefault();
+            // Stay locked while wheel events keep coming (momentum), then wait for a new gesture.
+            clearTimeout(quiet);
+            quiet = setTimeout(() => (locked = false), 220);
+            if (locked || Date.now() < until || Math.abs(e.deltaY) < 4) return;
+            locked = true;
+            until = Date.now() + 650;
+            go(dir);
+        };
+        r.addEventListener('wheel', onWheel, { passive: false });
+        return () => {
+            r.removeEventListener('wheel', onWheel);
+            clearTimeout(quiet);
+        };
+    }, []);
+
     useEffect(() => {
         const press = (dir: Dir) => {
             if (dir === 'mid') reveal();
@@ -114,7 +149,7 @@ export function AwardsDPad() {
             <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 z-40 h-[3px] pointer-events-none">
                 <div className="h-full bg-page" style={{ width: `${progress * 100}%` }} />
             </div>
-            <nav data-dpad aria-label="Move through the awards" className="fixed right-4 bottom-5 md:right-6 md:bottom-6 z-40 grid grid-cols-3 grid-rows-3 w-[84px] h-[84px] md:w-[108px] md:h-[108px]">
+            <nav data-dpad aria-label="Move through the awards" className="hidden md:grid fixed right-6 bottom-6 z-40 grid-cols-3 grid-rows-3 w-[84px] h-[84px] md:w-[108px] md:h-[108px]">
                 <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad('up')} col-start-2 row-start-1 -mb-px`}>
                     {arrow('M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z')}
                 </button>

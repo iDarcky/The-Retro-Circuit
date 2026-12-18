@@ -361,11 +361,14 @@ html { --zoom: 1; }
 /* Snapping is back (owner, 18 Dec): one section per stop. The class is set by MainLayout. */
 .awards-scroll { scroll-snap-type: y mandatory; scroll-padding-top: 48px; }
 .awards-slide { scroll-snap-align: start; }
+/* Phones scroll freely; winners reveal as you scroll down to them (owner, 18 Dec). */
+@media (max-width: 767px) {
+  .awards-scroll { scroll-snap-type: none; }
+  /* Award stories stack at their own height on phones, with a rule between them. */
+  .awards-story { min-height: 0; border-top: 1px solid var(--line); }
+}
 /* Chapter covers and the Golden D-Pad reveal: the whole section turns the page colour. */
 .awards-slide.awards-gold { background-color: var(--page); background-image: none; color: var(--page-ink); }
-.awards-gold .awards-strip { background-color: var(--page); color: var(--page-ink); border-color: rgba(10, 10, 12, 0.25); }
-.awards-gold .awards-strip * { color: var(--page-ink); border-color: rgba(10, 10, 12, 0.25); }
-.awards-gold .awards-strip [aria-hidden] { background-color: var(--page-ink); }
 .awards-gold .awards-rule { border-color: rgba(10, 10, 12, 0.25); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes awards-pop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
