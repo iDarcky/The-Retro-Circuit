@@ -36,11 +36,21 @@ function Chapter({ id, title, blurb, awards, facts }: { id: string; title: strin
     return (
         <>
             <Slide id={id} label={title} edition={EDITION} className="awards-gold">
-                <div className="md:col-span-12">
+                <div className="md:col-span-7 self-center">
                     <p className="m-0 font-mono text-ds-label">{awards.length} awards</p>
-                    <h2 className="m-0 mt-4 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(56px,11vw,176px)]">{title}</h2>
-                    <p className="m-0 mt-8 max-w-[40ch] text-[clamp(18px,2vw,24px)] font-semibold">{blurb}</p>
+                    <h2 className="m-0 mt-4 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(56px,9vw,150px)]">{title}</h2>
+                    <p className="m-0 mt-8 max-w-[34ch] text-[clamp(18px,2vw,24px)] font-semibold">{blurb}</p>
                 </div>
+                <ol className="md:col-start-9 md:col-span-4 self-center m-0 mt-8 md:mt-0 p-0 list-none border-t awards-rule">
+                    {awards.map((a, i) => (
+                        <li key={a.id}>
+                            <a href={`#${a.id}`} className="flex items-baseline gap-4 py-1.5 md:py-2.5 border-b awards-rule hover:bg-surface-page hover:text-page px-1">
+                                <span className="font-mono text-ds-caption w-6 shrink-0">{String(i + 1).padStart(2, '0')}</span>
+                                <span className="text-ds-body font-semibold">{a.name}</span>
+                            </a>
+                        </li>
+                    ))}
+                </ol>
             </Slide>
             {awards.map((a, i) => (
                 <Slide key={a.id} id={a.id} label={a.name} edition={title} fill>
@@ -129,7 +139,7 @@ export default async function Awards2026Page() {
             <Chapter
                 id="main-awards"
                 title="The main awards"
-                blurb="Tap reveal on each one, or press the middle of the d-pad."
+                blurb="Tap reveal on each one, press Enter, or use the d-pad."
                 awards={E.main}
                 facts={facts}
             />

@@ -32,12 +32,34 @@ function go(step: number) {
     next?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
 }
 
+function reveal() {
+    const el = slides()[currentIndex()];
+    if (el) window.dispatchEvent(new CustomEvent(REVEAL_SLIDE, { detail: el.id }));
+}
+
+type Dir = 'up' | 'down' | 'left' | 'right' | 'mid';
+
+/** Keyboard to d-pad: arrows and page keys move, Enter or Space reveals. */
+const KEYS: Record<string, Dir> = {
+    ArrowUp: 'up',
+    PageUp: 'up',
+    ArrowLeft: 'left',
+    ArrowDown: 'down',
+    PageDown: 'down',
+    ArrowRight: 'right',
+    Enter: 'mid',
+    ' ': 'mid',
+};
+
 /**
  * A pixel d-pad in the bottom right corner: up and left go back a slide, down and right go
- * forward, the middle button reveals the winner on the slide in view. Plus a thin progress line.
+ * forward, the middle button reveals the winner on the slide in view. The keyboard drives the
+ * same pad (arrows, Page Up/Down, Enter or Space) and lights the button it pressed.
+ * Plus a thin progress line.
  */
 export function AwardsDPad() {
     const [progress, setProgress] = useState(0);
+    const [lit, setLit] = useState<Dir | null>(null);
 
     useEffect(() => {
         const r = root();
@@ -50,12 +72,37 @@ export function AwardsDPad() {
         return () => r.removeEventListener('scroll', onScroll);
     }, []);
 
-    const reveal = () => {
-        const el = slides()[currentIndex()];
-        if (el) window.dispatchEvent(new CustomEvent(REVEAL_SLIDE, { detail: el.id }));
-    };
+    useEffect(() => {
+        const press = (dir: Dir) => {
+            if (dir === 'mid') reveal();
+            else go(dir === 'up' || dir === 'left' ? -1 : 1);
+        };
+        const onKey = (e: KeyboardEvent) => {
+            const dir = KEYS[e.key];
+            if (!dir || e.metaKey || e.ctrlKey || e.altKey) return;
+            // Leave the keys alone while the "Why it won" sheet is open or a field has focus.
+            if (document.querySelector('[role="dialog"]')) return;
+            const t = e.target as HTMLElement | null;
+            if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
+            // Enter and Space on a focused link or button keep doing what they normally do.
+            if (dir === 'mid' && t?.closest('a, button') && !t.closest('[data-dpad]')) return;
+            e.preventDefault();
+            setLit(dir);
+            if (!e.repeat) press(dir);
+        };
+        const onUp = () => setLit(null);
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('keyup', onUp);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('keyup', onUp);
+        };
+    }, []);
 
-    const pad = 'grid place-items-center bg-surface-raised border border-line-strong text-fg hover:bg-fg hover:text-surface-page active:bg-page active:text-surface-page';
+    const pad = (d: Dir) =>
+        `grid place-items-center border border-line-strong hover:bg-fg hover:text-surface-page active:bg-page active:text-surface-page ${
+            lit === d ? 'bg-page text-surface-page' : 'bg-surface-raised text-fg'
+        }`;
     const arrow = (d: string) => (
         <svg viewBox="0 0 8 8" className="w-2.5 h-2.5" shapeRendering="crispEdges" aria-hidden>
             <path d={d} fill="currentColor" />
@@ -67,23 +114,28 @@ export function AwardsDPad() {
             <div aria-hidden="true" className="fixed left-0 right-0 bottom-0 z-40 h-[3px] pointer-events-none">
                 <div className="h-full bg-page" style={{ width: `${progress * 100}%` }} />
             </div>
-            <nav aria-label="Move through the awards" className="fixed right-4 bottom-5 md:right-6 md:bottom-6 z-40 grid grid-cols-3 grid-rows-3 w-[84px] h-[84px] md:w-[108px] md:h-[108px]">
-                <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad} col-start-2 row-start-1 -mb-px`}>
+            <nav data-dpad aria-label="Move through the awards" className="fixed right-4 bottom-5 md:right-6 md:bottom-6 z-40 grid grid-cols-3 grid-rows-3 w-[84px] h-[84px] md:w-[108px] md:h-[108px]">
+                <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad('up')} col-start-2 row-start-1 -mb-px`}>
                     {arrow('M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z')}
                 </button>
-                <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad} col-start-1 row-start-2 -mr-px`}>
+                <button type="button" onClick={() => go(-1)} aria-label="Previous" className={`${pad('left')} col-start-1 row-start-2 -mr-px`}>
                     {arrow('M1 3h1V2h1V1h1v2h3v2H4v2H3V6H2V5H1z')}
                 </button>
-                <button type="button" onClick={reveal} aria-label="Reveal the winner" className={`${pad} col-start-2 row-start-2 relative z-10`}>
+                <button type="button" onClick={reveal} aria-label="Reveal the winner" className={`${pad('mid')} col-start-2 row-start-2 relative z-10`}>
                     <span className="w-2 h-2 bg-page" aria-hidden />
                 </button>
-                <button type="button" onClick={() => go(1)} aria-label="Next" className={`${pad} col-start-3 row-start-2 -ml-px`}>
+                <button type="button" onClick={() => go(1)} aria-label="Next" className={`${pad('right')} col-start-3 row-start-2 -ml-px`}>
                     {arrow('M7 3H6V2H5V1H4v2H1v2h3v2h1V6h1V5h1z')}
                 </button>
-                <button type="button" onClick={() => go(1)} aria-label="Next" className={`${pad} col-start-2 row-start-3 -mt-px`}>
+                <button type="button" onClick={() => go(1)} aria-label="Next" className={`${pad('down')} col-start-2 row-start-3 -mt-px`}>
                     {arrow('M3 7h2V6h1V5h1V4H5V1H3v3H1v1h1v1h1z')}
                 </button>
             </nav>
+            <p aria-hidden className="hidden lg:block fixed right-6 bottom-[140px] z-40 m-0 px-2 py-1 bg-surface-page font-mono text-ds-caption text-fg-muted text-right">
+                Arrow keys to move
+                <br />
+                Enter to reveal
+            </p>
         </>
     );
 }
