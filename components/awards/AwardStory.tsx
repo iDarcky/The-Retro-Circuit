@@ -60,6 +60,7 @@ export function Tile({
   onGold?: boolean;
 }) {
   const won = state === "won";
+  const image = entry.image ?? facts?.image;
   const winTone = onGold
     ? "relative z-10 bg-surface-page border-surface-page text-fg motion-safe:animate-[awards-pop_0.5s_ease-out_both]"
     : "relative z-10 bg-page border-page text-surface-page motion-safe:animate-[awards-pop_0.5s_ease-out_both]";
@@ -74,10 +75,10 @@ export function Tile({
       <div
         className={`relative aspect-[4/3] grid place-items-center overflow-hidden ${row ? `${slim ? "w-[28%]" : "w-[38%]"} shrink-0 md:w-auto` : ""} ${won ? (onGold ? "bg-surface-page" : "bg-page") : "bg-surface-raised"}`}
       >
-        {facts?.image ? (
+        {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={facts.image}
+            src={image}
             alt=""
             loading="lazy"
             className={`w-[78%] h-[78%] object-contain ${state === "lost" ? "grayscale" : ""}`}
@@ -130,10 +131,15 @@ export function WhySheet({
   award,
   facts,
   onClose,
+  label = "Why it won",
+  placeholder = "Your words go here: two or three sentences on why it won.",
 }: {
   award: Award;
   facts: Record<string, HandheldFacts>;
   onClose: () => void;
+  /** The sheet's heading, e.g. "In the hall of fame". */
+  label?: string;
+  placeholder?: string;
 }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -160,13 +166,13 @@ export function WhySheet({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Why it won: ${award.name}`}
+        aria-label={`${label}: ${award.name}`}
         className="relative w-full max-w-[760px] max-h-[calc(85svh/var(--zoom))] overflow-y-auto bg-surface-card border border-line-strong border-b-0 motion-safe:animate-[awards-sheet_0.35s_ease-out_both]"
       >
         <div className="sticky top-0 flex items-center justify-between h-12 px-5 bg-surface-card border-b border-line">
           <span className="flex items-center gap-2.5 font-mono text-ds-caption text-fg-secondary">
             <span aria-hidden className="w-2 h-2 bg-page" />
-            Why it won
+            {label}
           </span>
           <button
             ref={close}
@@ -250,9 +256,7 @@ export function WhySheet({
                 </p>
               ))
             ) : (
-              <OwnerNote>
-                Your words go here: two or three sentences on why it won.
-              </OwnerNote>
+              <OwnerNote>{placeholder}</OwnerNote>
             )}
           </div>
           {award.winners[0]?.slug && (

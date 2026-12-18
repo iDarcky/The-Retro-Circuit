@@ -20,6 +20,11 @@ export interface Entry {
     slug?: string;
     /** A short line under the name, e.g. "Most devices". */
     note?: string;
+    /**
+     * Our own photo for this handheld, e.g. '/awards/2026/retroid-pocket-6.webp' (a file in
+     * public/awards/2026/). Without one, the console's catalogue image is used.
+     */
+    image?: string;
 }
 
 export interface Award {
@@ -41,7 +46,20 @@ export interface HallOfFameEntry {
     brand?: string;
     slug?: string;
     note?: string;
+    /** Our own photo, as on Entry. */
+    image?: string;
+    /** Why it is in the hall of fame, in the owner's words. Shown in the details sheet. */
+    why?: string[];
 }
+
+/**
+ * What the hall of fame is, shown under its title. DRAFT by Claude (18 Dec 2026) for the owner
+ * to rewrite in their own words.
+ */
+export const HALL_OF_FAME_INTRO = [
+    'Every year, one handheld goes into the hall of fame: the Golden D-Pad winner, the one we think the year will be remembered for.',
+    "We started a year early. The Retro Circuit didn't exist in 2025, so the Ayn Thor gets an honorary place for the year before we began.",
+];
 
 export interface AwardsEdition {
     year: number;

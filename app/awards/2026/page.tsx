@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from '../../../components/ui/HoverPrefetchLink';
 import { notFound } from 'next/navigation';
-import { ArrowDown, ArrowUpRight } from 'lucide-react';
-import { AWARDS_2026 as E, HALL_OF_FAME, type Award } from '../../../lib/awards/editions';
+import { ArrowDown } from 'lucide-react';
+import { AWARDS_2026 as E, HALL_OF_FAME, HALL_OF_FAME_INTRO, type Award } from '../../../lib/awards/editions';
+import { HallOfFame } from '../../../components/awards/HallOfFame';
+import { AwardsSprites } from '../../../components/awards/AwardsSprites';
 import { fetchHandheldFacts, type HandheldFacts } from '../../../lib/awards/facts';
 import { SHOW_DRAFTS } from '../../../lib/articles';
 import { Slide } from '../../../components/awards/Slide';
@@ -12,7 +14,6 @@ import { AwardsDPad } from '../../../components/awards/AwardsDPad';
 import { AwardsTopBar } from '../../../components/awards/AwardsTopBar';
 import { StoryProgress } from '../../../components/awards/StoryProgress';
 import { JumpLink } from '../../../components/awards/JumpLink';
-import { BackgroundTryout } from '../../../components/awards/BackgroundTryout';
 import { fetchYearStats } from '../../../lib/awards/year-stats';
 import { AwardStory, GoldenStory } from '../../../components/awards/AwardStory';
 import { buttonClass } from '../../../components/ds';
@@ -69,9 +70,13 @@ export default async function Awards2026Page() {
 
     const everyAward = [E.goldenDPad, ...E.main, ...E.specials];
     const [facts, year] = await Promise.all([
-        fetchHandheldFacts(everyAward.flatMap((a) => [...a.winners, ...a.nominees]).flatMap((x) => (x.slug ? [x.slug] : []))),
+        fetchHandheldFacts(
+            [...everyAward.flatMap((a) => [...a.winners, ...a.nominees]), ...HALL_OF_FAME].flatMap((x) => (x.slug ? [x.slug] : [])),
+        ),
         fetchYearStats(E.eligibleFrom, E.eligibleTo, E.stats),
     ]);
+    // The year's handhelds float faintly behind a few slides, like the homepage hero.
+    const sprites = year.list.flatMap((h) => (h.image ? [h.image] : []));
     // `{count}` in the year text is the catalogued count (the fallback stats' first number offline).
     const count = String(year.count || E.stats[0]?.value || '');
 
@@ -80,9 +85,8 @@ export default async function Awards2026Page() {
             <AwardsTopBar />
             <AwardsDPad />
             <StoryProgress />
-            <BackgroundTryout />
 
-            <Slide id="opening" label="Opening">
+            <Slide id="opening" label="Opening" backdrop={<AwardsSprites sprites={sprites} spots="hero" />}>
                 <div className="md:hidden">
                     <Trophy finish="gold" className="awards-rise w-16 h-auto" title="The Golden D-Pad trophy" />
                 </div>
@@ -109,7 +113,7 @@ export default async function Awards2026Page() {
             </Slide>
 
             {/* Welcome and disclaimer share one slide (owner, 18 Dec). */}
-            <Slide id="welcome" label="Welcome">
+            <Slide id="welcome" label="Welcome" backdrop={<AwardsSprites sprites={sprites} offset={10} spots="corners" />}>
                 <div className="md:col-span-7">
                     <p className="awards-rise m-0 text-[clamp(26px,3.2vw,42px)] leading-[1.12] font-bold tracking-[-0.02em]">{E.intro[0]}</p>
                     {E.intro.slice(1).map((p, i) => (
@@ -124,7 +128,7 @@ export default async function Awards2026Page() {
                 </aside>
             </Slide>
 
-            <Slide id="the-year" label="A year in handhelds">
+            <Slide id="the-year" label="A year in handhelds" backdrop={<AwardsSprites sprites={sprites} offset={14} spots="corners" />}>
                 <div className="md:col-span-5">
                     <h2 className={`mb-6 md:mb-8 ${sectionTitle}`}>A year in handhelds</h2>
                     <p className="m-0 text-[clamp(22px,2.4vw,32px)] leading-[1.2] font-bold tracking-[-0.02em]">{rich(E.year_text[0].replace('{count}', count))}</p>
@@ -192,37 +196,14 @@ export default async function Awards2026Page() {
                 </Slide>
             )}
 
-            <Slide id="hall-of-fame" label="The hall of fame">
+            <Slide id="hall-of-fame" label="The hall of fame" backdrop={<AwardsSprites sprites={sprites} offset={18} spots="corners" />}>
                 <h2 className={`md:col-span-12 ${sectionTitle}`}>The hall of fame</h2>
-                <p className="md:col-span-12 m-0 mt-3 text-ds-body-lg text-fg-secondary">An ongoing collection of legendary handhelds.</p>
-                <div className="md:col-span-12 mt-8 grid grid-cols-1 sm:grid-cols-3 pl-px pt-px">
-                    {[...HALL_OF_FAME, { year: E.year + 1 }].map((h) => {
-                        const body = (
-                            <>
-                                <span className="flex items-center justify-between">
-                                    <span className={`font-pixel text-[16px] ${'name' in h && h.name ? 'text-page' : 'text-line-strong'}`}>{h.year}</span>
-                                    {'slug' in h && h.slug && <ArrowUpRight aria-hidden className="w-4 h-4 text-fg-muted" />}
-                                </span>
-                                {'name' in h && h.name ? (
-                                    <>
-                                        <Trophy finish="gold" className="w-10 h-auto mt-5" />
-                                        <span className="block mt-4 text-ds-body text-fg-secondary">{h.brand}</span>
-                                        <span className="block text-ds-heading font-bold">{h.name}</span>
-                                        {h.note && <span className="block mt-2 font-mono text-ds-caption text-fg-muted">{h.note}</span>}
-                                    </>
-                                ) : (
-                                    <span className="block mt-5 text-ds-body text-fg-muted">To be decided</span>
-                                )}
-                            </>
-                        );
-                        const cls = '-ml-px -mt-px block bg-surface-card border border-line p-5 md:p-7 min-h-[200px]';
-                        return 'slug' in h && h.slug ? (
-                            <Link key={h.year} href={`/consoles/${h.slug}`} className={`${cls} hover:bg-surface-raised`}>{body}</Link>
-                        ) : (
-                            <div key={h.year} className={cls}>{body}</div>
-                        );
-                    })}
+                <div className="md:col-span-8 mt-3">
+                    {HALL_OF_FAME_INTRO.map((p, i) => (
+                        <p key={i} className={`m-0 ${i ? 'mt-3 text-ds-body' : 'text-ds-body-lg'} text-fg-secondary`}>{p}</p>
+                    ))}
                 </div>
+                <HallOfFame entries={HALL_OF_FAME} nextYear={E.year + 1} facts={facts} />
                 <div className="md:col-span-12 mt-10 flex flex-wrap gap-3">
                     <JumpLink to="opening" className={buttonClass('outline')}>Back to the top</JumpLink>
                     <Link href="/consoles" className={buttonClass('outline')}>All handhelds</Link>

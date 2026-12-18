@@ -9,9 +9,12 @@ export function Slide({
     label,
     fill = false,
     story,
+    backdrop,
     className = '',
     children,
 }: {
+    /** Drawn behind the content across the whole slide (the floating handhelds). */
+    backdrop?: ReactNode;
     id: string;
     label: string;
     /** For award stories: the chapter and place, read by the fixed story bar (StoryProgress). */
@@ -30,8 +33,9 @@ export function Slide({
             data-index={story?.index}
             data-total={story?.total}
             className={`awards-slide relative flex flex-col ${fill ? 'awards-story' : ''} ${className}`}>
+            {backdrop}
             <div
-                className={`flex-1 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
+                className={`relative z-[1] flex-1 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
                     fill
                         ? 'flex flex-col pt-14 pb-8 md:pt-16 md:pb-10'
                         : 'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 content-center py-12 md:py-16'
