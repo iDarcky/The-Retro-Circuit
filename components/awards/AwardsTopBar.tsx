@@ -14,7 +14,7 @@ const LINKS = [
  */
 export function AwardsTopBar() {
     return (
-        <header className="sticky top-0 z-50 flex items-stretch justify-between h-12 bg-surface-page border-b border-line-strong">
+        <header data-awards-topbar className="sticky top-0 z-50 flex items-stretch justify-between h-12 bg-surface-page border-b border-line-strong">
             <Link
                 href="/"
                 className="group flex items-center gap-3 px-4 md:px-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg"

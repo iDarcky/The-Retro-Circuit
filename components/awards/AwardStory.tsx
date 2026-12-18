@@ -164,7 +164,7 @@ export function WhySheet({
         role="dialog"
         aria-modal="true"
         aria-label={`Why it won: ${award.name}`}
-        className="relative w-full max-w-[760px] max-h-[85svh] overflow-y-auto bg-surface-card border border-line-strong border-b-0 motion-safe:animate-[awards-sheet_0.35s_ease-out_both]"
+        className="relative w-full max-w-[760px] max-h-[calc(85svh/var(--zoom))] overflow-y-auto bg-surface-card border border-line-strong border-b-0 motion-safe:animate-[awards-sheet_0.35s_ease-out_both]"
       >
         <div className="sticky top-0 flex items-center justify-between h-12 px-5 bg-surface-card border-b border-line">
           <span className="flex items-center gap-2.5 font-mono text-ds-caption text-fg-secondary">
@@ -428,13 +428,13 @@ export function GoldenStory({
         <p className="m-0 mt-6 font-mono text-ds-label text-fg-secondary">
           {award.subtitle}
         </p>
-        <h2 className="m-0 mt-2 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(36px,min(5vw,8vh),80px)] text-page">
+        <h2 className="m-0 mt-2 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(36px,min(5vw,8vh)/var(--zoom),80px)] text-page">
           {award.name}
         </h2>
         <p className="m-0 mt-4 md:mt-5 text-ds-body-lg text-fg-secondary">
           The nominees are
         </p>
-        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[min(680px,72vh)]">
+        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[min(680px,72vh/var(--zoom))]">
           {all.map((e) => (
             <Tile
               key={key(e)}

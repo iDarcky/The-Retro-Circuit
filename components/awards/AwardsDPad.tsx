@@ -14,13 +14,25 @@ function root(): HTMLElement {
     return (document.querySelector('[data-scroll-root]') as HTMLElement | null) ?? document.documentElement;
 }
 
-/** The slide whose top is nearest the top of the screen. */
+/** Height of the sticky top bar as drawn. Measured, not assumed: wide screens zoom the page. */
+function barHeight(): number {
+    return document.querySelector('[data-awards-topbar]')?.getBoundingClientRect().height ?? 48;
+}
+
+/**
+ * The slide whose top is nearest the bottom of the top bar. Everything is measured with
+ * getBoundingClientRect so zoomed pages (wide screens, Firefox) use one set of units.
+ */
 function currentIndex(): number {
-    const r = root();
-    const top = r.scrollTop + 48; // the sticky top bar
+    const top = root().getBoundingClientRect().top + barHeight();
     let best = 0;
+    let bestGap = Infinity;
     slides().forEach((el, i) => {
-        if (Math.abs(el.offsetTop - top) < Math.abs(slides()[best].offsetTop - top)) best = i;
+        const gap = Math.abs(el.getBoundingClientRect().top - top);
+        if (gap < bestGap) {
+            best = i;
+            bestGap = gap;
+        }
     });
     return best;
 }
@@ -93,10 +105,11 @@ export function AwardsDPad() {
             // A slide taller than the screen (phone, hall of fame) scrolls normally until its edge.
             const cur = slides()[currentIndex()];
             const view = r.getBoundingClientRect();
-            if (cur && cur.offsetHeight > view.height - 48 + 8 && Date.now() >= until) {
-                const box = cur.getBoundingClientRect();
+            const bar = barHeight();
+            const box = cur?.getBoundingClientRect();
+            if (box && box.height > view.height - bar + 8 && Date.now() >= until) {
                 if (dir > 0 && box.bottom > view.bottom + 4) return;
-                if (dir < 0 && box.top < view.top + 48 - 4) return;
+                if (dir < 0 && box.top < view.top + bar - 4) return;
             }
             e.preventDefault();
             // Stay locked while wheel events keep coming (momentum), then wait for a new gesture.
