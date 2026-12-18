@@ -12,6 +12,7 @@ import { AwardsDPad } from '../../../components/awards/AwardsDPad';
 import { AwardsTopBar } from '../../../components/awards/AwardsTopBar';
 import { StoryProgress } from '../../../components/awards/StoryProgress';
 import { JumpLink } from '../../../components/awards/JumpLink';
+import { BackgroundTryout } from '../../../components/awards/BackgroundTryout';
 import { fetchYearStats } from '../../../lib/awards/year-stats';
 import { AwardStory, GoldenStory } from '../../../components/awards/AwardStory';
 import { buttonClass } from '../../../components/ds';
@@ -79,6 +80,7 @@ export default async function Awards2026Page() {
             <AwardsTopBar />
             <AwardsDPad />
             <StoryProgress />
+            <BackgroundTryout />
 
             <Slide id="opening" label="Opening">
                 <div className="md:hidden">
@@ -152,9 +154,43 @@ export default async function Awards2026Page() {
             />
             <Chapter id="circuit-specials" title="The Circuit specials" blurb="The less conventional ones." awards={E.specials} facts={facts} />
 
-            <Slide id="golden-d-pad" label="The Golden D-Pad" fill>
+            <Slide id="golden-d-pad" label="The Golden D-Pad" fill story={{ chapter: 'The finale', index: 0, total: 1 }}>
                 <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} />
             </Slide>
+
+            {year.list.length > 0 && (
+                <Slide id="every-handheld" label={`Every handheld of ${E.year}`}>
+                    <div className="md:col-span-12">
+                        <h2 className={sectionTitle}>Every handheld of {E.year}</h2>
+                        <p className="m-0 mt-3 text-ds-body-lg text-fg-secondary">
+                            All {year.list.length} we&apos;ve catalogued from this year, oldest first. Pick one for its full specs.
+                        </p>
+                    </div>
+                    <ul className="md:col-span-12 m-0 mt-6 md:mt-8 p-0 list-none grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 xl:grid-cols-5 pl-px pt-px">
+                        {year.list.map((h) => (
+                            <li key={h.slug} className="-ml-px -mt-px">
+                                <Link
+                                    href={`/consoles/${h.slug}`}
+                                    className="group flex items-center gap-3 h-full bg-surface-card border border-line hover:bg-surface-raised pr-3"
+                                >
+                                    <span className="grid place-items-center shrink-0 w-14 h-14 md:w-16 md:h-16 bg-surface-raised">
+                                        {h.image ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={h.image} alt="" loading="lazy" className="w-[82%] h-[82%] object-contain" />
+                                        ) : (
+                                            <span className="font-pixel text-[12px] text-line-strong">{h.name.slice(0, 2)}</span>
+                                        )}
+                                    </span>
+                                    <span className="min-w-0 py-2">
+                                        <span className="block font-mono text-[12px] text-fg-muted truncate">{h.brand}</span>
+                                        <span className="block text-ds-body font-semibold leading-tight group-hover:text-page">{h.name}</span>
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </Slide>
+            )}
 
             <Slide id="hall-of-fame" label="The hall of fame">
                 <h2 className={`md:col-span-12 ${sectionTitle}`}>The hall of fame</h2>

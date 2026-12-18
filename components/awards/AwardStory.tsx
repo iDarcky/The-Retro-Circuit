@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { ArrowUpRight, Crown, X } from "lucide-react";
 import Link from "../ui/HoverPrefetchLink";
 import type { Award, Entry } from "../../lib/awards/editions";
 import type { HandheldFacts } from "../../lib/awards/facts";
-import { REVEAL_SLIDE } from "./AwardsDPad";
+import { AWARDS_REPAINT, REVEAL_SLIDE } from "./AwardsDPad";
 import { Trophy } from "./Trophy";
 import { OwnerNote } from "./Slide";
 
@@ -46,24 +47,32 @@ export function Tile({
   facts,
   state,
   compact = false,
+  slim = false,
+  onGold = false,
 }: {
   entry: Entry;
   facts?: HandheldFacts;
   state: "idle" | "won" | "lost";
   compact?: boolean;
+  /** Narrower photo in the phone row layout (the Golden D-Pad has four rows to fit). */
+  slim?: boolean;
+  /** The tile sits on the gold slide: the winner turns dark instead of gold. */
+  onGold?: boolean;
 }) {
   const won = state === "won";
+  const winTone = onGold
+    ? "relative z-10 bg-surface-page border-surface-page text-fg motion-safe:animate-[awards-pop_0.5s_ease-out_both]"
+    : "relative z-10 bg-page border-page text-surface-page motion-safe:animate-[awards-pop_0.5s_ease-out_both]";
+  const winInk = onGold ? "text-page" : "text-surface-page";
   const row = !compact; // rows on phones, columns from md up
   return (
     <div
       className={`-ml-px -mt-px flex ${row ? "flex-row md:flex-col" : "flex-col"} border transition-[opacity,background-color] duration-500 motion-reduce:transition-none ${
-        won
-          ? "relative z-10 bg-page border-page text-surface-page motion-safe:animate-[awards-pop_0.5s_ease-out_both]"
-          : "bg-surface-card border-line text-fg"
-      } ${state === "lost" ? "opacity-35" : ""}`}
+        won ? winTone : "bg-surface-card border-line text-fg"
+      } ${state === "lost" ? (onGold ? "opacity-60" : "opacity-35") : ""}`}
     >
       <div
-        className={`relative aspect-[4/3] grid place-items-center overflow-hidden ${row ? "w-[38%] shrink-0 md:w-auto" : ""} ${won ? "bg-page" : "bg-surface-raised"}`}
+        className={`relative aspect-[4/3] grid place-items-center overflow-hidden ${row ? `${slim ? "w-[28%]" : "w-[38%]"} shrink-0 md:w-auto` : ""} ${won ? (onGold ? "bg-surface-page" : "bg-page") : "bg-surface-raised"}`}
       >
         {facts?.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -75,13 +84,13 @@ export function Tile({
           />
         ) : (
           <span
-            className={`font-pixel text-[clamp(18px,3vw,34px)] ${won ? "text-surface-page" : "text-line-strong"}`}
+            className={`font-pixel text-[clamp(18px,3vw,34px)] ${won ? winInk : "text-line-strong"}`}
           >
             {entry.name.slice(0, 2)}
           </span>
         )}
         {won && (
-          <span className={`${row ? "hidden md:flex" : "flex"} absolute top-0 left-0 right-0 items-center gap-2 h-7 md:h-8 px-2.5 md:px-3 bg-surface-page text-page font-mono text-[12px] md:text-ds-caption`}>
+          <span className={`${row ? "hidden md:flex" : "flex"} absolute top-0 left-0 right-0 items-center gap-2 h-7 md:h-8 px-2.5 md:px-3 font-mono text-[12px] md:text-ds-caption ${onGold ? "bg-page text-surface-page" : "bg-surface-page text-page"}`}>
             <Crown aria-hidden className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={2.5} />
             Winner
           </span>
@@ -89,14 +98,14 @@ export function Tile({
       </div>
       <div className={`p-2 md:p-3.5 min-h-[54px] md:min-h-[72px] ${row ? "flex-1 flex flex-col justify-center px-4 md:block md:px-3.5" : ""}`}>
         {won && row && (
-          <span className="md:hidden mb-1.5 inline-flex items-center gap-1.5 font-mono text-[12px]">
+          <span className={`md:hidden mb-1.5 inline-flex items-center gap-1.5 font-mono text-[12px] ${onGold ? "text-page" : ""}`}>
             <Crown aria-hidden className="w-3.5 h-3.5" strokeWidth={2.5} />
             Winner
           </span>
         )}
         {entry.brand && (
           <span
-            className={`block text-[12px] md:text-ds-caption font-mono ${won ? "text-surface-page" : "text-fg-muted"}`}
+            className={`block text-[12px] md:text-ds-caption font-mono ${won ? (onGold ? "text-fg-secondary" : "text-surface-page") : "text-fg-muted"}`}
           >
             {entry.brand}
           </span>
@@ -134,13 +143,19 @@ export function WhySheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center">
+  // Rendered on <body>: inside the Golden D-Pad slide it inherited the gold slide's dark text and
+  // was boxed in by the slide's entrance animation (an animated transform traps fixed elements).
+  // It carries the page colour along, since that is set on the page's root.
+  return createPortal(
+    <div
+      data-page="best"
+      className="fixed inset-0 z-[60] flex items-end justify-center text-fg font-sans"
+    >
       <button
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 bg-surface-page/80 cursor-default"
+        className="absolute inset-0 bg-[rgba(10,10,12,0.8)] cursor-default"
       />
       <div
         role="dialog"
@@ -250,7 +265,8 @@ export function WhySheet({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -370,7 +386,11 @@ export function AwardStory({
   );
 }
 
-/** The finale. The nominees, a drumroll line, then the whole slide turns gold. */
+/**
+ * The finale, laid out like the other awards (owner, 18 Dec): the title on top, the nominees below.
+ * Before the reveal it reads "And the Golden D-Pad goes to..."; on reveal the whole slide turns
+ * gold, the title becomes the winner, the winner's tile turns dark and pixel confetti falls.
+ */
 export function GoldenStory({
   id,
   award,
@@ -384,99 +404,86 @@ export function GoldenStory({
   const [sheet, setSheet] = useState(false);
   const winner = award.winners[0];
   const all = [...award.winners, ...award.nominees].sort(byName);
-  const f = winner.slug ? facts[winner.slug] : undefined;
+  const winners = new Set(award.winners.map(key));
+  const n = all.length;
+  const gridWidth = `min(100%, ${n * 330}px, calc(${n} * (100svh / var(--zoom) - 430px) * 4 / 3))`;
 
   useEffect(() => {
-    const el = document.getElementById(id);
-    el?.classList.toggle("awards-gold", revealed);
+    document.getElementById(id)?.classList.toggle("awards-gold", revealed);
+    // The fixed story bar switches to dark ink on the gold slide.
+    window.dispatchEvent(new Event(AWARDS_REPAINT));
   }, [id, revealed]);
-
-  if (!revealed) {
-    return (
-      <div className="my-auto w-full grid justify-items-center text-center">
-        <Trophy
-          finish="gold"
-          className="w-12 md:w-16 h-auto opacity-60 [@media(max-height:760px)]:hidden"
-          title="The Golden D-Pad trophy"
-        />
-        <p className="m-0 mt-6 font-mono text-ds-label text-fg-secondary">
-          {award.subtitle}
-        </p>
-        <h2 className="m-0 mt-2 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(36px,min(5vw,8vh)/var(--zoom),80px)] text-page">
-          {award.name}
-        </h2>
-        <p className="m-0 mt-4 md:mt-5 text-ds-body-lg text-fg-secondary">
-          The nominees are
-        </p>
-        <div className="mt-4 grid grid-cols-4 pl-px pt-px w-full max-w-[min(680px,64vh/var(--zoom))]">
-          {all.map((e) => (
-            <Tile
-              key={key(e)}
-              entry={e}
-              facts={e.slug ? facts[e.slug] : undefined}
-              state="idle"
-              compact
-            />
-          ))}
-        </div>
-        <p data-reveal-at className="m-0 mt-5 md:mt-6 text-[clamp(20px,2.4vw,32px)] font-bold tracking-[-0.02em]">
-          And the Golden D-Pad goes to...
-        </p>
-        <button
-          type="button"
-          onClick={() => setRevealed(true)}
-          className="mt-4 h-12 px-6 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
-        >
-          Open the envelope
-        </button>
-      </div>
-    );
-  }
 
   return (
     <>
-      <PixelConfetti />
-      <div className="my-auto w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center text-surface-page motion-safe:animate-[awards-rise_0.7s_ease-out_both]">
-        <div className="md:col-span-7">
-          <p className="m-0 font-mono text-ds-label">
-            {award.name} · {award.subtitle}
+      {revealed && <PixelConfetti />}
+      <div className="relative flex-1 flex flex-col justify-center">
+        <div className="w-full">
+          <p className={`m-0 flex items-center gap-3 font-mono text-ds-label ${revealed ? "" : "text-fg-secondary"}`}>
+            <Trophy finish="gold" className="w-6 h-auto" />
+            {revealed ? `${award.name} · ${award.subtitle}` : award.subtitle}
           </p>
-          <p className="m-0 mt-4 text-[clamp(20px,2.4vw,30px)] font-bold">
-            {winner.brand}
-          </p>
-          <p className="m-0 font-sans font-black tracking-[-0.055em] leading-[0.86] text-[clamp(64px,11vw,180px)]">
-            {winner.name}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => setSheet(true)}
-              className="h-11 px-5 bg-surface-page text-fg font-mono text-ds-label hover:bg-surface-raised"
-            >
-              Why it won
-            </button>
+          <h3
+            key={revealed ? "winner" : "award"}
+            className={`m-0 mt-3 md:mt-4 font-sans font-black tracking-[-0.045em] leading-[0.92] text-[clamp(36px,min(5.4vw,8.5svh/var(--zoom)),84px)] ${
+              revealed ? "motion-safe:animate-[awards-rise_0.6s_ease-out_both]" : "text-page"
+            }`}
+          >
+            {revealed ? (
+              <>
+                <span className="block font-bold text-[0.42em] tracking-[-0.02em] mb-1">{winner.brand}</span>
+                {winner.name}
+              </>
+            ) : (
+              award.name
+            )}
+          </h3>
+        </div>
+
+        <div
+          data-reveal-at
+          className="mt-6 md:mt-8 w-full md:w-[var(--grid-w)]"
+          style={{ "--grid-w": gridWidth } as CSSProperties}
+        >
+          <div className="flex items-end justify-between gap-3 mb-3">
+            <p className={`m-0 ${revealed ? "font-mono text-ds-caption" : "text-[clamp(16px,1.6vw,22px)] font-bold tracking-[-0.01em]"}`}>
+              {revealed ? "The winner" : "And the Golden D-Pad goes to..."}
+            </p>
+            {!revealed ? (
+              <button
+                type="button"
+                onClick={() => setRevealed(true)}
+                className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
+              >
+                Open the envelope
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSheet(true)}
+                className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-surface-page text-fg font-mono text-ds-label hover:bg-surface-raised motion-safe:animate-[awards-rise_0.4s_ease-out_both]"
+              >
+                Why it won
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 pl-px pt-px">
+            {all.map((e) => (
+              <Tile
+                key={key(e)}
+                entry={e}
+                facts={e.slug ? facts[e.slug] : undefined}
+                state={!revealed ? "idle" : winners.has(key(e)) ? "won" : "lost"}
+                onGold={revealed}
+                slim
+              />
+            ))}
           </div>
         </div>
-        <div className="md:col-span-5 grid place-items-center">
-          {f?.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={f.image}
-              alt={`${winner.brand} ${winner.name}`}
-              className="w-full max-w-[420px] aspect-square object-contain"
-            />
-          ) : (
-            <Trophy finish="gold" className="w-48 h-auto" />
-          )}
-        </div>
-        {sheet && (
-          <WhySheet
-            award={award}
-            facts={facts}
-            onClose={() => setSheet(false)}
-          />
-        )}
       </div>
+      {sheet && (
+        <WhySheet award={award} facts={facts} onClose={() => setSheet(false)} />
+      )}
     </>
   );
 }

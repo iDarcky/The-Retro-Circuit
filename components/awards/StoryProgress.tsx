@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AWARDS_REPAINT } from './AwardsDPad';
 
-type Place = { chapter: string; index: number; total: number };
+type Place = { chapter: string; index: number; total: number; gold: boolean };
 
 /**
  * The story bars, fixed under the top bar instead of scrolling with each slide. They show the
@@ -30,8 +31,8 @@ export function StoryProgress() {
             const chapter = el?.dataset.chapter;
             setPlace((prev) => {
                 if (!el || !chapter) return prev && null;
-                const next = { chapter, index: Number(el.dataset.index), total: Number(el.dataset.total) };
-                return prev && prev.chapter === next.chapter && prev.index === next.index ? prev : next;
+                const next = { chapter, index: Number(el.dataset.index), total: Number(el.dataset.total), gold: el.classList.contains('awards-gold') };
+                return prev && prev.chapter === next.chapter && prev.index === next.index && prev.gold === next.gold ? prev : next;
             });
         };
         const onScroll = () => {
@@ -40,7 +41,9 @@ export function StoryProgress() {
         read();
         root.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onScroll);
+        window.addEventListener(AWARDS_REPAINT, onScroll);
         return () => {
+            window.removeEventListener(AWARDS_REPAINT, onScroll);
             cancelAnimationFrame(raf);
             root.removeEventListener('scroll', onScroll);
             window.removeEventListener('resize', onScroll);
@@ -64,9 +67,11 @@ export function StoryProgress() {
                     <>
                         <div className="flex gap-1">
                             {Array.from({ length: shown.total }, (_, i) => (
-                                <span key={i} className="relative h-[3px] flex-1 bg-line-strong overflow-hidden">
+                                <span key={i} className={`relative h-[3px] flex-1 overflow-hidden ${shown.gold ? 'bg-[rgba(10,10,12,0.2)]' : 'bg-line-strong'}`}>
                                     <span
-                                        className={`absolute inset-y-0 left-0 ${i < shown.index ? 'w-full bg-fg-secondary' : i === shown.index ? 'w-full bg-page' : 'w-0'} ${
+                                        className={`absolute inset-y-0 left-0 ${
+                                            i < shown.index ? `w-full ${shown.gold ? 'bg-[rgba(10,10,12,0.55)]' : 'bg-fg-secondary'}` : i === shown.index ? `w-full ${shown.gold ? 'bg-surface-page' : 'bg-page'}` : 'w-0'
+                                        } ${
                                             i === shown.index ? 'motion-safe:animate-[awards-fill_0.45s_ease-out_both]' : ''
                                         }`}
                                         // Restart the fill each time this bar becomes the lit one.
@@ -75,7 +80,7 @@ export function StoryProgress() {
                                 </span>
                             ))}
                         </div>
-                        <p className="m-0 mt-3 font-mono text-ds-caption text-fg-muted">
+                        <p className={`m-0 mt-3 font-mono text-ds-caption ${shown.gold ? 'text-[rgba(10,10,12,0.7)]' : 'text-fg-muted'}`}>
                             {shown.chapter} · {String(shown.index + 1).padStart(2, '0')} / {String(shown.total).padStart(2, '0')}
                         </p>
                     </>

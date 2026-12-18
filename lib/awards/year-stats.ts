@@ -16,12 +16,23 @@ type Variant = {
     display_tech: string | null;
     second_screen_size: number | string | null;
 };
-type Row = { name: string; manufacturer: { name: string } | { name: string }[] | null; console_variants: Variant[] };
+type Row = { name: string; slug: string; image_url: string | null; manufacturer: { name: string } | { name: string }[] | null; console_variants: Variant[] };
+
+/** One handheld of the year, for the "Every handheld of the year" slide. */
+export interface YearHandheld {
+    name: string;
+    brand: string;
+    slug: string;
+    image?: string;
+    released: string;
+}
 
 export interface YearStats {
     /** Published handhelds that shipped in the window. */
     count: number;
     stats: YearStat[];
+    /** The same handhelds, oldest release first. */
+    list: YearHandheld[];
 }
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -29,9 +40,9 @@ const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 export async function fetchYearStats(from: string, to: string, fallback: YearStat[]): Promise<YearStats> {
     const { data, error } = await supabaseAnon
         .from('consoles')
-        .select('name, manufacturer(name), console_variants(is_default, release_date, price_launch_usd, weight_g, display_type, display_tech, second_screen_size)')
+        .select('name, slug, image_url, manufacturer(name), console_variants(is_default, release_date, price_launch_usd, weight_g, display_type, display_tech, second_screen_size)')
         .eq('status', 'published');
-    if (error || !data) return { count: 0, stats: fallback };
+    if (error || !data) return { count: 0, stats: fallback, list: [] };
 
     const year = (data as unknown as Row[]).flatMap((r) => {
         const v = r.console_variants.find((x) => x.is_default) ?? r.console_variants[0];
@@ -39,6 +50,10 @@ export async function fetchYearStats(from: string, to: string, fallback: YearSta
         const m = Array.isArray(r.manufacturer) ? r.manufacturer[0] : r.manufacturer;
         return [{
             name: `${m?.name ?? ''} ${r.name}`.trim(),
+            model: r.name,
+            slug: r.slug,
+            image: r.image_url ?? undefined,
+            released: v.release_date,
             brand: m?.name ?? '',
             price: v.price_launch_usd != null ? Number(v.price_launch_usd) : null,
             weight: v.weight_g,
@@ -46,7 +61,7 @@ export async function fetchYearStats(from: string, to: string, fallback: YearSta
             dual: v.second_screen_size != null && Number(v.second_screen_size) > 0,
         }];
     });
-    if (!year.length) return { count: 0, stats: fallback };
+    if (!year.length) return { count: 0, stats: fallback, list: [] };
 
     const byBrand = new Map<string, number>();
     year.forEach((h) => h.brand && byBrand.set(h.brand, (byBrand.get(h.brand) ?? 0) + 1));
@@ -66,5 +81,9 @@ export async function fetchYearStats(from: string, to: string, fallback: YearSta
         weighed[0] ? { value: `${weighed[0].weight} g`, label: `lightest: ${weighed[0].name}` } : null,
     ].filter((s): s is YearStat => !!s);
 
-    return { count: year.length, stats };
+    const list = [...year]
+        .sort((a, b) => a.released.localeCompare(b.released) || a.name.localeCompare(b.name))
+        .map((h) => ({ name: h.model, brand: h.brand, slug: h.slug, image: h.image, released: h.released }));
+
+    return { count: year.length, stats, list };
 }

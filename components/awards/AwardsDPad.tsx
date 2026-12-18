@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 /** Fired by the d-pad's middle button: the slide with this id reveals its winner. */
 export const REVEAL_SLIDE = 'awards:reveal';
 
+/** A slide changed colour (the Golden D-Pad turning gold): the fixed story bar re-reads it. */
+export const AWARDS_REPAINT = 'awards:repaint';
+
 function slides(): HTMLElement[] {
     return Array.from(document.querySelectorAll<HTMLElement>('[data-awards-slide]'));
 }

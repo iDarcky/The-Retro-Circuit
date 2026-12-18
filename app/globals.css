@@ -360,6 +360,16 @@ html { --zoom: 1; }
   background-size: 22px 22px;
   background-position: center top;
 }
+/* Background options for the owner to try on the preview (?bg=b|c|d, see BackgroundTryout). */
+[data-bg="b"] .awards-slide:not(.awards-gold) { background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 4px); background-size: auto; }
+[data-bg="c"] .awards-slide:not(.awards-gold) {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+[data-bg="d"] .awards-slide:not(.awards-gold) {
+  background-image: linear-gradient(to top, rgba(10, 10, 12, 0) 0%, #0a0a0c 70%), conic-gradient(rgba(250, 204, 21, 0.1) 25%, transparent 0 50%, rgba(250, 204, 21, 0.1) 0 75%, transparent 0);
+  background-size: 100% 100%, 8px 8px;
+}
 /* Snapping on every screen size (owner, 18 Dec: wanted it back on phones too). One section per stop. */
 .awards-scroll { scroll-snap-type: y mandatory; scroll-padding-top: 48px; }
 .awards-slide { scroll-snap-align: start; }
