@@ -307,7 +307,7 @@ export function AwardStory({
         : "grid-cols-1";
 
   return (
-    <div className="md:col-span-12 flex flex-col h-full">
+    <div className="flex-1 flex flex-col">
       <StoryBars index={index} total={total} />
       <p className="m-0 mt-4 font-mono text-ds-caption text-fg-muted">
         {chapter} · {String(index + 1).padStart(2, "0")} /{" "}
@@ -419,7 +419,7 @@ export function GoldenStory({
 
   if (!revealed) {
     return (
-      <div className="md:col-span-12 self-center grid justify-items-center text-center">
+      <div className="my-auto w-full grid justify-items-center text-center">
         <Trophy
           finish="gold"
           className="w-12 md:w-16 h-auto opacity-60 [@media(max-height:760px)]:hidden"
@@ -461,7 +461,7 @@ export function GoldenStory({
   return (
     <>
       <PixelConfetti />
-      <div className="md:col-span-12 self-center grid grid-cols-1 md:grid-cols-12 gap-8 items-center text-surface-page motion-safe:animate-[awards-rise_0.7s_ease-out_both]">
+      <div className="my-auto w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center text-surface-page motion-safe:animate-[awards-rise_0.7s_ease-out_both]">
         <div className="md:col-span-7">
           <p className="m-0 font-mono text-ds-label">
             {award.name} · {award.subtitle}

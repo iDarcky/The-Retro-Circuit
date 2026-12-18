@@ -21,8 +21,10 @@ export function Slide({
     return (
         <section id={id} aria-label={label} data-awards-slide className={`awards-slide relative flex flex-col ${fill ? 'awards-story' : ''} ${className}`}>
             <div
-                className={`flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
-                    fill ? 'content-stretch pt-10 pb-14 md:py-8' : 'content-center py-12 md:py-16'
+                className={`flex-1 w-full max-w-[1320px] mx-auto px-4 md:px-10 ${
+                    fill
+                        ? 'flex flex-col pt-10 pb-14 md:py-8'
+                        : 'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-x-6 md:gap-y-0 content-center py-12 md:py-16'
                 }`}
             >
                 {children}
