@@ -118,11 +118,11 @@ export interface VisitorPeriod {
     articles: ArticleViews[];
 }
 
-/** One written page: an article (/news/...) or a buying guide (/best/...). */
+/** One written page: an article (/news/...), a buying guide (/best/...) or an awards page (/awards/2026). */
 export interface ArticleViews { path: string; title: string; count: number }
 
-/** Articles and guides are the pages people write by hand; everything else is catalogue. */
-const ARTICLE_PATH = /^\/(news|best)\/[^/?#]+\/?$/;
+/** Articles, guides and the yearly awards are the pages people write by hand; everything else is catalogue. */
+const ARTICLE_PATH = /^\/(news|best|awards)\/[^/?#]+\/?$/;
 const articlesOf = (hits: any): ArticleViews[] =>
     (hits?.hits || [])
         .filter((h: any) => ARTICLE_PATH.test(h.path || ''))
