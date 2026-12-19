@@ -38,16 +38,15 @@ export function AwardsCard({ d }: { d: AwardsCardData }) {
         <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: C.page, color: C.fg, fontFamily: 'Geist' }}>
             <RainbowBar height={10} />
             <div style={{ display: 'flex', flex: 1 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '40px 56px 44px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                {/* The words sit centred on the card's height, level with the trophy; the site mark stays top left. */}
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', position: 'relative', flex: 1, padding: '0 56px' }}>
+                    <div style={{ display: 'flex', position: 'absolute', left: 56, top: 40 }}>
                         <BrandMark accent={GOLD} size={18} />
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
-                        <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 24, color: C.fgSecondary, marginBottom: 18 }}>The Retro Circuit&apos;s</div>
-                        <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 54, lineHeight: 1.3, color: GOLD }}>Golden D-Pad</div>
-                        <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 54, lineHeight: 1.3 }}>{`Awards ${d.year}`}</div>
-                        <div style={{ display: 'flex', marginTop: 22, fontSize: 34, fontWeight: 600, letterSpacing: -0.5, color: C.fgSecondary }}>{d.tagline}</div>
-                    </div>
+                    <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 24, color: C.fgSecondary, marginBottom: 18 }}>The Retro Circuit&apos;s</div>
+                    <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 54, lineHeight: 1.3, color: GOLD }}>Golden D-Pad</div>
+                    <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 54, lineHeight: 1.3 }}>{`Awards ${d.year}`}</div>
+                    <div style={{ display: 'flex', marginTop: 22, fontSize: 34, fontWeight: 600, letterSpacing: -0.5, color: C.fgSecondary }}>{d.tagline}</div>
                     <div style={{ display: 'flex', gap: 10, marginTop: 34 }}>
                         {d.facts.map((f) => (
                             <div key={f} style={{ display: 'flex', border: `1px solid ${C.line}`, background: C.card, padding: '7px 12px', fontFamily: 'GeistMono', fontSize: 20, color: C.fgSecondary }}>{f}</div>
