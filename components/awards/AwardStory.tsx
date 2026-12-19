@@ -115,6 +115,7 @@ export function Tile({
   compact = false,
   slim = false,
   onGold = false,
+  className = "",
 }: {
   entry: Entry;
   facts?: HandheldFacts;
@@ -124,6 +125,7 @@ export function Tile({
   slim?: boolean;
   /** The tile sits on the gold slide: the winner turns dark instead of gold. */
   onGold?: boolean;
+  className?: string;
 }) {
   const won = state === "won";
   const image = entry.image ?? facts?.image;
@@ -134,7 +136,7 @@ export function Tile({
   const row = !compact; // rows on phones, columns from md up
   return (
     <div
-      className={`-ml-px -mt-px flex ${row ? "flex-row md:flex-col" : "flex-col"} border transition-[opacity,background-color] duration-500 motion-reduce:transition-none ${
+      className={`${className} -ml-px -mt-px flex ${row ? "flex-row md:flex-col" : "flex-col"} border transition-[opacity,background-color] duration-500 motion-reduce:transition-none ${
         won ? winTone : "bg-surface-card border-line text-fg"
       } ${state === "lost" ? (onGold ? "opacity-60" : "opacity-35") : ""}`}
     >
@@ -192,17 +194,210 @@ export function Tile({
   );
 }
 
+/** The handful of facts shown for a winner: on the slide after the reveal and in the details sheet. */
+function factRows(f: HandheldFacts | undefined, withWeight = true): [string, string][] {
+  if (!f) return [];
+  return (
+    [
+      ["Launch price", f.price != null ? `$${f.price.toLocaleString("en-US")}` : null],
+      ["Chip", f.chip],
+      ["Screen", f.screen != null ? `${f.screen} in` : null],
+      ["Weight", withWeight && f.weight != null ? `${f.weight} g` : null],
+      [
+        "Released",
+        f.released ? new Date(f.released).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : null,
+      ],
+    ] as [string, string | null | undefined][]
+  ).filter((r): r is [string, string] => !!r[1]);
+}
+
+/**
+ * The owner's "why it won" words. Without them, previews show where the words go and the live
+ * site shows nothing, so an unwritten award never shows a placeholder to visitors.
+ */
+function WhyWords({ award, preview, placeholder, className = "" }: { award: Award; preview: boolean; placeholder: string; className?: string }) {
+  if (award.why?.length) {
+    return (
+      <div className={className}>
+        {award.why.map((p, i) => (
+          <p key={i} className="m-0 mb-3 last:mb-0">
+            {p}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  return preview ? <OwnerNote>{placeholder}</OwnerNote> : null;
+}
+
+const WHY_PLACEHOLDER = "Your words go here: two or three sentences on why it won.";
+
+/**
+ * What shows beside the winner once it has moved to the middle: its facts on one side, why it
+ * won on the other. `side` lays the pair out left and right from md up, above and below on phones.
+ */
+function FactsBlock({ rows, gold, note }: { rows: [string, string][]; gold: boolean; note?: string }) {
+  if (!rows.length && !note) return null;
+  return (
+    <div className="w-full">
+      <p className={`m-0 mb-1.5 md:mb-3 font-mono text-[12px] md:text-ds-caption ${gold ? "text-surface-page/70" : "text-page"}`}>The facts</p>
+      {note && <p className={`m-0 font-semibold text-ds-body ${gold ? "text-surface-page" : "text-fg"}`}>{note}</p>}
+      <dl className="m-0 grid grid-cols-2 md:grid-cols-1 gap-x-4 gap-y-1 md:gap-y-2.5">
+        {rows.map(([k, v], i) => (
+          <div key={k} className={`min-w-0 ${i >= 2 ? "max-md:[@media(max-height:620px)]:hidden" : ""}`}>
+            <dt className={`font-mono text-[11px] md:text-ds-caption ${gold ? "text-surface-page/60" : "text-fg-muted"}`}>{k}</dt>
+            <dd className={`m-0 truncate text-[13px] md:text-ds-body ${gold ? "text-surface-page" : "text-fg"}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function WhyBlock({ award, preview, gold, placeholder }: { award: Award; preview: boolean; gold: boolean; placeholder: string }) {
+  if (!award.why?.length && !preview) return null;
+  return (
+    <div className="w-full">
+      <p className={`m-0 mb-1.5 md:mb-3 font-mono text-[12px] md:text-ds-caption ${gold ? "text-surface-page/70" : "text-page"}`}>Why it won</p>
+      <WhyWords
+        award={award}
+        preview={preview}
+        placeholder={placeholder}
+        className={`text-[14px] leading-snug md:text-ds-body md:leading-relaxed line-clamp-4 max-md:[@media(max-height:620px)]:line-clamp-3 md:line-clamp-[9] ${gold ? "text-surface-page" : "text-fg-secondary"}`}
+      />
+    </div>
+  );
+}
+
+/**
+ * The nominees, and the reveal (owner, 19 Dec): the other nominees fade away, the winner glides
+ * to the middle, then its facts appear on one side and why it won on the other. Every tile keeps
+ * its place in the grid, so nothing on the slide jumps; the winner only moves by a transform,
+ * measured from the tiles' layout slots (offsetLeft/Top ignore transforms) and re-measured on
+ * resize. With reduced motion it all simply appears.
+ */
+function RevealStage({
+  award,
+  entries,
+  revealed,
+  facts,
+  preview,
+  gold = false,
+  slim = false,
+  cols,
+  placeholder = WHY_PLACEHOLDER,
+}: {
+  award: Award;
+  entries: Entry[];
+  revealed: boolean;
+  facts: Record<string, HandheldFacts>;
+  preview: boolean;
+  gold?: boolean;
+  slim?: boolean;
+  /** Grid columns from md up, e.g. "md:grid-cols-3". */
+  cols: string;
+  placeholder?: string;
+}) {
+  const grid = useRef<HTMLDivElement>(null);
+  const winnerKeys = new Set(award.winners.map(key));
+  const n = entries.length;
+  const winIdx = entries.findIndex((e) => winnerKeys.has(key(e)));
+  // One winner among nominees: the spotlight. Anything else just marks the winners.
+  const stage = award.winners.length === 1 && winIdx >= 0 && n > 1;
+  const winner = award.winners[0];
+  const f = winner?.slug ? facts[winner.slug] : undefined;
+
+  useEffect(() => {
+    const el = grid.current;
+    if (!el || !stage) return;
+    if (!revealed) {
+      for (const v of ["--wx", "--wy", "--fl", "--fr", "--ft", "--fb"]) el.style.removeProperty(v);
+      return;
+    }
+    const place = () => {
+      const slots = Array.from(el.querySelectorAll<HTMLElement>(":scope > [data-slot]"));
+      const w = slots[winIdx];
+      if (!w) return;
+      // A row of tiles (md up) centres the winner across; a column (phones) centres it down.
+      const across = slots.some((x) => x.offsetLeft !== slots[0].offsetLeft);
+      const left = across ? (el.clientWidth - w.offsetWidth) / 2 : w.offsetLeft;
+      const top = across ? w.offsetTop : (el.clientHeight - w.offsetHeight) / 2;
+      el.style.setProperty("--wx", `${left - w.offsetLeft}px`);
+      el.style.setProperty("--wy", `${top - w.offsetTop}px`);
+      // The space left on each side of the winner, for its facts and its words. The winner's
+      // tile can be taller than the others (its name is bigger), so this is measured, not shared out.
+      el.style.setProperty("--fl", `${left}px`);
+      el.style.setProperty("--fr", `${el.clientWidth - left - w.offsetWidth}px`);
+      el.style.setProperty("--ft", `${top}px`);
+      el.style.setProperty("--fb", `${el.clientHeight - top - w.offsetHeight}px`);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [revealed, stage, winIdx]);
+
+  const flank = "absolute flex flex-col justify-center overflow-hidden max-md:inset-x-0 md:inset-y-0 motion-safe:animate-[awards-rise_0.5s_ease-out_0.75s_both]";
+  return (
+    <div
+      ref={grid}
+      className={`relative grid grid-cols-1 ${cols} pl-px pt-px`}
+    >
+      {entries.map((e, i) => {
+        const won = winnerKeys.has(key(e));
+        const gone = revealed && stage && !won;
+        return (
+          <div
+            key={key(e)}
+            data-slot
+            aria-hidden={gone || undefined}
+            className={`flex min-w-0 ${
+              stage
+                ? won
+                  ? "relative z-10 transition-transform duration-700 delay-150 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+                  : "transition-opacity duration-500 motion-reduce:transition-none"
+                : ""
+            } ${gone ? "opacity-0 pointer-events-none" : ""}`}
+            style={stage && i === winIdx ? { transform: "translate(var(--wx, 0px), var(--wy, 0px))" } : undefined}
+          >
+            <Tile
+              entry={e}
+              facts={e.slug ? facts[e.slug] : undefined}
+              state={!revealed ? "idle" : won ? "won" : "lost"}
+              onGold={gold && revealed}
+              slim={slim}
+              className="flex-1 min-w-0"
+            />
+          </div>
+        );
+      })}
+      {revealed && stage && (
+        <>
+          <div className={`${flank} max-md:justify-end max-md:top-0 max-md:h-[var(--ft,33%)] max-md:pb-2 md:left-0 md:w-[var(--fl,33%)] md:pr-6 md:items-end md:text-right`}>
+            <FactsBlock rows={factRows(f, false).slice(0, 4)} gold={gold} note={winner.note} />
+          </div>
+          <div className={`${flank} max-md:justify-start max-md:bottom-0 max-md:h-[var(--fb,33%)] max-md:pt-2 md:right-0 md:w-[var(--fr,33%)] md:pl-6`}>
+            <WhyBlock award={award} preview={preview} gold={gold} placeholder={placeholder} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** The bottom sheet: why it won (owner's words), the facts, a link to the page. */
 export function WhySheet({
   award,
   facts,
   onClose,
   label = "Why it won",
-  placeholder = "Your words go here: two or three sentences on why it won.",
+  placeholder = WHY_PLACEHOLDER,
+  preview = false,
 }: {
   award: Award;
   facts: Record<string, HandheldFacts>;
   onClose: () => void;
+  /** Preview deployments show where unwritten words go; the live site leaves them out. */
+  preview?: boolean;
   /** The sheet's heading, e.g. "In the hall of fame". */
   label?: string;
   placeholder?: string;
@@ -256,28 +451,7 @@ export function WhySheet({
           </p>
           {award.winners.map((w) => {
             const f = w.slug ? facts[w.slug] : undefined;
-            const rows = f
-              ? ([
-                  [
-                    "Launch price",
-                    f.price != null
-                      ? `$${f.price.toLocaleString("en-US")}`
-                      : null,
-                  ],
-                  ["Chip", f.chip],
-                  ["Screen", f.screen != null ? `${f.screen} in` : null],
-                  ["Weight", f.weight != null ? `${f.weight} g` : null],
-                  [
-                    "Released",
-                    f.released
-                      ? new Date(f.released).toLocaleDateString("en-GB", {
-                          month: "long",
-                          year: "numeric",
-                        })
-                      : null,
-                  ],
-                ].filter((r) => r[1]) as [string, string][])
-              : [];
+            const rows = factRows(f);
             return (
               <div key={key(w)} className="mt-3">
                 <p className="m-0 text-[clamp(28px,4vw,44px)] font-black tracking-[-0.03em] leading-none">
@@ -322,18 +496,7 @@ export function WhySheet({
             );
           })}
           <div className="mt-7">
-            {award.why?.length ? (
-              award.why.map((p, i) => (
-                <p
-                  key={i}
-                  className="m-0 mb-4 text-ds-body-lg text-fg-secondary"
-                >
-                  {p}
-                </p>
-              ))
-            ) : (
-              <OwnerNote>{placeholder}</OwnerNote>
-            )}
+            <WhyWords award={award} preview={preview} placeholder={placeholder} className="text-ds-body-lg text-fg-secondary" />
           </div>
           {award.winners[0]?.slug && (
             <Link
@@ -354,9 +517,10 @@ export function WhySheet({
 }
 
 /**
- * One award as a full-screen story: bars on top, the award's name big on the left, the
- * nominees as photo tiles on the right. Reveal turns the winner's tile gold and dims the rest;
- * "Why it won" then opens the sheet.
+ * One award as a full-screen story: the award's name big on top, the nominees as photo tiles
+ * below. Reveal (owner, 19 Dec): the other nominees fade, the winner glides to the middle, and
+ * its facts and why it won appear beside it. A one-pick award opens its seal the same way, with
+ * the words beside the winner. "Details" opens the sheet with the shops and the full specs link.
  */
 export function AwardStory({
   id,
@@ -365,6 +529,7 @@ export function AwardStory({
   total,
   chapter,
   facts,
+  preview = false,
 }: {
   id: string;
   award: Award;
@@ -372,6 +537,8 @@ export function AwardStory({
   total: number;
   chapter: string;
   facts: Record<string, HandheldFacts>;
+  /** A preview deployment: unwritten words show where they go. */
+  preview?: boolean;
 }) {
   const [revealed, setRevealed] = useReveal(id);
   const [sheet, setSheet] = useState(false);
@@ -383,8 +550,10 @@ export function AwardStory({
   const entries = sealed
     ? award.winners
     : [...award.winners, ...award.nominees].sort(byName);
-  const winners = new Set(award.winners.map(key));
-  const n = sealed && !revealed ? 1 : entries.length;
+  const single = award.winners[0];
+  const singleFacts = award.winners.length === 1 && single?.slug ? facts[single.slug] : undefined;
+  // A sealed award, once open, sets its winner(s) beside a column of words.
+  const n = sealed ? (revealed ? entries.length + 1 : 1) : entries.length;
   // The tiles take the width the screen's height allows: each tile is a 4:3 photo plus about
   // 72px of name, under roughly 360px of bars, title and buttons. Capped at 400px a tile.
   const gridWidth = `min(100%, ${n * 400}px, calc(${n} * (100svh / var(--zoom) - 430px) * 4 / 3))`;
@@ -436,7 +605,7 @@ export function AwardStory({
                 onClick={openSheet}
                 className="shrink-0 h-10 md:h-11 px-4 md:px-5 border border-fg-muted font-mono text-ds-label hover:bg-fg hover:text-surface-page"
               >
-                Why it won
+                Details
               </button>
               <ShareButton id={id} title={`${award.name} · The Retro Circuit's Golden D-Pad Awards`} />
             </span>
@@ -449,19 +618,25 @@ export function AwardStory({
               Sealed until the reveal
             </span>
           </div>
-        ) : (
-          <div
-            className={`grid grid-cols-1 ${entries.length >= 3 ? "md:grid-cols-3" : entries.length === 2 ? "md:grid-cols-2" : ""} pl-px pt-px`}
-          >
+        ) : sealed ? (
+          <div className={`grid grid-cols-1 ${entries.length > 1 ? "md:grid-cols-3" : "md:grid-cols-2"} pl-px pt-px`}>
             {entries.map((e) => (
-              <Tile
-                key={key(e)}
-                entry={e}
-                facts={e.slug ? facts[e.slug] : undefined}
-                state={!revealed ? "idle" : winners.has(key(e)) ? "won" : "lost"}
-              />
+              <Tile key={key(e)} entry={e} facts={e.slug ? facts[e.slug] : undefined} state="won" />
             ))}
+            <div className="min-w-0 flex flex-col justify-center gap-4 md:gap-6 pt-4 md:pt-0 md:pl-6 motion-safe:animate-[awards-rise_0.5s_ease-out_0.35s_both]">
+              <WhyBlock award={award} preview={preview} gold={false} placeholder={WHY_PLACEHOLDER} />
+              {singleFacts && <FactsBlock rows={factRows(singleFacts, false).slice(0, 4)} gold={false} />}
+            </div>
           </div>
+        ) : (
+          <RevealStage
+            award={award}
+            entries={entries}
+            revealed={revealed}
+            facts={facts}
+            preview={preview}
+            cols={entries.length >= 3 ? "md:grid-cols-3" : entries.length === 2 ? "md:grid-cols-2" : ""}
+          />
         )}
       </div>
       <span className="sr-only">
@@ -471,31 +646,36 @@ export function AwardStory({
         {revealed ? `${award.winners.length > 1 ? "The winners" : "The winner"}: ${names(award.winners)}` : ""}
       </p>
       {sheet && (
-        <WhySheet award={award} facts={facts} onClose={() => setSheet(false)} />
+        <WhySheet award={award} facts={facts} preview={preview} onClose={() => setSheet(false)} />
       )}
     </div>
   );
 }
 
+const GOLDEN_PLACEHOLDER =
+  "Your words go here: why it's the handheld of the year. Worth saying why it beats the Pocket Nova overall, since the Nova won best display and best retro performance.";
+
 /**
  * The finale, laid out like the other awards (owner, 18 Dec): the title on top, the nominees below.
  * Before the reveal it reads "And the Golden D-Pad goes to..."; on reveal the whole slide turns
- * gold, the title becomes the winner, the winner's tile turns dark and pixel confetti falls.
+ * gold, the title becomes the winner, pixel confetti falls, and the winner glides to the middle
+ * with its facts and why it won beside it.
  */
 export function GoldenStory({
   id,
   award,
   facts,
+  preview = false,
 }: {
   id: string;
   award: Award;
   facts: Record<string, HandheldFacts>;
+  preview?: boolean;
 }) {
   const [revealed, setRevealed] = useReveal(id);
   const [sheet, setSheet] = useState(false);
   const winner = award.winners[0];
   const all = [...award.winners, ...award.nominees].sort(byName);
-  const winners = new Set(award.winners.map(key));
   const n = all.length;
   const openSheet = () => {
     trackAwards(`why-${id}`);
@@ -564,24 +744,23 @@ export function GoldenStory({
                   onClick={openSheet}
                   className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-surface-page text-fg font-mono text-ds-label hover:bg-surface-raised"
                 >
-                  Why it won
+                  Details
                 </button>
                 <ShareButton id={id} tone="dark" title={`${award.name} · The Retro Circuit's Golden D-Pad Awards`} />
               </span>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 pl-px pt-px">
-            {all.map((e) => (
-              <Tile
-                key={key(e)}
-                entry={e}
-                facts={e.slug ? facts[e.slug] : undefined}
-                state={!revealed ? "idle" : winners.has(key(e)) ? "won" : "lost"}
-                onGold={revealed}
-                slim
-              />
-            ))}
-          </div>
+          <RevealStage
+            award={award}
+            entries={all}
+            revealed={revealed}
+            facts={facts}
+            preview={preview}
+            gold
+            slim
+            cols="md:grid-cols-4"
+            placeholder={GOLDEN_PLACEHOLDER}
+          />
         </div>
       </div>
       <p className="sr-only" aria-live="polite">
@@ -591,8 +770,9 @@ export function GoldenStory({
         <WhySheet
           award={award}
           facts={facts}
+          preview={preview}
           onClose={() => setSheet(false)}
-          placeholder="Your words go here: why it's the handheld of the year. Worth saying why it beats the Pocket Nova overall, since the Nova won best display and best retro performance."
+          placeholder={GOLDEN_PLACEHOLDER}
         />
       )}
     </>

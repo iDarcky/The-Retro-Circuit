@@ -31,6 +31,9 @@ export const metadata: Metadata = {
     robots: E.live ? undefined : { index: false, follow: false },
 };
 
+/** Preview deployments (and local dev) show where unwritten words go; the live site leaves them out. */
+const PREVIEW = process.env.VERCEL_ENV !== 'production';
+
 const sectionTitle = 'm-0 font-pixel text-[clamp(16px,2.2vw,26px)] leading-[1.45]';
 
 /** Where "let us know" and "send us your picks" go. */
@@ -87,7 +90,7 @@ function Chapter({ id, title, blurb, awards, facts }: { id: string; title: strin
             </Slide>
             {awards.map((a, i) => (
                 <Slide key={a.id} id={a.id} label={a.name} fill story={{ chapter: title, index: i, total: awards.length }}>
-                    <AwardStory id={a.id} award={a} index={i} total={awards.length} chapter={title} facts={facts} />
+                    <AwardStory id={a.id} award={a} index={i} total={awards.length} chapter={title} facts={facts} preview={PREVIEW} />
                 </Slide>
             ))}
         </>
@@ -190,7 +193,7 @@ export default async function Awards2026Page() {
             <Chapter id="circuit-specials" title="The Circuit specials" blurb="The less conventional ones." awards={E.specials} facts={facts} />
 
             <Slide id="golden-d-pad" label="The Golden D-Pad" fill story={{ chapter: 'The finale', index: 0, total: 1 }}>
-                <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} />
+                <GoldenStory id="golden-d-pad" award={E.goldenDPad} facts={facts} preview={PREVIEW} />
             </Slide>
 
             {/* Every winner on one screen, made to be screenshotted and shared. */}
@@ -278,7 +281,7 @@ export default async function Awards2026Page() {
                         <p key={i} className={`m-0 ${i ? 'mt-3 text-ds-body' : 'text-ds-body-lg'} text-fg-secondary`}>{p}</p>
                     ))}
                 </div>
-                <HallOfFame entries={HALL_OF_FAME} nextYear={E.year + 1} facts={facts} />
+                <HallOfFame entries={HALL_OF_FAME} nextYear={E.year + 1} facts={facts} preview={PREVIEW} />
                 <div className="md:col-span-12 mt-10 flex flex-wrap gap-3">
                     <JumpLink to="opening" className={buttonClass('outline')}>Back to the top</JumpLink>
                     <Link href="/consoles" className={buttonClass('outline')}>All handhelds</Link>

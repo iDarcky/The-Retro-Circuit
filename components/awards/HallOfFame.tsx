@@ -11,7 +11,7 @@ import { Trophy } from './Trophy';
  * The hall of fame cards. A card opens a details sheet (facts, the owner's words, a link to the
  * full specs) instead of leaving the page (owner, 18 Dec). The next year's card waits, greyed out.
  */
-export function HallOfFame({ entries, nextYear, facts }: { entries: HallOfFameEntry[]; nextYear: number; facts: Record<string, HandheldFacts> }) {
+export function HallOfFame({ entries, nextYear, facts, preview = false }: { entries: HallOfFameEntry[]; nextYear: number; facts: Record<string, HandheldFacts>; preview?: boolean }) {
     const [open, setOpen] = useState<HallOfFameEntry | null>(null);
 
     return (
@@ -63,6 +63,7 @@ export function HallOfFame({ entries, nextYear, facts }: { entries: HallOfFameEn
                     }}
                     facts={facts}
                     label="In the hall of fame"
+                    preview={preview}
                     placeholder="Your words go here: why this handheld belongs in the hall of fame."
                     onClose={() => setOpen(null)}
                 />
