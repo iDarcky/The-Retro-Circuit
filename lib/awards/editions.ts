@@ -1,0 +1,236 @@
+/**
+ * The Retro Circuit's Golden D-Pad Awards: one entry per yearly edition.
+ *
+ * Words, picks and numbers all live here so the page code never needs touching to change them.
+ * The intro, disclaimer, year text and every `why` are the owner's own words. Winners are the owner's picks;
+ * the other nominees on each card are suggestions for the owner to keep or swap.
+ */
+
+export type TrophyFinish = 'gold' | 'silver' | 'neon' | 'bronze';
+
+export interface YearStat {
+    value: string;
+    label: string;
+}
+
+/** A handheld (or a brand) on an award card. `slug` links to its console page. */
+export interface Entry {
+    name: string;
+    brand?: string;
+    slug?: string;
+    /** A short line under the name, e.g. "Most devices". */
+    note?: string;
+    /**
+     * Our own photo for this handheld, e.g. '/awards/2026/retroid-pocket-6.webp' (a file in
+     * public/awards/2026/). Without one, the console's catalogue image is used.
+     */
+    image?: string;
+}
+
+export interface Award {
+    id: string;
+    name: string;
+    /** The plain-words meaning, e.g. "Manufacturer of the year". */
+    subtitle?: string;
+    /** One winner, or more than one when the award is shared. */
+    winners: Entry[];
+    /** Shown alongside the winner before the reveal. Empty for single-pick specials. */
+    nominees: Entry[];
+    /** Why it won, in the owner's words. Shown in the "Why it won" sheet after the reveal. */
+    why?: string[];
+}
+
+export interface HallOfFameEntry {
+    year: number;
+    name?: string;
+    brand?: string;
+    slug?: string;
+    note?: string;
+    /** Our own photo, as on Entry. */
+    image?: string;
+    /** Why it is in the hall of fame, in the owner's words. Shown in the details sheet. */
+    why?: string[];
+}
+
+/**
+ * What the hall of fame is, shown under its title. DRAFT by Claude (18 Dec 2026) for the owner
+ * to rewrite in their own words.
+ */
+export const HALL_OF_FAME_INTRO = [
+    'Every year, one handheld goes into the hall of fame: the Golden D-Pad winner, the one we think the year will be remembered for.',
+    "We started a year early. The Retro Circuit didn't exist in 2025, so the Ayn Thor gets an honorary place for the year before we began.",
+];
+
+export interface AwardsEdition {
+    year: number;
+    title: string;
+    tagline: string;
+    /** Shipping window that decides who can win, ISO dates. */
+    eligibleFrom: string;
+    eligibleTo: string;
+    intro: string[];
+    disclaimer: string[];
+    /** The year text. `**bold**` marks the numbers; `{count}` becomes the catalogued count; `[words](picks)` links to the picks email. */
+    year_text: string[];
+    stats: YearStat[];
+    goldenDPad: Award;
+    main: Award[];
+    specials: Award[];
+    /** Live on theretrocircuit.com. False keeps the page on preview links only. */
+    live: boolean;
+}
+
+const e = (brand: string, name: string, slug?: string, note?: string): Entry => ({ brand, name, slug, note });
+
+export const AWARDS_2026: AwardsEdition = {
+    year: 2026,
+    title: "The Retro Circuit's Golden D-Pad Awards",
+    tagline: 'The good, the bad and the... weird?',
+    eligibleFrom: '2025-12-01',
+    eligibleTo: '2026-12-15',
+    intro: [
+        "Welcome to the very first edition of The Retro Circuit's Golden D-Pad Awards!",
+        "This is the first year of The Retro Circuit, and we'd like to start a new tradition: celebrating the handhelds that made us excited, got us playing, surprised us, and sometimes left us scratching our heads.",
+        'From genuinely impressive devices to questionable decisions and wonderfully weird experiments, 2026 had a little bit of everything. So, with a pinch of nostalgia, a healthy dose of opinions and plenty of wow, here are our picks for the year.',
+    ],
+    disclaimer: [
+        "We haven't personally tested these devices (hopefully, that's something we can change next year!). Our selections are based on research, published reviews, specifications, community feedback and, ultimately, our own editorial judgement.",
+        "Nobody paid to be included, no manufacturer sponsored these awards, and nobody knew about the list in advance. Let's be honest, we're still introducing ourselves to the world!",
+        "These are our opinions, not an absolute verdict on the entire handheld market. You might agree with some choices, disagree with others, or wonder how on earth we came up with them. That's part of the fun.",
+    ],
+    year_text: [
+        'Approximately **60 handhelds** were released in 2026, and **{count} of them** are already catalogued here on The Retro Circuit.',
+        "We've picked some of the year's most impressive devices, celebrated a few unexpected favourites and made room for some less conventional awards along the way.",
+        "So, without further ado, let's get to the winners!",
+        "And if you think we've missed a device or got something completely wrong, [let us know](picks). We'd love to hear what your picks would have been.",
+    ],
+    // Counted from the catalogue at build time (lib/awards/year-stats.ts). These are the numbers
+    // on 18 Dec 2026, shown only if the database can't be reached during the build.
+    stats: [
+        { value: '34', label: 'handhelds from this year in our catalogue' },
+        { value: '12', label: 'brands released at least one' },
+        { value: '9', label: 'from Anbernic, the busiest brand' },
+        { value: '6', label: 'dual-screen handhelds' },
+        { value: '6', label: 'with an OLED screen' },
+        { value: '8', label: 'cost under $100 at launch' },
+        { value: '$65', label: 'cheapest: Anbernic RG SP' },
+        { value: '$2,999', label: 'priciest: Ayaneo Next 2' },
+        { value: '167 g', label: 'lightest: Anbernic RG Rotate' },
+    ],
+    goldenDPad: {
+        id: 'golden-d-pad',
+        name: 'The Golden D-Pad',
+        subtitle: 'Handheld of the year',
+        winners: [e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+        // Nominees: the year's other big winners. The Ayn Odin 3 was here, but it shipped in Nov 2025, before the window.
+        nominees: [e('MINILOONG', 'Pocket 1', 'miniloong-pocket-1'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo'), e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
+    },
+    main: [
+        {
+            id: 'best-value',
+            name: 'Best value',
+            winners: [e('MINILOONG', 'Pocket 1', 'miniloong-pocket-1')],
+            nominees: [e('Anbernic', 'RG SP', 'anbernic-rg-sp'), e('Mangmi', 'Air Y', 'mangmi-air-y')],
+        },
+        {
+            id: 'best-pocketable',
+            name: 'Best pocketable',
+            winners: [e('Ayaneo', 'Pocket Micro 2', 'ayaneo-pocket-micro-2')],
+            nominees: [e('Anbernic', 'RG Rotate', 'anbernic-rg-rotate'), e('Anbernic', 'RG SP', 'anbernic-rg-sp')],
+        },
+        {
+            id: 'best-dual-screen',
+            name: 'Best dual-screen handheld',
+            winners: [e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
+            nominees: [e('Anbernic', 'RG DDS', 'rg-dds'), e('Anbernic', 'RG DS Plus', 'rg-ds-plus')],
+        },
+        {
+            id: 'best-handheld-pc',
+            name: 'Best handheld PC',
+            winners: [e('Asus', 'ROG Xbox Ally X20', 'asus-rog-xbox-ally-x20')],
+            nominees: [e('MSI', 'Claw A8', 'msi-claw-a8'), e('OneXPlayer', 'OneXFly Apex', 'one-netbook-onexfly-apex')],
+        },
+        {
+            id: 'best-design',
+            name: 'Best design',
+            winners: [e('Ayaneo', 'Pocket VERT', 'ayaneo-pocket-vert')],
+            nominees: [e('Trimui', 'Brick Pro', 'trimui-brick-pro'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
+        },
+        {
+            id: 'best-display',
+            name: 'Best display',
+            winners: [e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
+            nominees: [e('Mangmi', 'Pocket Max', 'mangmi-pocket-max'), e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+        },
+        {
+            id: 'best-retro-performance',
+            name: 'Best retro performance',
+            winners: [e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
+            nominees: [e('Anbernic', 'RG477V', 'anbernic-rg-477v'), e('Ayaneo', 'Pocket VERT', 'ayaneo-pocket-vert')],
+        },
+        {
+            id: 'mad-scientist',
+            name: 'The Mad Scientist award',
+            winners: [e('Abxylute', '3D One', 'abxylute-3d-one')],
+            nominees: [e('Anbernic', 'RG Rotate', 'anbernic-rg-rotate'), e('KONKR', 'Pocket Block', 'konkr-pocket-block')],
+        },
+        {
+            id: 'biggest-surprise',
+            name: 'Biggest surprise',
+            winners: [e('MINILOONG', 'Pocket 1', 'miniloong-pocket-1')],
+            nominees: [e('Mangmi', 'Air X Pro', 'air-x-pro'), e('Retroid', 'Pocket Duo Lite', 'retroid-pocket-duo-lite')],
+        },
+        {
+            id: 'flop-of-the-year',
+            name: 'Flop of the year',
+            winners: [e('Anbernic', 'RG DS', 'anbernic-rg-ds')],
+            nominees: [],
+        },
+    ],
+    specials: [
+        {
+            id: 'brand-that-never-sleeps',
+            name: 'The Brand That Never Sleeps',
+            subtitle: 'Manufacturer of the year',
+            winners: [
+                { name: 'Anbernic', note: 'For the most devices' },
+                { name: 'Retroid', note: 'For the best ones' },
+            ],
+            nominees: [],
+        },
+        {
+            id: 'deja-vu',
+            name: 'The Déjà Vu award',
+            winners: [e('KONKR', 'Pocket Advance', 'konkr-pocket-advance')],
+            nominees: [],
+        },
+        {
+            id: 'most-expensive-tetris',
+            name: 'Most expensive way to play Tetris',
+            winners: [e('Ayaneo', 'Next 2', 'ayaneo-next-2', '$5,299')],
+            nominees: [],
+        },
+        {
+            id: 'funniest-name',
+            name: 'Funniest name',
+            winners: [e('Trimui', 'Brick Hammer Pro U', 'trimui-brick-hammer-pro-u')],
+            nominees: [],
+        },
+        {
+            id: 'most-improved',
+            name: 'Most improved manufacturer',
+            winners: [{ name: 'Anbernic' }],
+            nominees: [],
+        },
+    ],
+    live: false,
+};
+
+/**
+ * The hall of fame: an ongoing collection of legendary handhelds, one per year.
+ * 2025 had no awards, so the AYN Thor stands in as the device that most likely would have won.
+ */
+export const HALL_OF_FAME: HallOfFameEntry[] = [
+    { year: 2025, brand: 'Ayn', name: 'Thor', slug: 'ayn-thor', note: 'Honorary: the 2025 Golden D-Pad we never gave' },
+    { year: 2026, brand: 'Retroid', name: 'Pocket 6', slug: 'retroid-pocket-6' },
+];

@@ -5,6 +5,8 @@ import Bit from '../brand/Bit';
 import HeroBackground from './HeroBackground';
 import HomeBento from './HomeBento';
 import Newsletter from './Newsletter';
+import AwardsStrip from './AwardsStrip';
+import { featuredAwards } from '../../lib/awards/badges';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500';
 
@@ -28,10 +30,15 @@ export default async function LandingPage() {
     const step = Math.max(1, Math.floor(withImg.length / 12));
     const sprites = withImg.filter((_, i) => i % step === 0).slice(0, 12).map((d) => ({ slug: d.slug, image: d.image! }));
 
+    // A gold strip leading to the year's awards: on previews now, on the live site once the
+    // edition is marked live (lib/awards/badges.ts).
+    const awards = featuredAwards();
+
     return (
         <main data-page="home" className="bg-surface-page min-h-screen text-fg font-sans">
-            {/* Hero: fills the first screen and ends in the "Just added" strip */}
-            <header className="relative flex flex-col min-h-[calc(100svh/var(--zoom,1)-3.5rem)] md:min-h-[calc(100svh/var(--zoom,1)-4.125rem)] overflow-hidden">
+            {awards && <AwardsStrip year={awards.year} href={awards.href} />}
+            {/* Hero: fills the first screen and ends in the "Just added" strip (less the awards strip's 2.75rem when it shows) */}
+            <header className={`relative flex flex-col overflow-hidden ${awards ? 'min-h-[calc(100svh/var(--zoom,1)-6.25rem)] md:min-h-[calc(100svh/var(--zoom,1)-6.875rem)]' : 'min-h-[calc(100svh/var(--zoom,1)-3.5rem)] md:min-h-[calc(100svh/var(--zoom,1)-4.125rem)]'}`}>
                 <HeroBackground sprites={sprites} />
 
                 <div className="relative flex-1 flex items-center px-5 md:px-12 py-12 md:py-16">

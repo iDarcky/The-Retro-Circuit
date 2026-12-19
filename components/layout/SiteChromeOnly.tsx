@@ -10,7 +10,15 @@ export function isAdminTakeover(pathname: string | null | undefined): boolean {
     return (p === '/admin' || p.startsWith('/admin/')) && !p.startsWith('/admin/preview');
 }
 
-/** Renders its children everywhere except on the full-screen admin. */
+/** True on the yearly awards pages (/awards/2026 ...), which run full screen with only
+ *  the logo for navigation. */
+export function isAwardsTakeover(pathname: string | null | undefined): boolean {
+    const p = pathname ?? '';
+    return p === '/awards' || p.startsWith('/awards/');
+}
+
+/** Renders its children everywhere except on the full-screen admin and awards pages. */
 export default function SiteChromeOnly({ children }: { children: ReactNode }) {
-    return isAdminTakeover(usePathname()) ? null : <>{children}</>;
+    const p = usePathname();
+    return isAdminTakeover(p) || isAwardsTakeover(p) ? null : <>{children}</>;
 }

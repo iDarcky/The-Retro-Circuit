@@ -7,7 +7,7 @@ import MobileBottomNav from './MobileBottomNav';
 import MobileTopBar from './MobileTopBar';
 import DesktopHeader from './DesktopHeader';
 import { MobileSidebar } from './MobileSidebar';
-import { isAdminTakeover } from './SiteChromeOnly';
+import { isAdminTakeover, isAwardsTakeover } from './SiteChromeOnly';
 
 // --- MAIN LAYOUT ---
 
@@ -76,6 +76,15 @@ const MainLayout: FC<{ children: ReactNode }> = ({ children }) => {
     return (
       <div className="h-screen flex flex-col overflow-hidden bg-surface-page">
         <div ref={scrollRoot} data-scroll-root className="flex-1 min-h-0 flex flex-col [&>*]:min-h-0">{children}</div>
+      </div>
+    );
+  }
+
+  // The yearly awards page runs full screen too: no header or dock, the page brings its own logo.
+  if (isAwardsTakeover(pathname)) {
+    return (
+      <div className="h-screen flex flex-col overflow-hidden bg-surface-page">
+        <div ref={scrollRoot} data-scroll-root className="awards-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar">{children}</div>
       </div>
     );
   }
