@@ -13,7 +13,8 @@ function root(): HTMLElement | null {
  * Golden D-Pad, so the long intro reads freely. Everywhere, from "All the winners" on, the page
  * scrolls freely. This sets `data-snap="on"` on the scroll root while the slide across the middle
  * of the screen is in that stretch; globals.css snaps from it, and the wheel and arrow keys only
- * move slide by slide while it is on (AwardsDPad).
+ * move slide by slide while it is on (AwardsDPad). Screens under 480px tall (a phone held
+ * sideways) never snap: the slides can't fit there, so they scroll freely instead.
  * Also a back-to-top button once the opening is off screen. Through the awards it only shows
  * while you scroll back up, so it never sits on top of a winner's tile as you go forward.
  */
@@ -39,7 +40,8 @@ export function AwardsScrollFlow({ phoneFrom, to }: { phoneFrom: string; to: str
         return r.top <= mid && r.bottom > mid;
       });
       const inAwards = here >= start && here <= end && start >= 0;
-      el.dataset.snap = inAwards ? "on" : "off";
+      const short = window.innerHeight < 480;
+      el.dataset.snap = inAwards && !short ? "on" : "off";
       const y = el.scrollTop;
       if (Math.abs(y - last) > 4) {
         goingUp = y < last;

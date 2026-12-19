@@ -139,7 +139,7 @@ export function Tile({
       } ${state === "lost" ? (onGold ? "opacity-60" : "opacity-35") : ""}`}
     >
       <div
-        className={`relative aspect-[4/3] grid place-items-center overflow-hidden ${row ? `${slim ? "w-[28%] max-md:[@media(max-height:620px)]:w-[22%]" : "w-[38%] max-md:[@media(max-height:620px)]:w-[29%]"} shrink-0 md:w-auto` : ""} ${won ? (onGold ? "bg-surface-page" : "bg-page") : "bg-surface-raised"}`}
+        className={`relative aspect-[4/3] grid place-items-center overflow-hidden ${row ? `${slim ? "w-[28%] max-md:max-w-[112px] max-md:[@media(max-height:620px)]:w-[22%]" : "w-[38%] max-md:max-w-[150px] max-md:[@media(max-height:620px)]:w-[29%]"} shrink-0 md:w-auto` : ""} ${won ? (onGold ? "bg-surface-page" : "bg-page") : "bg-surface-raised"}`}
       >
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
