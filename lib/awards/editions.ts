@@ -78,6 +78,19 @@ export interface AwardsEdition {
     specials: Award[];
     /** Live on theretrocircuit.com. False keeps the page on preview links only. */
     live: boolean;
+    /**
+     * When a live edition opens, as an ISO time. Until then the live site shows a countdown and
+     * nothing else: no winners in the page, the homepage strip, the console badges or the sitemap.
+     */
+    opensAt?: string;
+}
+
+/**
+ * Whether the live site shows the edition's winners yet. Call it while rendering, never at the top
+ * of a module: static pages are rendered again when the edition opens (app/awards/2026/open).
+ */
+export function isOpen(e: AwardsEdition, now = Date.now()): boolean {
+    return e.live && (!e.opensAt || now >= Date.parse(e.opensAt));
 }
 
 const e = (brand: string, name: string, slug?: string, note?: string): Entry => ({ brand, name, slug, note });
@@ -223,7 +236,9 @@ export const AWARDS_2026: AwardsEdition = {
             nominees: [],
         },
     ],
-    live: false,
+    live: true,
+    // Monday 21 December 2026, 17:00 in Romania (owner, 20 Dec): a countdown until then.
+    opensAt: '2026-12-21T15:00:00Z',
 };
 
 /**

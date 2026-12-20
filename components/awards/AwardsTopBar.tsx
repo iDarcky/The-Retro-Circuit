@@ -24,9 +24,9 @@ const MENU = [
 /**
  * The awards page runs without the site header. This bar stays on top while you scroll:
  * the logo on the left goes home, the links on the right jump to the page's sections. On phones
- * the links move into a menu.
+ * the links move into a menu. The countdown before the page opens has no sections, so no links.
  */
-export function AwardsTopBar() {
+export function AwardsTopBar({ sections = true }: { sections?: boolean }) {
     return (
         <header data-awards-topbar className="sticky top-0 z-50 flex items-stretch justify-between h-12 bg-surface-page border-b border-line-strong">
             <Link
@@ -38,8 +38,8 @@ export function AwardsTopBar() {
                     RETRO CIRCUIT<span className="text-page">_</span>
                 </span>
             </Link>
-            <AwardsMenu items={MENU} />
-            <nav aria-label="Awards sections" className="hidden md:flex items-stretch">
+            {sections && <AwardsMenu items={MENU} />}
+            {sections && <nav aria-label="Awards sections" className="hidden md:flex items-stretch">
                 {LINKS.map((l) => (
                     <JumpLink
                         key={l.to}
@@ -49,7 +49,7 @@ export function AwardsTopBar() {
                         {l.label}
                     </JumpLink>
                 ))}
-            </nav>
+            </nav>}
         </header>
     );
 }

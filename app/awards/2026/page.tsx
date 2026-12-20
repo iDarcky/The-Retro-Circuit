@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import Link from '../../../components/ui/HoverPrefetchLink';
 import { notFound } from 'next/navigation';
 import { ArrowDown } from 'lucide-react';
-import { AWARDS_2026 as E, HALL_OF_FAME, HALL_OF_FAME_INTRO, type Award } from '../../../lib/awards/editions';
+import { AWARDS_2026 as E, HALL_OF_FAME, HALL_OF_FAME_INTRO, isOpen, type Award } from '../../../lib/awards/editions';
+import { AwardsCountdown } from '../../../components/awards/AwardsCountdown';
 import { HallOfFame } from '../../../components/awards/HallOfFame';
 import { AwardsSprites } from '../../../components/awards/AwardsSprites';
 import { fetchHandheldFacts, type HandheldFacts } from '../../../lib/awards/facts';
@@ -22,14 +23,19 @@ import type { YearHandheld } from '../../../lib/awards/year-stats';
 import { buttonClass } from '../../../components/ds';
 
 // Static. Until the edition is switched on (`live`), only preview links and local builds show it.
+// Once live, the live site shows a countdown until `opensAt`, and the page is rebuilt with the
+// winners when the countdown asks the site to open it (./open/route.ts).
 export const revalidate = false;
 
-export const metadata: Metadata = {
-    title: { absolute: `${E.title} ${E.year}` },
-    description: `${E.tagline} The best handhelds of ${E.year}, picked by The Retro Circuit.`,
-    alternates: { canonical: `/awards/${E.year}` },
-    robots: E.live ? undefined : { index: false, follow: false },
-};
+// A function, not a constant, so the time is checked on each render rather than once per server.
+export function generateMetadata(): Metadata {
+    return {
+        title: { absolute: `${E.title} ${E.year}` },
+        description: `${E.tagline} The best handhelds of ${E.year}, picked by The Retro Circuit.`,
+        alternates: { canonical: `/awards/${E.year}` },
+        robots: isOpen(E) ? undefined : { index: false, follow: false },
+    };
+}
 
 /** Preview deployments (and local dev) show where unwritten words go; the live site leaves them out. */
 const PREVIEW = process.env.VERCEL_ENV !== 'production';
@@ -99,6 +105,9 @@ function Chapter({ id, title, blurb, awards, facts }: { id: string; title: strin
 
 export default async function Awards2026Page() {
     if (!E.live && !SHOW_DRAFTS) notFound();
+    // Before it opens, the live site gets the countdown only: the winners aren't in the page at all.
+    // Previews keep the whole page; /awards/2026/countdown shows the countdown there.
+    if (!PREVIEW && !isOpen(E)) return <AwardsCountdown edition={E} />;
 
     const everyAward = [E.goldenDPad, ...E.main, ...E.specials];
     const [facts, year] = await Promise.all([

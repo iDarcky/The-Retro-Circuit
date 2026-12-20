@@ -6,6 +6,7 @@ import { fetchPublicManufacturers } from './actions/manufacturers';
 import { INDEXABLE_ARENA_SIDES, pairKey } from '../lib/arena/indexable';
 import { fetchAllFacetPaths } from '../lib/config/facets';
 import { getArticles } from '../lib/articles';
+import { AWARDS_2026, isOpen } from '../lib/awards/editions';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Use the anonymous server client for sitemap generation
@@ -32,6 +33,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly',
       priority: 0.8,
     });
+  });
+
+  // The awards, once an edition has opened (it is refreshed when it does: app/awards/2026/open).
+  [AWARDS_2026].filter((e) => isOpen(e)).forEach((e) => {
+    routes.push({ url: `${baseUrl}/awards/${e.year}`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 });
   });
 
   // Articles (guides, news). Drafts never reach the sitemap, even on a preview build.

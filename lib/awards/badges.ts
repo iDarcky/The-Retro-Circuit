@@ -1,4 +1,4 @@
-import { AWARDS_2026, type AwardsEdition } from './editions';
+import { AWARDS_2026, isOpen, type AwardsEdition } from './editions';
 
 export interface AwardBadge {
     /** e.g. "Golden D-Pad Awards 2026" */
@@ -17,14 +17,14 @@ const NOT_A_BADGE = new Set(['flop-of-the-year']);
 
 /**
  * The awards a console won, for a badge on its page. Only the Golden D-Pad and the main awards
- * (the specials are jokes or go to brands). An edition that isn't live yet only shows on
+ * (the specials are jokes or go to brands). An edition that hasn't opened yet only shows on
  * preview deployments, like the awards page itself.
  */
 export function awardBadgesFor(slug: string): AwardBadge[] {
     const preview = process.env.VERCEL_ENV !== 'production';
     const out: AwardBadge[] = [];
     for (const e of EDITIONS) {
-        if (!e.live && !preview) continue;
+        if (!isOpen(e) && !preview) continue;
         for (const a of [e.goldenDPad, ...e.main]) {
             if (NOT_A_BADGE.has(a.id) || !a.winners.some((w) => w.slug === slug)) continue;
             out.push({
@@ -39,12 +39,19 @@ export function awardBadgesFor(slug: string): AwardBadge[] {
 }
 
 /**
- * The awards the homepage points to: the newest edition that is live, or on preview deployments
+ * The awards the homepage points to: the newest edition that is open, or on preview deployments
  * the newest one being built. Null when there is nothing to show (so production shows nothing
- * until `live` is flipped).
+ * until the edition opens).
  */
 export function featuredAwards(): { year: number; href: string } | null {
     const preview = process.env.VERCEL_ENV !== 'production';
-    const e = [...EDITIONS].sort((a, b) => b.year - a.year).find((x) => x.live || preview);
+    const e = [...EDITIONS].sort((a, b) => b.year - a.year).find((x) => isOpen(x) || preview);
     return e ? { year: e.year, href: `/awards/${e.year}` } : null;
 }
+
+/** The console pages that carry a badge from this edition, to refresh when it opens. */
+export function badgeSlugs(e: AwardsEdition): string[] {
+    return [e.goldenDPad, ...e.main].flatMap((a) => (NOT_A_BADGE.has(a.id) ? [] : a.winners.flatMap((w) => (w.slug ? [w.slug] : []))));
+}
+
+export { EDITIONS };
