@@ -10,8 +10,8 @@ import { revalidateAwards } from '../../../../lib/awards/revalidate';
  * page, the homepage, the winners' pages and the sitemap stale, so the next visit rebuilds each one
  * with the winners in.
  *
- * Anyone can call it, so it can't do more than that, and it does it at most once every 15 seconds
- * per server: the pages are only rebuilt when someone visits them, so repeated calls cost little. */
+ * Anyone can call it, so it can't do more than that, and it does it at most once a minute per
+ * server: the pages are only rebuilt when someone visits them, so repeated calls cost little. */
 
 const NO_STORE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 let lastRefresh = 0;
@@ -22,7 +22,7 @@ export function POST() {
     if (!isOpen(E, now)) {
         return Response.json({ open: false, wait: Date.parse(E.opensAt!) - now }, { headers: NO_STORE });
     }
-    if (now - lastRefresh > 15_000) {
+    if (now - lastRefresh > 60_000) {
         lastRefresh = now;
         revalidateAwards();
     }

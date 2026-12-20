@@ -55,15 +55,18 @@ export function CountdownClock({ opensAt, year, zone }: { opensAt: string; year:
         const tries = Number(sessionStorage.getItem(key) ?? 0);
         if (tries >= 4) return;
         const timer = setTimeout(async () => {
-            try {
-                const res = await fetch(`/awards/${year}/open`, { method: 'POST', cache: 'no-store' });
-                const body: { open?: boolean; wait?: number } = await res.json();
-                if (!body.open && typeof body.wait === 'number' && body.wait > 0) {
-                    setSkew(target - Date.now() - body.wait);
-                    return;
+            // Only the first try asks the site to open; later ones just give the rebuild time.
+            if (tries === 0) {
+                try {
+                    const res = await fetch(`/awards/${year}/open`, { method: 'POST', cache: 'no-store' });
+                    const body: { open?: boolean; wait?: number } = await res.json();
+                    if (!body.open && typeof body.wait === 'number' && body.wait > 0) {
+                        setSkew(target - Date.now() - body.wait);
+                        return;
+                    }
+                } catch {
+                    // Offline or the server didn't answer: reload anyway, the page decides.
                 }
-            } catch {
-                // Offline or the server didn't answer: reload anyway, the page decides.
             }
             sessionStorage.setItem(key, String(tries + 1));
             window.location.reload();
