@@ -17,6 +17,10 @@ export interface AwardsCardData {
     tagline: string;
     /** e.g. ["10 awards", "5 specials", "1 handheld of the year"] */
     facts: string[];
+    /** Said under the title in place of the tagline, e.g. "are now live." */
+    headline?: string;
+    /** In place of the facts: a line and an address, e.g. "Go check them at" + the page. */
+    cta?: { lead: string; url: string };
 }
 
 /** The awards trophy (components/awards/Trophy.tsx) as an SVG image, drawn crisp at any size. */
@@ -46,12 +50,23 @@ export function AwardsCard({ d }: { d: AwardsCardData }) {
                     <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 24, color: C.fgSecondary, marginBottom: 18 }}>The Retro Circuit&apos;s</div>
                     <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 54, lineHeight: 1.3, color: GOLD }}>Golden D-Pad</div>
                     <div style={{ display: 'flex', fontFamily: 'Pixel', fontSize: 54, lineHeight: 1.3 }}>{`Awards ${d.year}`}</div>
-                    <div style={{ display: 'flex', marginTop: 22, fontSize: 34, fontWeight: 600, letterSpacing: -0.5, color: C.fgSecondary }}>{d.tagline}</div>
-                    <div style={{ display: 'flex', gap: 10, marginTop: 34 }}>
-                        {d.facts.map((f) => (
-                            <div key={f} style={{ display: 'flex', border: `1px solid ${C.line}`, background: C.card, padding: '7px 12px', fontFamily: 'GeistMono', fontSize: 20, color: C.fgSecondary }}>{f}</div>
-                        ))}
-                    </div>
+                    {d.headline ? (
+                        <div style={{ display: 'flex', marginTop: 20, fontSize: 46, fontWeight: 700, letterSpacing: -1 }}>{d.headline}</div>
+                    ) : (
+                        <div style={{ display: 'flex', marginTop: 22, fontSize: 34, fontWeight: 600, letterSpacing: -0.5, color: C.fgSecondary }}>{d.tagline}</div>
+                    )}
+                    {d.cta ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-start', marginTop: 30, border: `1px solid ${GOLD}`, background: C.card, padding: '14px 20px' }}>
+                            <div style={{ display: 'flex', fontFamily: 'GeistMono', fontSize: 20, color: C.fgSecondary }}>{d.cta.lead}</div>
+                            <div style={{ display: 'flex', marginTop: 6, fontFamily: 'GeistMono', fontSize: 28, color: GOLD }}>{d.cta.url}</div>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', gap: 10, marginTop: 34 }}>
+                            {d.facts.map((f) => (
+                                <div key={f} style={{ display: 'flex', border: `1px solid ${C.line}`, background: C.card, padding: '7px 12px', fontFamily: 'GeistMono', fontSize: 20, color: C.fgSecondary }}>{f}</div>
+                            ))}
+                        </div>
+                    )}
                 </div>
                 <div style={{ display: 'flex', position: 'relative', width: panel.width, height: panel.height, background: GOLD, alignItems: 'center', justifyContent: 'center' }}>
                     <Dots width={panel.width} height={panel.height} color="rgba(10,10,12,0.14)" />
