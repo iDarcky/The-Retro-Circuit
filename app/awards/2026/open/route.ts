@@ -28,3 +28,4 @@ export function POST() {
     }
     return Response.json({ open: true }, { headers: NO_STORE });
 }
+export const GET = POST;

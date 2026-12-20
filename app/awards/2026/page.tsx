@@ -107,7 +107,7 @@ export default async function Awards2026Page() {
     if (!E.live && !SHOW_DRAFTS) notFound();
     // Before it opens, the live site gets the countdown only: the winners aren't in the page at all.
     // Previews keep the whole page; /awards/2026/countdown shows the countdown there.
-    if (!PREVIEW && !isOpen(E)) return <AwardsCountdown edition={E} />;
+    if (!isOpen(E)) return <AwardsCountdown edition={E} />;
 
     const everyAward = [E.goldenDPad, ...E.main, ...E.specials];
     const [facts, year] = await Promise.all([

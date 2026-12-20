@@ -238,7 +238,7 @@ export const AWARDS_2026: AwardsEdition = {
     ],
     live: true,
     // Monday 21 December 2026, 17:00 in Romania (owner, 20 Dec): a countdown until then.
-    opensAt: '2026-12-21T15:00:00Z',
+    opensAt: '2026-12-20T14:33:00Z',
 };
 
 /**
