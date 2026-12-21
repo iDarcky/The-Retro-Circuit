@@ -4,6 +4,7 @@ import { siteConfig } from '../config/site';
 
 
 import { INDEXABLE_ARENA_SIDES, pairKey } from './arena/indexable';
+import { revalidateAwards } from './awards/revalidate';
 
 /*
  * What a save refreshes (2026-12-09).
@@ -63,6 +64,8 @@ export function revalidateSiteLists() {
     revalidatePath('/finder');
     revalidatePath('/news');
     revalidatePath('/sitemap.xml');
+    // The awards page and the winners' badges: the fallback if an edition's opening was missed.
+    revalidateAwards();
 }
 
 /**

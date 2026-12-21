@@ -445,7 +445,7 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                         {dayOnlyNote}
                     </Panel>
                     <Panel title="Article views" className="lg:col-span-2">
-                        <Hint>Views of each article and buying guide. Write more like the ones people read.</Hint>
+                        <Hint>Visitors to each article, buying guide and awards page. Write more like the ones people read.</Hint>
                         {(() => {
                             const all = new Map((v.articlesAllTime ?? []).map(a => [a.title, a.count]));
                             const rows = (v.periods[String(range) as '7' | '30'].articles ?? []).map(a => [a.title, a.count] as [string, number]);

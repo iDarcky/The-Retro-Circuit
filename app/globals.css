@@ -346,3 +346,33 @@ html { --zoom: 1; }
   .type-buddy-mimic { animation: typeBuddyMimic 3.2s steps(1) infinite; }
   .type-buddy-blink { animation: typeBuddyBlink 1.6s steps(1) infinite; }
 }
+
+/* ── Awards page (/awards/[year]) ────────────────────────────────────────────
+   Full screen (no site header or dock, see isAwardsTakeover), with its own sticky top bar.
+   Each section is one screen tall. The background is a faint dot matrix, like an unlit
+   handheld LCD (owner, 18 Dec: wanted the old full-width line grid "a bit different"). */
+.awards-slide {
+  /* The sticky top bar is 48px. Divide by --zoom: wide screens zoom the whole page (see the html
+     rule above), and viewport units get zoomed too, which made slides taller than the screen. */
+  min-height: calc(100svh / var(--zoom) - 48px);
+  background-color: #0a0a0c;
+  background-image: radial-gradient(circle, rgba(70, 70, 80, 0.55) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  background-position: center top;
+}
+/* Snapping, one section per stop, only where AwardsScrollFlow sets data-snap="on" (owner, 18 Dec):
+   desktop from the opening to the Golden D-Pad, phones only through the awards. From "All the
+   winners" on, the page scrolls freely everywhere. */
+.awards-scroll { scroll-padding-top: 48px; }
+.awards-scroll[data-snap="on"] { scroll-snap-type: y mandatory; }
+.awards-slide { scroll-snap-align: start; }
+.awards-slide.awards-gold { background-color: var(--page); background-image: none; color: var(--page-ink); }
+.awards-gold .awards-rule { border-color: rgba(10, 10, 12, 0.25); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes awards-pop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+  @keyframes awards-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 1; } 100% { transform: translateY(calc(105svh / var(--zoom))) rotate(270deg); opacity: 0.9; } }
+  @keyframes awards-sheet { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes awards-fill { from { width: 0; } to { width: 100%; } }
+  .awards-rise { animation: awards-rise 0.6s ease-out both; }
+  @keyframes awards-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+}
