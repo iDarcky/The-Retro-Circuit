@@ -219,12 +219,14 @@ export default async function Awards2026Page() {
                             <ShareButton id="all-the-winners" label="Share the winners" wide title={`All the winners · The Retro Circuit's Golden D-Pad Awards ${E.year}`} />
                         </span>
                     </div>
-                    <ol className="m-0 mt-4 md:mt-7 p-0 list-none grid grid-cols-2 md:grid-cols-4 pl-px pt-px">
+                    {/* The Golden D-Pad takes a whole row, so the other awards (16 since the community
+                        favourite joined, 21 Dec) fill the grid with no gaps. */}
+                    <ol className="m-0 mt-4 md:mt-5 p-0 list-none grid grid-cols-2 md:grid-cols-4 pl-px pt-px">
                         {everyAward.map((a, i) => {
                             const gold = i === 0;
                             const photo = a.winners.length === 1 && (a.winners[0].image ?? (a.winners[0].slug ? facts[a.winners[0].slug]?.image : undefined));
                             return (
-                                <li key={a.id} className={`-ml-px -mt-px flex items-center gap-3 border p-2.5 md:p-3.5 min-w-0 ${gold ? 'bg-page border-page text-surface-page' : 'bg-surface-card border-line'}`}>
+                                <li key={a.id} className={`-ml-px -mt-px flex items-center gap-3 border px-2.5 py-2 md:px-3.5 md:py-2.5 min-w-0 ${gold ? 'col-span-2 md:col-span-4 bg-page border-page text-surface-page' : 'bg-surface-card border-line'}`}>
                                     <span className={`hidden md:grid place-items-center shrink-0 w-14 h-[42px] ${gold ? 'bg-surface-page' : 'bg-surface-raised'}`}>
                                         {photo ? (
                                             // eslint-disable-next-line @next/next/no-img-element
