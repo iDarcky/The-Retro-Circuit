@@ -237,8 +237,8 @@ export const AWARDS_2026: AwardsEdition = {
         },
     ],
     live: true,
-    // The opening, set by the owner and announced in UK time (owner, 21 Dec). A countdown until then.
-    opensAt: '2026-12-21T15:00:00Z',
+    // Wednesday 23 December 2026, 18:00 UK time (owner, 21 Dec; 20:00 in Romania). A countdown until then.
+    opensAt: '2026-12-23T18:00:00Z',
 };
 
 /**
