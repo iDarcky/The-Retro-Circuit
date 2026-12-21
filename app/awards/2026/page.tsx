@@ -27,15 +27,13 @@ import { buttonClass } from '../../../components/ds';
 // winners when the countdown asks the site to open it (./open/route.ts).
 export const revalidate = false;
 
-// A function, not a constant, so the time is checked on each render rather than once per server.
-export function generateMetadata(): Metadata {
-    return {
-        title: { absolute: `${E.title} ${E.year}` },
-        description: `${E.tagline} The best handhelds of ${E.year}, picked by The Retro Circuit.`,
-        alternates: { canonical: `/awards/${E.year}` },
-        robots: isOpen(E) ? undefined : { index: false, follow: false },
-    };
-}
+export const metadata: Metadata = {
+    title: { absolute: `${E.title} ${E.year}` },
+    description: `${E.tagline} The best handhelds of ${E.year}, picked by The Retro Circuit.`,
+    alternates: { canonical: `/awards/${E.year}` },
+    // The countdown is indexed too (owner, 21 Dec), so the page can be found before it opens.
+    robots: E.live ? undefined : { index: false, follow: false },
+};
 
 /** Preview deployments (and local dev) show where unwritten words go; the live site leaves them out. */
 const PREVIEW = process.env.VERCEL_ENV !== 'production';

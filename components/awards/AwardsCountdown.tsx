@@ -5,11 +5,8 @@ import { Trophy } from './Trophy';
 import { AwardsTopBar } from './AwardsTopBar';
 import { AwardsSprites } from './AwardsSprites';
 import { CountdownClock } from './CountdownClock';
+import { OPENING_ZONE, openingText } from '../../lib/awards/opening';
 
-/** The opening time is announced in UK time (owner, 21 Dec). */
-const ZONE = 'Europe/London';
-const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONE });
-const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: ZONE });
 
 /**
  * What the awards page shows on the live site until the edition opens (owner, 20 Dec 2026): the
@@ -20,7 +17,6 @@ export async function AwardsCountdown({ edition: E }: { edition: AwardsEdition }
     const opensAt = E.opensAt!;
     const year = await fetchYearStats(E.eligibleFrom, E.eligibleTo, E.stats);
     const sprites = year.list.flatMap((h) => (h.image ? [h.image] : []));
-    const at = Date.parse(opensAt);
 
     return (
         <div data-page="best" data-awards className="w-full bg-surface-page text-fg font-sans">
@@ -40,9 +36,9 @@ export async function AwardsCountdown({ edition: E }: { edition: AwardsEdition }
                     </h1>
                     <p className="awards-rise m-0 mt-4 md:mt-7 text-[clamp(20px,5.6vw,28px)] md:text-[clamp(20px,2.4vw,28px)] leading-snug font-semibold">{E.tagline}</p>
                     <p className="awards-rise m-0 mt-2 md:mt-3 text-ds-body md:text-ds-body-lg text-fg-secondary">
-                        The winners are revealed on {DAY.format(at)} at {TIME.format(at)}, UK time.
+                        The winners are revealed on {openingText(opensAt)}.
                     </p>
-                    <CountdownClock opensAt={opensAt} year={E.year} zone={ZONE} />
+                    <CountdownClock opensAt={opensAt} year={E.year} zone={OPENING_ZONE} />
                 </div>
                 <div className="hidden md:block md:col-start-9 md:col-span-4 md:row-start-1 self-center justify-self-end w-full max-w-[320px]">
                     <Trophy finish="gold" className="awards-rise w-full h-auto" title="The Golden D-Pad trophy" />
