@@ -6,8 +6,8 @@ import { AwardsTopBar } from './AwardsTopBar';
 import { AwardsSprites } from './AwardsSprites';
 import { CountdownClock } from './CountdownClock';
 
-/** The site's own time zone: the opening time is announced in it. */
-const ZONE = 'Europe/Bucharest';
+/** The opening time is announced in UK time (owner, 21 Dec). */
+const ZONE = 'Europe/London';
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONE });
 const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: ZONE });
 
@@ -40,7 +40,7 @@ export async function AwardsCountdown({ edition: E }: { edition: AwardsEdition }
                     </h1>
                     <p className="awards-rise m-0 mt-4 md:mt-7 text-[clamp(20px,5.6vw,28px)] md:text-[clamp(20px,2.4vw,28px)] leading-snug font-semibold">{E.tagline}</p>
                     <p className="awards-rise m-0 mt-2 md:mt-3 text-ds-body md:text-ds-body-lg text-fg-secondary">
-                        The winners are revealed on {DAY.format(at)} at {TIME.format(at)}, Romania time.
+                        The winners are revealed on {DAY.format(at)} at {TIME.format(at)}, UK time.
                     </p>
                     <CountdownClock opensAt={opensAt} year={E.year} zone={ZONE} />
                 </div>

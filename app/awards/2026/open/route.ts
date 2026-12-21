@@ -1,8 +1,7 @@
 import { AWARDS_2026 as E, isOpen } from '../../../../lib/awards/editions';
 import { revalidateAwards } from '../../../../lib/awards/revalidate';
 
-/* Opens the awards on the live site at the set time (owner, 20 Dec 2026: 17:00 Romania time on
- * Monday 21 December).
+/* Opens the awards on the live site at the set time (`opensAt` in the edition, announced in UK time).
  *
  * Public pages are static and never refresh on a timer, so something has to tell the site that the
  * time has come. The countdown calls this when it reaches zero. Before the time it changes nothing
