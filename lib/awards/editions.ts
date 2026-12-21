@@ -235,6 +235,17 @@ export const AWARDS_2026: AwardsEdition = {
             winners: [{ name: 'Anbernic' }],
             nominees: [],
         },
+        {
+            // Owner, 21 Dec: the handheld most searched for and looked up on the site. Ranked by
+            // Google searches and clicks to our pages (Search Console, 17 Nov to 14 Dec) and shop
+            // clicks from console pages (outbound_clicks); the Pocket 6 led all three. The other two
+            // are the owner's order; they only show as nominees, listed by name.
+            id: 'community-favourite',
+            name: 'Community favourite',
+            subtitle: 'The handheld you looked up the most',
+            winners: [e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+            nominees: [e('Ayaneo', 'Pocket Micro 2', 'ayaneo-pocket-micro-2'), e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
+        },
     ],
     live: true,
     // Wednesday 23 December 2026, 18:00 UK time (owner, 21 Dec; 20:00 in Romania). A countdown until then.
