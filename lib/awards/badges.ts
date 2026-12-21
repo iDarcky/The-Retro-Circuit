@@ -39,14 +39,15 @@ export function awardBadgesFor(slug: string): AwardBadge[] {
 }
 
 /**
- * The awards the homepage points to: the newest edition that is open, or on preview deployments
- * the newest one being built. Null when there is nothing to show (so production shows nothing
- * until the edition opens).
+ * The awards the homepage points to: the newest live edition, or on preview deployments the newest
+ * one being built. Before it opens the strip announces the opening and leads to the countdown
+ * (owner, 21 Dec); once open it leads to the winners. Null when there is nothing to show.
  */
-export function featuredAwards(): { year: number; href: string } | null {
+export function featuredAwards(): { year: number; href: string; opensAt: string | null } | null {
     const preview = process.env.VERCEL_ENV !== 'production';
-    const e = [...EDITIONS].sort((a, b) => b.year - a.year).find((x) => isOpen(x) || preview);
-    return e ? { year: e.year, href: `/awards/${e.year}` } : null;
+    const e = [...EDITIONS].sort((a, b) => b.year - a.year).find((x) => x.live || preview);
+    if (!e) return null;
+    return { year: e.year, href: `/awards/${e.year}`, opensAt: isOpen(e) ? null : (e.opensAt ?? null) };
 }
 
 /** The console pages that carry a badge from this edition, to refresh when it opens. */
