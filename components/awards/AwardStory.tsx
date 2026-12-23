@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, Check, Crown, Share2 } from "lucide-react";
-import type { Award, Entry } from "../../lib/awards/editions";
+import { tieName, type Award, type Entry } from "../../lib/awards/editions";
 import type { HandheldFacts } from "../../lib/awards/facts";
 import { AWARDS_REPAINT, REVEAL_SLIDE } from "./AwardsDPad";
 import { Trophy } from "./Trophy";
@@ -12,7 +12,7 @@ import { trackAwards } from "../../lib/awards/track";
 import { AwardVote } from "./AwardVote";
 
 const byName = (a: Entry, b: Entry) => key(a).localeCompare(key(b));
-const names = (list: Entry[]) => list.map((e) => `${e.brand ? `${e.brand} ` : ""}${e.name}`).join(" and ");
+const names = (list: Entry[]) => list.map((e) => `${e.brand ? `${e.brand} ` : ""}${e.name}`).join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /**
  * Copies a link that opens the page at this slide. Phones get the system share sheet instead.
@@ -285,7 +285,7 @@ function Teaser({ text, gold, large, cut, onCut }: { text: string[]; gold: boole
       className={`min-h-0 max-w-[62ch] overflow-hidden text-[15px] leading-[1.45] md:text-ds-body md:leading-[1.6] ${large ? "lg:text-[19px] lg:leading-[1.55]" : ""} ${gold ? "text-surface-page" : "text-fg"} ${cut ? "[mask-image:linear-gradient(to_bottom,#000_calc(100%-4em),transparent)]" : ""}`}
     >
       {text.map((p, i) => (
-        <p key={i} className={`m-0 ${i ? "mt-[0.7em]" : ""}`}>{p}</p>
+        <p key={i} className={`m-0 [text-wrap:pretty] ${i ? "mt-[0.7em]" : ""}`}>{p}</p>
       ))}
     </div>
   );
@@ -325,14 +325,14 @@ function WhyBlock({
         </p>
       )}
       {(why || preview) && (
-        <p className={`shrink-0 m-0 mb-1.5 md:mb-3 font-mono text-ds-caption ${gold ? "text-surface-page/70" : "text-page"}`}>Why it won</p>
+        <p className={`shrink-0 m-0 mb-1.5 md:mb-3 font-mono text-ds-caption ${gold ? "text-surface-page/70" : "text-page"}`}>{award.tie ? <><span className="md:hidden">It&apos;s a {tieName(award)}</span><span className="max-md:hidden">Why they won</span></> : "Why it won"}</p>
       )}
       {/* Without the owner's words, previews show where they go and the live site shows nothing. */}
       {why ? (
         <>
           <Teaser text={why} gold={gold} large={large} cut={cut} onCut={onCut} />
-          {/* Phones have it in the row below, which leaves the words two more lines. */}
-          <MoreButton cut={cut} gold={gold} onOpen={onOpen} className="max-md:hidden self-start mt-3" />
+          {/* Phones have it in the row below, which leaves the words two more lines. So does a tie. */}
+          {!award.tie && <MoreButton cut={cut} gold={gold} onOpen={onOpen} className="max-md:hidden self-start mt-3" />}
         </>
       ) : preview ? (
         <OwnerNote>{placeholder}</OwnerNote>
@@ -527,6 +527,90 @@ function RevealStage({
 }
 
 /**
+ * A tie (owner, 24 Dec: the Best display went to three handhelds). Before the reveal it's a row of
+ * nominees like any other. On reveal nobody fades: they all turn gold and shrink into a row of
+ * winners, each with what it's best for, and the words take the room below. The first grid stays
+ * in place, unseen, so the slide keeps its height and nothing jumps.
+ */
+function TieStage({
+  award,
+  entries,
+  revealed,
+  facts,
+  preview,
+  cut,
+  onCut,
+  onOpen,
+}: {
+  award: Award;
+  entries: Entry[];
+  revealed: boolean;
+  facts: Record<string, HandheldFacts>;
+  preview: boolean;
+  cut: boolean;
+  onCut: (cut: boolean) => void;
+  onOpen: () => void;
+}) {
+  const cols = entries.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2";
+  return (
+    <div className="relative">
+      <div aria-hidden={revealed || undefined} className={`grid grid-cols-1 ${cols} pl-px pt-px ${revealed ? "invisible" : ""}`}>
+        {entries.map((e) => (
+          <Tile key={key(e)} entry={e} facts={e.slug ? facts[e.slug] : undefined} state="idle" />
+        ))}
+      </div>
+      {revealed && (
+        <div className="absolute inset-0 flex flex-col">
+          <ul className={`shrink-0 m-0 p-0 list-none grid grid-cols-1 ${cols} gap-1.5 max-md:[@media(max-height:620px)]:gap-1 md:gap-3`}>
+            {entries.map((e, i) => {
+              const image = e.image ?? (e.slug ? facts[e.slug]?.image : undefined);
+              return (
+                <li
+                  key={key(e)}
+                  style={{ animationDelay: `${i * 0.12}s` }}
+                  className="min-w-0 flex items-center gap-3 md:gap-4 h-[52px] max-md:[@media(max-height:620px)]:h-11 md:h-[116px] px-3 md:px-4 bg-page text-surface-page motion-safe:animate-[awards-pop_0.5s_ease-out_both]"
+                >
+                  <span className="relative shrink-0 w-12 md:w-[24%] lg:w-[32%] h-[84%]">
+                    {image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={image} alt="" className="absolute inset-0 w-full h-full object-contain" />
+                    ) : (
+                      <span aria-hidden className="absolute inset-0 grid place-items-center font-pixel text-[18px]">{e.name.slice(0, 2)}</span>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="max-md:hidden block font-mono text-ds-caption">{e.brand}</span>
+                    <span className="block max-md:truncate font-black text-[16px] md:text-ds-heading leading-tight">
+                      <span className="md:hidden font-semibold">{e.brand} </span>
+                      {e.name}
+                    </span>
+                    {e.note && <span className="block md:mt-1.5 max-md:truncate font-mono text-[12px] leading-snug">{e.note}</span>}
+                  </span>
+                  <Crown aria-hidden className="shrink-0 md:max-lg:hidden md:self-start md:mt-4 w-4 h-4" strokeWidth={2.5} />
+                  <span className="sr-only">(winner)</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={`flex-1 min-h-0 grid md:grid-cols-3 md:gap-x-3 [grid-template-rows:minmax(0,1fr)] motion-safe:animate-[awards-rise_0.5s_ease-out_0.75s_both]`}>
+            <p className="max-md:hidden m-0 pt-5 font-black tracking-[-0.03em] leading-[1.05] text-[clamp(24px,2.4vw,34px)]">
+              It&apos;s a
+              <br />
+              <span className="text-page">{tieName(award)}</span>
+            </p>
+            <div className="relative min-w-0 md:col-span-2">
+              <div data-words className="absolute inset-0 flex flex-col pt-3 md:pt-5">
+                <WhyBlock award={award} rows={[]} preview={preview} gold={false} placeholder={WHY_PLACEHOLDER} cut={cut} onCut={onCut} onOpen={onOpen} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * One award as a full-screen story: the award's name big on top, the nominees as photo tiles
  * below. Reveal (owner, 19 Dec): the other nominees fade, the winner glides to the middle, and
  * its facts and why it won appear beside it. A one-pick award opens its seal the same way, with
@@ -559,7 +643,7 @@ export function AwardStory({
     trackAwards(`why-${id}`);
     setSheet(true);
   };
-  const sealed = award.nominees.length === 0;
+  const sealed = award.nominees.length === 0 && !award.tie;
   const entries = sealed
     ? award.winners
     : [...award.winners, ...award.nominees].sort(byName);
@@ -597,7 +681,8 @@ export function AwardStory({
       <div
         data-reveal-at
         className="mt-6 md:mt-8 w-full md:w-[var(--grid-w)]"
-        style={{ "--grid-w": gridWidth, "--words": `${wordsShare * 100}%` } as CSSProperties}
+        // A tie sets its words under the second and third winner, with no indent.
+        style={{ "--grid-w": gridWidth, "--words": award.tie ? "calc(200% / 3 + 1.25rem)" : `${wordsShare * 100}%` } as CSSProperties}
       >
         {sealed && !revealed ? (
           // As tall as the winner's tile that replaces it: a 4:3 photo plus its name.
@@ -625,6 +710,8 @@ export function AwardStory({
               </div>
             </div>
           </div>
+        ) : award.tie ? (
+          <TieStage award={award} entries={entries} revealed={revealed} facts={facts} preview={preview} cut={cut} onCut={setCut} onOpen={openSheet} />
         ) : (
           <RevealStage
             award={award}
@@ -642,18 +729,18 @@ export function AwardStory({
           id={id}
           title={award.name}
           revealed={revealed}
-          revealLabel={award.winners.length > 1 ? "Reveal the winners" : "Reveal the winner"}
+          revealLabel={sealed && award.winners.length > 1 ? "Reveal the winners" : "Reveal the winner"}
           onReveal={() => setRevealed(true)}
           onOpen={openSheet}
           cut={cut}
-          words={!!award.why}
+          words={!!award.why && !award.tie}
         />
       </div>
       <span className="sr-only">
         {chapter}, award {index + 1} of {total}
       </span>
       <p className="sr-only" aria-live="polite">
-        {revealed ? `${award.winners.length > 1 ? "The winners" : "The winner"}: ${names(award.winners)}` : ""}
+        {revealed ? `${award.tie ? `A ${tieName(award)}` : award.winners.length > 1 ? "The winners" : "The winner"}: ${names(award.winners)}` : ""}
       </p>
       {sheet && (
         <WhySheet award={award} facts={facts} preview={preview} onClose={closeSheet} />
@@ -663,7 +750,7 @@ export function AwardStory({
 }
 
 const GOLDEN_PLACEHOLDER =
-  "Your words go here: why it's the handheld of the year. Worth saying why it beats the Pocket Nova overall, since the Nova won best display and best retro performance.";
+  "Your words go here: why it's the handheld of the year. Worth saying why it beats the Pocket Nova overall, since the Nova shares best display and won best retro performance.";
 
 /**
  * The finale, laid out like the other awards (owner, 18 Dec): the title on top, the nominees below.

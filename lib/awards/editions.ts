@@ -36,9 +36,14 @@ export interface Award {
     winners: Entry[];
     /** Shown alongside the winner before the reveal. Empty for single-pick specials. */
     nominees: Entry[];
+    /** The nominees all won. Before the reveal it looks like any other award, so it stays a surprise. */
+    tie?: boolean;
     /** Why it won, in the owner's words. Shown in the "Why it won" sheet after the reveal. */
     why?: string[];
 }
+
+/** What to call a shared award, e.g. "three-way tie". */
+export const tieName = (a: Award) => `${a.winners.length === 2 ? 'two' : a.winners.length === 3 ? 'three' : a.winners.length}-way tie`;
 
 export interface HallOfFameEntry {
     year: number;
@@ -202,8 +207,20 @@ export const AWARDS_2026: AwardsEdition = {
         {
             id: 'best-display',
             name: 'Best display',
-            winners: [e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
-            nominees: [e('Mangmi', 'Pocket Max', 'mangmi-pocket-max'), e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+            // A three-way tie (owner, 24 Dec). The notes are short versions of the owner's text.
+            tie: true,
+            winners: [
+                { ...e('Ayaneo', 'Next 2', 'ayaneo-next-2'), note: 'The best money can buy' },
+                { ...e('Retroid', 'Pocket 6', 'retroid-pocket-6'), note: 'For wider-screen gaming' },
+                { ...e('Retroid', 'Pocket Nova', 'retroid-pocket-nova'), note: 'For classic 4:3 retro' },
+            ],
+            nominees: [],
+            why: [
+                "If you're looking for the absolute best screen released this year, the AYANEO Next 2 deserves a place in the conversation. But if we're talking about handhelds that are a little more accessible, the crown goes to a tie between the Retroid Pocket Nova and the Retroid Pocket 6.",
+                "Both pack gorgeous, crisp 120Hz AMOLED panels, but they're built with different gaming experiences in mind. The Pocket Nova is the obvious choice if your library leans towards classic 4:3 retro titles, while the Pocket 6 is better suited to wider-screen gaming, making it a great fit for PSP, Switch, Android games and cloud streaming.",
+                "Of course, we can't overlook the AYANEO Next 2. It takes things to another level with its high-end display experience, with an amazing 165Hz OLED 2400x1504 9.06\", although it also comes with a price tag that puts it in a different league altogether.",
+                "Ultimately, we couldn't settle on just one winner. Whether you're after the best display money can buy or a gorgeous AMOLED panel at a more reasonable price, 2026 gave us some fantastic options.",
+            ],
         },
         {
             id: 'best-retro-performance',

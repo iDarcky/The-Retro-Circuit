@@ -226,7 +226,7 @@ export default async function Awards2026Page() {
                             const gold = i === 0;
                             const photo = a.winners.length === 1 && (a.winners[0].image ?? (a.winners[0].slug ? facts[a.winners[0].slug]?.image : undefined));
                             return (
-                                <li key={a.id} className={`-ml-px -mt-px flex items-center gap-3 border px-2.5 py-2 md:px-3.5 md:py-2.5 min-w-0 ${gold ? 'col-span-2 md:col-span-4 bg-page border-page text-surface-page' : 'bg-surface-card border-line'}`}>
+                                <li key={a.id} className={`-ml-px -mt-px flex items-center gap-3 border px-2.5 py-2 md:px-3.5 md:py-2 min-w-0 ${gold ? 'col-span-2 md:col-span-4 bg-page border-page text-surface-page' : 'bg-surface-card border-line'}`}>
                                     <span className={`hidden md:grid place-items-center shrink-0 w-14 h-[42px] ${gold ? 'bg-surface-page' : 'bg-surface-raised'}`}>
                                         {photo ? (
                                             // eslint-disable-next-line @next/next/no-img-element
@@ -239,8 +239,9 @@ export default async function Awards2026Page() {
                                         <span className={`block font-mono text-[12px] md:text-ds-caption leading-snug ${gold ? '' : 'text-fg-muted'}`}>
                                             {a.name}
                                             {gold && <span className="hidden md:inline"> · {a.subtitle}</span>}
+                                            {a.tie && ' · a tie'}
                                         </span>
-                                        <span className="block mt-0.5 font-bold leading-tight text-[14px] md:text-ds-body-lg">{a.winners.map(who).join(' & ')}</span>
+                                        <span className="block mt-0.5 font-bold leading-tight text-[14px] md:text-ds-body-lg">{a.tie ? a.winners.map((w) => w.name).join(', ') : a.winners.map(who).join(' & ')}</span>
                                     </span>
                                 </li>
                             );

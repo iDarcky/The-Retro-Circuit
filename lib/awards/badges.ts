@@ -1,11 +1,11 @@
-import { AWARDS_2026, isOpen, type AwardsEdition } from './editions';
+import { AWARDS_2026, isOpen, tieName, type AwardsEdition } from './editions';
 
 export interface AwardBadge {
     /** e.g. "Golden D-Pad Awards 2026" */
     edition: string;
     /** e.g. "Best value" or "The Golden D-Pad" */
     award: string;
-    /** e.g. "Handheld of the year" */
+    /** e.g. "Handheld of the year", or "Shared, a three-way tie" */
     subtitle?: string;
     href: string;
 }
@@ -30,7 +30,7 @@ export function awardBadgesFor(slug: string): AwardBadge[] {
             out.push({
                 edition: `Golden D-Pad Awards ${e.year}`,
                 award: a.name,
-                subtitle: a.subtitle,
+                subtitle: a.tie ? `Shared, a ${tieName(a)}` : a.subtitle,
                 href: `/awards/${e.year}#${a.id}`,
             });
         }

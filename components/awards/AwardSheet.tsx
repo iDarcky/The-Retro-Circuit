@@ -36,6 +36,43 @@ export function factRows(f: HandheldFacts | undefined, withWeight = true): [stri
   ).filter((r): r is [string, string] => !!r[1]);
 }
 
+/** One of three or more winners that share the pop-up's column: a slim row that leads to its specs. */
+function WinnerRow({ entry, facts, badge }: { entry: Entry; facts?: HandheldFacts; badge: string }) {
+  const image = entry.image ?? facts?.image;
+  const inside = (
+    <>
+      <span className="relative shrink-0 w-14 h-12 md:w-[92px] md:h-[84px]">
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt="" className="absolute inset-0 w-full h-full object-contain" />
+        ) : (
+          <span aria-hidden className="absolute inset-0 grid place-items-center font-pixel text-[20px]">{entry.name.slice(0, 2)}</span>
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="max-md:hidden flex items-center gap-1.5 mb-1 font-mono text-[12px]">
+          <Crown aria-hidden className="w-3.5 h-3.5" strokeWidth={2.5} />
+          {badge}
+        </span>
+        <span className="block font-black text-[17px] md:text-[20px] tracking-[-0.02em] leading-tight">
+          {entry.brand && <span className="font-semibold md:block md:text-[14px] md:tracking-normal">{entry.brand} </span>}
+          {entry.name}
+        </span>
+        {entry.note && <span className="block mt-0.5 font-mono text-[12px] leading-snug">{entry.note}</span>}
+      </span>
+      {entry.slug && <ArrowUpRight aria-hidden className="shrink-0 w-5 h-5 motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />}
+    </>
+  );
+  const box = "group flex items-center gap-3 md:gap-4 px-4 py-2.5 md:px-6 md:py-3 bg-page text-surface-page border-b border-surface-card last:border-b-0";
+  return entry.slug ? (
+    <Link href={`/consoles/${entry.slug}`} aria-label={`${entry.brand ? `${entry.brand} ` : ""}${entry.name}: full specs`} className={`${box} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-surface-page`}>
+      {inside}
+    </Link>
+  ) : (
+    <div className={box}>{inside}</div>
+  );
+}
+
 /** The winner on gold: photo, then brand, name and note. A row on phones, a column from md up. */
 function WinnerPanel({ entry, facts, badge, short }: { entry: Entry; facts?: HandheldFacts; badge: string; /** A shallower photo: two winners share the column, or there are no words beside it. */ short: boolean }) {
   const image = entry.image ?? facts?.image;
@@ -74,7 +111,7 @@ export function WhySheet({
   award,
   facts,
   onClose,
-  label = "Why it won",
+  label = award.tie ? "Why they won" : "Why it won",
   badge = "Winner",
   placeholder = WHY_PLACEHOLDER,
   preview = false,
@@ -162,9 +199,13 @@ export function WhySheet({
           }`}
         >
           <div className={words ? "md:border-r md:border-line" : ""}>
-            {award.winners.map((w) => (
-              <WinnerPanel key={entryKey(w)} entry={w} facts={factsOf(w)} badge={badge} short={award.winners.length > 1 || !words} />
-            ))}
+            {award.winners.map((w) =>
+              award.winners.length > 2 ? (
+                <WinnerRow key={entryKey(w)} entry={w} facts={factsOf(w)} badge={badge} />
+              ) : (
+                <WinnerPanel key={entryKey(w)} entry={w} facts={factsOf(w)} badge={badge} short={award.winners.length > 1 || !words} />
+              ),
+            )}
           </div>
           {words && (
             <div
