@@ -37,6 +37,12 @@ export interface YearStats {
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
+/** The highest launch price across a handheld's configurations, or null when none has one. */
+export function topPrice(variants: { price_launch_usd: number | string | null }[]): number | null {
+    const prices = variants.flatMap((x) => (x.price_launch_usd != null ? [Number(x.price_launch_usd)] : []));
+    return prices.length ? Math.max(...prices) : null;
+}
+
 export async function fetchYearStats(from: string, to: string, fallback: YearStat[]): Promise<YearStats> {
     const { data, error } = await supabaseAnon
         .from('consoles')
@@ -56,6 +62,8 @@ export async function fetchYearStats(from: string, to: string, fallback: YearSta
             released: v.release_date,
             brand: m?.name ?? '',
             price: v.price_launch_usd != null ? Number(v.price_launch_usd) : null,
+            // The dearest configuration, for "priciest": the Ayaneo Next 2 starts at $2,999 and tops out at $5,299.
+            top: topPrice(r.console_variants),
             weight: v.weight_g,
             oled: /oled/i.test(`${v.display_type ?? ''} ${v.display_tech ?? ''}`),
             dual: v.second_screen_size != null && Number(v.second_screen_size) > 0,
@@ -67,6 +75,7 @@ export async function fetchYearStats(from: string, to: string, fallback: YearSta
     year.forEach((h) => h.brand && byBrand.set(h.brand, (byBrand.get(h.brand) ?? 0) + 1));
     const [topBrand, topCount] = [...byBrand].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
     const priced = year.filter((h) => h.price != null).sort((a, b) => a.price! - b.price!);
+    const dearest = year.filter((h) => h.top != null).sort((a, b) => b.top! - a.top!)[0];
     const weighed = year.filter((h) => h.weight != null).sort((a, b) => a.weight! - b.weight!);
 
     const stats: YearStat[] = [
@@ -77,7 +86,7 @@ export async function fetchYearStats(from: string, to: string, fallback: YearSta
         { value: String(year.filter((h) => h.oled).length), label: 'with an OLED screen' },
         { value: String(priced.filter((h) => h.price! < 100).length), label: 'cost under $100 at launch' },
         priced[0] ? { value: usd(priced[0].price!), label: `cheapest: ${priced[0].name}` } : null,
-        priced.length ? { value: usd(priced[priced.length - 1].price!), label: `priciest: ${priced[priced.length - 1].name}` } : null,
+        dearest ? { value: usd(dearest.top!), label: `priciest: ${dearest.name}` } : null,
         weighed[0] ? { value: `${weighed[0].weight} g`, label: `lightest: ${weighed[0].name}` } : null,
     ].filter((s): s is YearStat => !!s);
 

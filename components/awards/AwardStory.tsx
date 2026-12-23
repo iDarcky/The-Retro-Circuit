@@ -197,9 +197,12 @@ export function Tile({
 /** The handful of facts shown for a winner: on the slide after the reveal and in the details sheet. */
 function factRows(f: HandheldFacts | undefined, withWeight = true): [string, string][] {
   if (!f) return [];
+  const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
   return (
     [
-      ["Launch price", f.price != null ? `$${f.price.toLocaleString("en-US")}` : null],
+      // A range when the configurations differ, so "Most expensive way to play Tetris" doesn't show
+      // only the Next 2's $2,999 starting price.
+      ["Launch price", f.price != null ? (f.priceTop != null ? `${usd(f.price)} to ${usd(f.priceTop)}` : usd(f.price)) : null],
       ["Chip", f.chip],
       ["Screen", f.screen != null ? `${f.screen} in` : null],
       ["Weight", withWeight && f.weight != null ? `${f.weight} g` : null],
