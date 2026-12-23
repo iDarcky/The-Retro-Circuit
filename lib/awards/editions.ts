@@ -190,7 +190,14 @@ export const AWARDS_2026: AwardsEdition = {
             id: 'best-design',
             name: 'Best design',
             winners: [e('Ayaneo', 'Pocket VERT', 'ayaneo-pocket-vert')],
-            nominees: [e('Trimui', 'Brick Pro', 'trimui-brick-pro'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
+            // Nominees from the owner, 23 Dec (they replaced the Brick Pro and the Pocket Duo).
+            nominees: [e('Anbernic', 'RG Rotate', 'anbernic-rg-rotate'), e('Ayaneo', 'Pocket Micro 2', 'ayaneo-pocket-micro-2')],
+            why: [
+                'This might be one of the most subjective awards of the year, but for me, the AYANEO Pocket VERT is easily one of the most beautiful handhelds released in 2026.',
+                "There's something about its clean, premium aesthetic that really caught my attention. The absence of analogue sticks gives it a particularly tidy look, while the trackpad, despite not being everyone's favourite control solution, blends surprisingly well into the overall design. And that red colour? Chef's kiss.",
+                "It's not completely perfect, though. Those three buttons at the bottom make the device look a little longer than I'd like, slightly disrupting what would otherwise be a very clean silhouette. But that's a relatively minor complaint.",
+                "The Pocket VERT is one of those devices that makes you want to own it simply because of how it looks. And honestly, it's definitely on my personal handheld wishlist.",
+            ],
         },
         {
             id: 'best-display',
