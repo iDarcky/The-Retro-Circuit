@@ -117,17 +117,17 @@ export const AWARDS_2026: AwardsEdition = {
         "So, without further ado, let's get to the winners!",
         "And if you think we've missed a device or got something completely wrong, [let us know](picks). We'd love to hear what your picks would have been.",
     ],
-    // Counted from the catalogue at build time (lib/awards/year-stats.ts). These are the numbers
-    // on 18 Dec 2026, shown only if the database can't be reached during the build.
+    // Counted from the catalogue when the page is built (lib/awards/year-stats.ts). These are the
+    // numbers on 23 Dec 2026, shown only if the database can't be reached at that moment.
     stats: [
-        { value: '34', label: 'handhelds from this year in our catalogue' },
-        { value: '12', label: 'brands released at least one' },
+        { value: '42', label: 'handhelds from this year in our catalogue' },
+        { value: '18', label: 'brands released at least one' },
         { value: '9', label: 'from Anbernic, the busiest brand' },
         { value: '6', label: 'dual-screen handhelds' },
-        { value: '6', label: 'with an OLED screen' },
-        { value: '8', label: 'cost under $100 at launch' },
+        { value: '9', label: 'with an OLED screen' },
+        { value: '9', label: 'cost under $100 at launch' },
         { value: '$65', label: 'cheapest: Anbernic RG SP' },
-        { value: '$2,999', label: 'priciest: Ayaneo Next 2' },
+        { value: '$5,299', label: 'priciest: Ayaneo Next 2' },
         { value: '167 g', label: 'lightest: Anbernic RG Rotate' },
     ],
     goldenDPad: {

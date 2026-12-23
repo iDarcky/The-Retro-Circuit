@@ -1,10 +1,14 @@
 import { supabaseAnon } from '../supabase/anon';
 import { pickShops, type BuyTarget } from '../affiliate';
+import { topPrice } from './year-stats';
 
 /** What a story tile and the "Why it won" sheet show about a handheld, read at build time. */
 export interface HandheldFacts {
     image?: string;
+    /** The default configuration's launch price. */
     price?: number;
+    /** The dearest configuration's launch price, when it differs from `price`. */
+    priceTop?: number;
     chip?: string;
     screen?: number;
     weight?: number;
@@ -55,9 +59,12 @@ export async function fetchHandheldFacts(slugs: string[]): Promise<Record<string
             links: r.links,
             discontinued: r.release_status === 'discontinued',
         }).filter((s) => s.confidence === 'direct');
+        const price = v?.price_launch_usd != null ? Number(v.price_launch_usd) : undefined;
+        const top = topPrice(r.console_variants);
         out[r.slug] = {
             image: r.image_url ?? undefined,
-            price: v?.price_launch_usd != null ? Number(v.price_launch_usd) : undefined,
+            price,
+            priceTop: price != null && top != null && top > price ? top : undefined,
             chip: v?.soc_name ?? undefined,
             screen: v?.screen_size_inch != null ? Number(v.screen_size_inch) : undefined,
             weight: v?.weight_g ?? undefined,
