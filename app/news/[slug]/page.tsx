@@ -7,8 +7,10 @@ import { getArticle, getArticles, SERIES_LABELS, SERIES_MORE, CATEGORY_LABELS } 
 import { fetchArticleConsoles } from '../../../lib/articles/consoles';
 import PageHeader, { ARTICLE_GRID } from '../../../components/articles/PageHeader';
 import ArticleToc from '../../../components/articles/ArticleToc';
+import { AwardsRow } from '../../../components/articles/AwardsCard';
 import ArticleBody, { hasQuickPicks } from '../../../components/articles/ArticleBody';
 import { formatArticleDate } from '../../../components/articles/date';
+import { openAwards } from '../../../lib/awards/badges';
 import AffiliateDisclosure from '../../../components/console/swiss/AffiliateDisclosure';
 
 export const revalidate = false;
@@ -72,6 +74,8 @@ export default async function ArticlePage(props: Props) {
         ...others.filter((a) => article.series && a.series === article.series),
         ...others.filter((a) => !article.series || a.series !== article.series),
     ].slice(0, 3);
+
+    const awards = openAwards();
 
     const listed = article.consoles.map((s) => consoles.get(s)).filter(Boolean);
     // "Best retro gifts | under $100": the part after the bar gets the page colour.
@@ -192,6 +196,7 @@ export default async function ArticlePage(props: Props) {
                                     </Link>
                                 ))}
                             </div>
+                            {awards && <AwardsRow edition={awards} />}
                         </section>
                     )}
                 </article>
