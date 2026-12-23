@@ -169,9 +169,9 @@ export const AWARDS_2026: AwardsEdition = {
             nominees: [e('Anbernic', 'RG DDS', 'rg-dds'), e('Anbernic', 'RG DS Plus', 'rg-ds-plus')],
             why: [
                 'The Retroid Pocket Duo is the bigger brother of the Pocket Duo Lite, and it brings some meaningful improvements to the table. Most notably, it upgrades to an AMOLED display, sharing the same excellent screen found in the Retroid Pocket Nova. That means vibrant colours, deep blacks and a viewing experience that makes both screens a pleasure to use.',
-                "So why does it take the crown over the Anbernic RG DS? Well, it's cheaper, lighter and offers better displays. While the RG DS has a more powerful processor, the performance difference isn't enough to justify the extra cost for most users. The Pocket Duo simply strikes a better balance between performance, portability and price.",
+                "So why does it take the crown over the Anbernic RG DDS? Well, it's cheaper, lighter and offers better displays. While the RG DDS has a more powerful processor, the performance difference isn't enough to justify the extra cost for most users. The Pocket Duo simply strikes a better balance between performance, portability and price.",
                 "There's also something to be said about the overall experience. A dual-screen handheld is about more than just having two displays squeezed into one device. Screen quality, weight and everyday usability all matter, especially when you're carrying it around or playing for extended periods. Retroid gets that balance right.",
-                'The RG DS and RG DS Plus are certainly worthy contenders, but the Pocket Duo makes a stronger case as the all-round dual-screen package of the year.',
+                'The RG DDS and RG DS Plus are certainly worthy contenders, but the Pocket Duo makes a stronger case as the all-round dual-screen package of the year.',
             ],
         },
         {
