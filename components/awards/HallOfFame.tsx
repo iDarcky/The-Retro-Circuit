@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { HallOfFameEntry } from '../../lib/awards/editions';
 import type { HandheldFacts } from '../../lib/awards/facts';
-import { WhySheet } from './AwardStory';
+import { WhySheet } from './AwardSheet';
 import { Trophy } from './Trophy';
 
 /**
@@ -63,6 +63,7 @@ export function HallOfFame({ entries, nextYear, facts, preview = false }: { entr
                     }}
                     facts={facts}
                     label="In the hall of fame"
+                    badge="Hall of fame"
                     preview={preview}
                     placeholder="Your words go here: why this handheld belongs in the hall of fame."
                     onClose={() => setOpen(null)}
