@@ -191,6 +191,9 @@ export function WhySheet({
                   <OwnerNote>{placeholder}</OwnerNote>
                 </div>
               )}
+              {/* While there is more to scroll, the words fade out at the bottom edge. At the end of the
+                  text this sits under it, in the padding. */}
+              <div aria-hidden className="pointer-events-none sticky bottom-0 md:-bottom-9 h-16 -mb-6 md:-mb-9 bg-gradient-to-t from-surface-card to-transparent" />
             </div>
           )}
           {(rows.length > 0 || shops) && (

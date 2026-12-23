@@ -179,6 +179,12 @@ export const AWARDS_2026: AwardsEdition = {
             name: 'Best handheld PC',
             winners: [e('Asus', 'ROG Xbox Ally X20', 'asus-rog-xbox-ally-x20')],
             nominees: [e('MSI', 'Claw A8', 'msi-claw-a8'), e('OneXPlayer', 'OneXFly Apex', 'one-netbook-onexfly-apex')],
+            why: [
+                "The ASUS ROG Xbox Ally X20 might not be the most powerful handheld PC released this year, but it strikes a balance between price and performance that's so hard to ignore.",
+                "There's a lot to like here. The screen is excellent, the TMR sticks are a welcome addition, battery life is impressive, and the ergonomics make it a particularly comfortable device to hold. The speakers deserve a special mention too, with Joey from Joey's Retro Handhelds even considering them among the best he's heard on a handheld.",
+                "Sure, if raw performance is your top priority and money is no object, there are more powerful alternatives out there. But that's not the whole story. The Ally X20 gets so many of the fundamentals right, from its controls and comfort to its display, audio and battery life, making it a fantastic all-round package.",
+                "And that's ultimately why it takes home this year's Best Handheld PC award. It might not win every individual specification battle, but it gets the overall experience right.",
+            ],
         },
         {
             id: 'best-design',

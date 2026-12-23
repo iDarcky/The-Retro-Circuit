@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, Crown, Share2 } from "lucide-react";
+import { ArrowRight, Check, Crown, Share2 } from "lucide-react";
 import type { Award, Entry } from "../../lib/awards/editions";
 import type { HandheldFacts } from "../../lib/awards/facts";
 import { AWARDS_REPAINT, REVEAL_SLIDE } from "./AwardsDPad";
@@ -210,30 +210,64 @@ function FactsBlock({ rows, gold, note, wide = false }: { rows: [string, string]
   );
 }
 
+/** Opens the pop-up. "Read more", and the slide's main button, when the words were cut. */
+function MoreButton({ cut, gold, onOpen, className }: { cut: boolean; gold: boolean; onOpen: () => void; className: string }) {
+  const tone = gold
+    ? "bg-surface-page text-fg hover:bg-surface-raised"
+    : cut
+      ? "bg-violet-600 hover:bg-violet-500 text-white"
+      : "border border-fg-muted hover:bg-fg hover:text-surface-page";
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      className={`group shrink-0 inline-flex items-center gap-2 h-10 md:h-11 px-4 md:px-5 font-mono text-ds-label ${tone} ${className}`}
+    >
+      {cut ? "Read more" : "Details"}
+      {cut && <ArrowRight aria-hidden className="w-4 h-4 motion-safe:transition-transform group-hover:translate-x-0.5" />}
+    </button>
+  );
+}
+
 /**
- * The first paragraph of the owner's words, cut to the whole lines there is room for. It fits
- * itself to the space left in its `data-words` box, so a text of any length never runs into the
- * buttons or makes the slide taller than the screen. The rest is one press away in the pop-up.
+ * The owner's words on the slide: as much as there is room for, all paragraphs in a row. When
+ * there is more, the last lines fade out above the "Read more" button (owner, 23 Dec: with only
+ * the first paragraph showing, nothing said that the text goes on). It fits itself to the space
+ * left in its `data-words` box, so a text of any length never makes the slide taller than the
+ * screen.
  */
-function Teaser({ text, gold, large, onCut }: { text: string; gold: boolean; large: boolean; onCut: (cut: boolean) => void }) {
-  const p = useRef<HTMLParagraphElement>(null);
+function Teaser({ text, gold, large, cut, onCut }: { text: string[]; gold: boolean; large: boolean; cut: boolean; onCut: (cut: boolean) => void }) {
+  const words = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = p.current;
-    const room = el?.parentElement;
+    const el = words.current;
     const box = el?.closest<HTMLElement>("[data-words]");
     const slide = el?.closest<HTMLElement>("[data-awards-slide]");
-    if (!el || !room || !box || !slide) return;
+    if (!el || !box || !slide) return;
     const fit = () => {
-      el.style.webkitLineClamp = "unset";
-      let height = room.clientHeight;
+      el.style.maxHeight = "none";
+      const full = el.scrollHeight;
+      let height = el.clientHeight;
       // In the page's flow (a one-pick award on a phone) the text pushes the slide taller than the
       // screen instead of filling a set space: take that back.
       if (getComputedStyle(box).position !== "absolute") {
         height -= Math.max(0, slide.offsetHeight - parseFloat(getComputedStyle(slide).minHeight));
       }
       const line = parseFloat(getComputedStyle(el).lineHeight);
-      el.style.webkitLineClamp = String(Math.max(2, Math.floor((height + 1) / line)));
-      onCut(el.scrollHeight > el.clientHeight + 1);
+      height = Math.max(3 * line, height);
+      const more = full > height + 1;
+      if (more) {
+        // Stopping exactly where a paragraph ends would look like the end of the text: stop in the
+        // middle of its last sentence instead.
+        const top = el.getBoundingClientRect().top;
+        const scale = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+        for (const p of Array.from(el.children)) {
+          const end = (p.getBoundingClientRect().bottom - top) / scale;
+          if (end <= height + 1 && end + 1.7 * line > height && end > 3 * line) height = end - line;
+        }
+      }
+      el.style.maxHeight = `${height}px`;
+      onCut(more);
     };
     fit();
     document.fonts?.ready.then(fit);
@@ -246,16 +280,18 @@ function Teaser({ text, gold, large, onCut }: { text: string; gold: boolean; lar
     };
   }, [text, onCut]);
   return (
-    <p
-      ref={p}
-      className={`m-0 max-w-[62ch] [display:-webkit-box] [-webkit-box-orient:vertical] overflow-hidden text-[15px] leading-[1.45] ${large ? "md:text-[19px] md:leading-[1.55]" : "md:text-ds-body md:leading-[1.6]"} ${gold ? "text-surface-page" : "text-fg"}`}
+    <div
+      ref={words}
+      className={`min-h-0 max-w-[62ch] overflow-hidden text-[15px] leading-[1.45] md:text-ds-body md:leading-[1.6] ${large ? "lg:text-[19px] lg:leading-[1.55]" : ""} ${gold ? "text-surface-page" : "text-fg"} ${cut ? "[mask-image:linear-gradient(to_bottom,#000_calc(100%-4em),transparent)]" : ""}`}
     >
-      {text}
-    </p>
+      {text.map((p, i) => (
+        <p key={i} className={`m-0 ${i ? "mt-[0.7em]" : ""}`}>{p}</p>
+      ))}
+    </div>
   );
 }
 
-/** "Why it won" on the slide. On phones the facts go first, on one line. */
+/** "Why it won" on the slide. On phones (and tablets, for a one-pick award) the facts go first, on one line. */
 function WhyBlock({
   award,
   rows,
@@ -263,22 +299,28 @@ function WhyBlock({
   gold,
   placeholder,
   large = false,
+  cut,
   onCut,
+  onOpen,
 }: {
   award: Award;
   rows: [string, string][];
   preview: boolean;
   gold: boolean;
   placeholder: string;
-  /** Bigger text from md up, for the two columns beside a one-pick winner. */
+  /** Bigger text from lg up, for the two columns beside a one-pick winner. */
   large?: boolean;
+  /** Whether the words had to be cut to fit. */
+  cut: boolean;
   onCut: (cut: boolean) => void;
+  /** Opens the pop-up with all the words. */
+  onOpen: () => void;
 }) {
-  const why = award.why?.[0];
+  const why = award.why;
   return (
     <>
       {rows.length > 0 && (
-        <p className={`md:hidden shrink-0 m-0 mb-3 truncate font-mono text-ds-caption ${gold ? "text-surface-page/80" : "text-fg-secondary"}`}>
+        <p className={`${large ? "lg:hidden" : "md:hidden"} shrink-0 m-0 mb-3 truncate font-mono text-ds-caption ${gold ? "text-surface-page/80" : "text-fg-secondary"}`}>
           {rows.slice(0, 3).map(([, v]) => v).join(" · ")}
         </p>
       )}
@@ -286,17 +328,23 @@ function WhyBlock({
         <p className={`shrink-0 m-0 mb-1.5 md:mb-3 font-mono text-ds-caption ${gold ? "text-surface-page/70" : "text-page"}`}>Why it won</p>
       )}
       {/* Without the owner's words, previews show where they go and the live site shows nothing. */}
-      <div className="min-h-0 md:flex-1 overflow-hidden">
-        {why ? <Teaser text={why} gold={gold} large={large} onCut={onCut} /> : preview ? <OwnerNote>{placeholder}</OwnerNote> : null}
-      </div>
+      {why ? (
+        <>
+          <Teaser text={why} gold={gold} large={large} cut={cut} onCut={onCut} />
+          {/* Phones have it in the row below, which leaves the words two more lines. */}
+          <MoreButton cut={cut} gold={gold} onOpen={onOpen} className="max-md:hidden self-start mt-3" />
+        </>
+      ) : preview ? (
+        <OwnerNote>{placeholder}</OwnerNote>
+      ) : null}
     </>
   );
 }
 
 /**
  * The row under the tiles (owner, 23 Dec: the buttons and votes used to sit between the title and
- * the winner). Before the reveal it holds the reveal button. After it: the votes and share on the
- * left, and on the right, right under the words, the way to the rest of them.
+ * the winner). Before the reveal it holds the reveal button. After it: the votes and share, and
+ * on the right the way to the pop-up (from md up, an award with words has that right under them).
  */
 function ActionRow({
   id,
@@ -306,34 +354,36 @@ function ActionRow({
   revealLabel,
   onReveal,
   onOpen,
-  more,
-  sealed = false,
+  cut,
+  words,
   gold = false,
 }: {
   id: string;
   title: string;
   revealed: boolean;
-  /** Next to the reveal button, e.g. "3 nominees". On the finale it leads into the button. */
-  label: string;
+  /** Leads into the reveal button, on the finale. */
+  label?: string;
   revealLabel: string;
   onReveal: () => void;
   onOpen: () => void;
-  /** There is more to read than the slide shows. */
-  more: boolean;
-  /** A one-pick award: a single box, so no middle to put the button in. */
-  sealed?: boolean;
+  /** The words on the slide had to be cut to fit. */
+  cut: boolean;
+  /** The award has words, with their own button from md up. */
+  words: boolean;
   gold?: boolean;
 }) {
   if (!revealed) {
     return (
       // From md up the button sits in the middle, where nothing replaces it after the reveal, so a
       // double click can't land on a vote. (The bottom right corner belongs to the d-pad.)
-      <div className={`flex items-center justify-between gap-3 mt-3 md:mt-4 ${sealed ? "" : "md:grid md:grid-cols-[1fr_auto_1fr]"}`}>
-        <p className={`m-0 ${gold ? "text-[clamp(16px,1.6vw,22px)] font-bold tracking-[-0.01em]" : "font-mono text-ds-caption text-fg-muted"}`}>{label}</p>
+      <div className={`flex items-center gap-3 mt-3 md:mt-4 ${label ? "justify-between md:grid md:grid-cols-[1fr_auto_1fr]" : "justify-center"}`}>
+        {label && (
+          <p className={`m-0 ${gold ? "text-[clamp(16px,1.6vw,22px)] font-bold tracking-[-0.01em]" : "font-mono text-ds-caption text-fg-muted"}`}>{label}</p>
+        )}
         <button
           type="button"
           onClick={onReveal}
-          className="shrink-0 h-10 md:h-11 px-4 md:px-5 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label"
+          className={`shrink-0 h-10 md:h-11 px-4 md:px-5 bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label ${label ? "" : "max-md:w-full"}`}
         >
           {revealLabel}
         </button>
@@ -346,17 +396,8 @@ function ActionRow({
         <AwardVote id={id} tone={gold ? "gold" : "dark"} />
         <ShareButton id={id} tone={gold ? "gold" : "outline"} title={`${title} · The Retro Circuit's Golden D-Pad Awards`} />
       </div>
-      <div className="shrink-0 md:w-[calc(var(--words)-1.5rem)]">
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-haspopup="dialog"
-          className={`h-10 md:h-11 px-4 md:px-5 font-mono text-ds-label ${
-            gold ? "bg-surface-page text-fg hover:bg-surface-raised" : "border border-fg-muted hover:bg-fg hover:text-surface-page"
-          }`}
-        >
-          {more ? "Read more" : "Details"}
-        </button>
+      <div className={`shrink-0 md:w-[calc(var(--words)-1.5rem)] ${words ? "md:hidden" : ""}`}>
+        <MoreButton cut={cut} gold={gold} onOpen={onOpen} className="" />
       </div>
     </div>
   );
@@ -380,7 +421,9 @@ function RevealStage({
   slim = false,
   cols,
   placeholder = WHY_PLACEHOLDER,
+  cut,
   onCut,
+  onOpen,
 }: {
   award: Award;
   entries: Entry[];
@@ -392,8 +435,10 @@ function RevealStage({
   /** Grid columns from md up, e.g. "md:grid-cols-3". */
   cols: string;
   placeholder?: string;
-  /** Told whether the words had to be cut to fit. */
+  /** Whether the words had to be cut to fit. */
+  cut: boolean;
   onCut: (cut: boolean) => void;
+  onOpen: () => void;
 }) {
   const grid = useRef<HTMLDivElement>(null);
   const winnerKeys = new Set(award.winners.map(key));
@@ -473,7 +518,7 @@ function RevealStage({
             <FactsBlock rows={rows} gold={gold} note={winner.note} />
           </div>
           <div data-words className={`${flank} max-md:inset-x-0 max-md:bottom-0 max-md:h-[var(--fb,66%)] max-md:pt-3 md:right-0 md:w-[var(--fr,33%)] md:pl-6`}>
-            <WhyBlock award={award} rows={rows} preview={preview} gold={gold} placeholder={placeholder} onCut={onCut} />
+            <WhyBlock award={award} rows={rows} preview={preview} gold={gold} placeholder={placeholder} cut={cut} onCut={onCut} onOpen={onOpen} />
           </div>
         </>
       )}
@@ -485,8 +530,8 @@ function RevealStage({
  * One award as a full-screen story: the award's name big on top, the nominees as photo tiles
  * below. Reveal (owner, 19 Dec): the other nominees fade, the winner glides to the middle, and
  * its facts and why it won appear beside it. A one-pick award opens its seal the same way, with
- * the words beside the winner. The row under the tiles holds the reveal button, then the votes and
- * the pop-up (all the words, the shops and the full specs link).
+ * the words beside the winner. The button under the words opens the pop-up (all the words, the shops
+ * and the full specs link); the row under the tiles holds the reveal button, then the votes.
  */
 export function AwardStory({
   id,
@@ -571,9 +616,9 @@ export function AwardStory({
             ))}
             <div className={`relative min-w-0 ${entries.length > 1 ? "" : "md:col-span-2"}`}>
               <div data-words className="flex flex-col pt-3 md:pt-0 md:absolute md:inset-y-0 md:left-6 md:right-0 motion-safe:animate-[awards-rise_0.5s_ease-out_0.35s_both]">
-                <WhyBlock award={award} rows={singleRows} preview={preview} gold={false} placeholder={WHY_PLACEHOLDER} large={entries.length === 1} onCut={setCut} />
+                <WhyBlock award={award} rows={singleRows} preview={preview} gold={false} placeholder={WHY_PLACEHOLDER} large={entries.length === 1} cut={cut} onCut={setCut} onOpen={openSheet} />
                 {singleRows.length > 0 && (
-                  <div className="max-md:hidden shrink-0 pt-5">
+                  <div className="max-lg:hidden shrink-0 pt-5">
                     <FactsBlock rows={singleRows} gold={false} wide />
                   </div>
                 )}
@@ -587,7 +632,9 @@ export function AwardStory({
             revealed={revealed}
             facts={facts}
             preview={preview}
+            cut={cut}
             onCut={setCut}
+            onOpen={openSheet}
             cols={entries.length >= 3 ? "md:grid-cols-3" : entries.length === 2 ? "md:grid-cols-2" : ""}
           />
         )}
@@ -595,12 +642,11 @@ export function AwardStory({
           id={id}
           title={award.name}
           revealed={revealed}
-          label={sealed ? "One pick" : `${entries.length} nominees`}
           revealLabel={award.winners.length > 1 ? "Reveal the winners" : "Reveal the winner"}
           onReveal={() => setRevealed(true)}
           onOpen={openSheet}
-          more={cut || (award.why?.length ?? 0) > 1}
-          sealed={sealed}
+          cut={cut}
+          words={!!award.why}
         />
       </div>
       <span className="sr-only">
@@ -697,7 +743,9 @@ export function GoldenStory({
             slim
             cols="md:grid-cols-4"
             placeholder={GOLDEN_PLACEHOLDER}
+            cut={cut}
             onCut={setCut}
+            onOpen={openSheet}
           />
           <ActionRow
             id={id}
@@ -707,7 +755,8 @@ export function GoldenStory({
             revealLabel="Open the envelope"
             onReveal={() => setRevealed(true)}
             onOpen={openSheet}
-            more={cut || (award.why?.length ?? 0) > 1}
+            cut={cut}
+            words={!!award.why}
             gold
           />
         </div>
