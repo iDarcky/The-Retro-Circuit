@@ -1,43 +1,30 @@
-import Image from 'next/image';
 import Link from '../ui/HoverPrefetchLink';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import ShopButtons from '../shop/ShopButtons';
 import type { PlayToday } from '../../lib/consoles/play-today';
 
 /**
- * Classic (discontinued) console pages: one modern handheld that plays the same games,
- * picked by hand in lib/consoles/play-today.ts. Sits beside the photo, where the Buy
- * box would be on a current console.
+ * Discontinued console pages: one modern handheld that plays the same games, picked by hand
+ * in lib/consoles/play-today.ts. It takes the place of the shops.
  */
-export default function PlayTodayBox({ pick, className = "" }: { pick: PlayToday; className?: string }) {
+export default function PlayTodayBox({ pick }: { pick: PlayToday }) {
     const label = [pick.brand, pick.name].filter(Boolean).join(' ');
     return (
-        <section aria-labelledby="play-today" className={`border border-line bg-surface-card text-left ${className}`}>
-            <h2 id="play-today" className="px-4 pt-3 font-mono text-ds-caption text-fg-muted">
-                Play these games today
-            </h2>
-            <Link href={`/consoles/${pick.slug}`} className="flex items-center gap-4 px-4 py-3 hover:bg-surface-raised transition-colors">
-                <span className="relative w-20 h-16 shrink-0 bg-surface-raised border border-line">
-                    {pick.image ? (
-                        <Image src={pick.image} alt={label} fill sizes="80px" className="object-contain p-1.5" />
-                    ) : null}
-                </span>
-                <span className="min-w-0">
-                    <span className="block font-sans font-semibold text-ds-body text-fg truncate">{label}</span>
-                    <span className="block text-ds-caption text-fg-secondary">{pick.why}</span>
-                </span>
-            </Link>
-            <div className="px-4 pb-4 flex flex-wrap items-center gap-2">
-                {pick.price && <span className="font-sans font-semibold text-ds-body text-fg mr-auto">from ${pick.price}</span>}
-                <Link
-                    href={pick.compareUrl}
-                    className="flex items-center justify-center px-3 h-10 border border-fg-muted text-fg font-mono text-ds-caption hover:bg-fg hover:text-surface-page transition-colors"
-                >
-                    Compare
-                </Link>
+        <section aria-labelledby="play-today" className="bg-surface-card px-5 pt-[22px] pb-6 lg:px-7 lg:pt-[26px] lg:pb-7">
+            <h2 id="play-today" className="text-[24px] leading-[1.3] font-bold">Play these games today</h2>
+            <div className="mt-4 flex items-center gap-[18px]">
+                {pick.image && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={pick.image} alt="" loading="lazy" className="block w-[104px] h-[84px] lg:w-[132px] lg:h-[100px] object-contain shrink-0" />
+                )}
+                <div className="min-w-0 leading-[1.35]">
+                    <Link href={`/consoles/${pick.slug}`} className="text-[20px] font-bold text-fg underline underline-offset-4 decoration-1 hover:decoration-2">{label}</Link>
+                    <div className="mt-1 text-fg-secondary">{pick.why}</div>
+                    {pick.price && <div className="mt-1 font-bold">From ${pick.price}</div>}
+                </div>
             </div>
-            <ShopButtons shops={pick.shops} placement="console_play_today" product={pick.name} price={pick.price} tone="violet" label="long" size="sm" className="px-4 pb-4 [&>a]:h-10" />
-            {pick.shops.length > 0 && <AffiliateDisclosure compact className="px-4 pb-3" />}
+            <ShopButtons shops={pick.shops} placement="console_play_today" product={pick.name} price={pick.price} tone="buy" size="lg" className="mt-5 !gap-3" />
+            {pick.shops.length > 0 && <AffiliateDisclosure compact className="mt-3 !font-read !text-[15px]" />}
         </section>
     );
 }

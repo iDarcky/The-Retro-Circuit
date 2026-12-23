@@ -39,6 +39,7 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/og/**': ['./assets/og-fonts/**', ...SHARP_NATIVE],
     '/consoles/**': ['./assets/og-fonts/**', ...SHARP_NATIVE],
+    '/admin/preview/consoles/**': SHARP_NATIVE,
     // The admin reads the article files at request time, so they must ship with it.
     '/admin/articles': ['./content/articles/**'],
     '/admin/preview/articles/**': ['./content/articles/**'],

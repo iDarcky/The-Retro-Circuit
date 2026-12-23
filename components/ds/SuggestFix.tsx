@@ -33,10 +33,12 @@ type Props = {
     targetName: string;
     /** The configuration the visitor is looking at, for consoles with several. */
     variantName?: string | null;
+    /** `card`: a box with a button. `line`: one sentence with a link (console pages). */
+    look?: 'card' | 'line';
     className?: string;
 };
 
-export default function SuggestFix({ targetType, targetId, targetSlug, targetName, variantName, className = '' }: Props) {
+export default function SuggestFix({ targetType, targetId, targetSlug, targetName, variantName, look = 'card', className = '' }: Props) {
     const fields = targetType === 'console' ? CONSOLE_FIELDS : BRAND_FIELDS;
     const [open, setOpen] = useState(false);
     const [sending, setSending] = useState(false);
@@ -102,14 +104,23 @@ export default function SuggestFix({ targetType, targetId, targetSlug, targetNam
 
     return (
         <>
-            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-line bg-surface-card px-4 py-4 ${className}`}>
-                <p className="text-ds-body text-fg-secondary">
-                    Spot something wrong or missing on this page?
+            {look === 'line' ? (
+                <p className={`text-fg-secondary ${className}`}>
+                    Spotted a mistake?{' '}
+                    <button ref={trigger} type="button" onClick={start} className="inline-flex items-center min-h-[44px] text-link underline underline-offset-4 decoration-1 hover:text-fg hover:decoration-2">
+                        Suggest a fix
+                    </button>
                 </p>
-                <button ref={trigger} type="button" onClick={start} className={`${secondary} shrink-0 py-2.5`}>
-                    <Flag size={14} aria-hidden="true" /> Suggest a fix
-                </button>
-            </div>
+            ) : (
+                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-line bg-surface-card px-4 py-4 ${className}`}>
+                    <p className="text-ds-body text-fg-secondary">
+                        Spot something wrong or missing on this page?
+                    </p>
+                    <button ref={trigger} type="button" onClick={start} className={`${secondary} shrink-0 py-2.5`}>
+                        <Flag size={14} aria-hidden="true" /> Suggest a fix
+                    </button>
+                </div>
+            )}
 
             {/* Portalled to <body>: the page content sits in its own stacking context,
                 which would otherwise leave the header drawn over the dialog. */}

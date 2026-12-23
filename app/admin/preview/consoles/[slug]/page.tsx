@@ -3,12 +3,8 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { fetchConsoleBySlug } from '@/app/actions';
 import ConsolePage from '@/components/console-v2/ConsolePage';
-import { fetchSuccessor, fetchVaultConsoles } from '@/app/actions/consoles';
-import { fetchConsoleImages } from '@/app/actions/images';
-import { fetchCatalogueStats } from '@/app/actions/scoring';
-import { similarTo } from '@/lib/consoles/similar';
-import { playTodayFor } from '@/lib/consoles/play-today';
-import { getConsoleImage } from '@/lib/utils';
+import { consolePageData } from '@/lib/consoles/page-data';
+import { awardBadgesFor } from '@/lib/awards/badges';
 import SwissButton from '@/components/console/swiss/SwissButton';
 import Link from '../../../../../components/admin/shell/AdminLink';
 
@@ -54,36 +50,17 @@ export default async function AdminConsolePreviewPage(props: Props) {
 
     // Same data and component as the public page (app/consoles/[slug]/page.tsx), so the
     // preview shows exactly what visitors will see once the console is published.
-    const [galleryImages, catalogueStats, allConsoles, successor] = await Promise.all([
-        fetchConsoleImages((consoleData as any).id),
-        fetchCatalogueStats(),
-        fetchVaultConsoles(),
-        (consoleData as any).release_status === 'discontinued'
-            ? fetchSuccessor((consoleData as any).manufacturer_id, (consoleData as any).id)
-            : Promise.resolve(null),
-    ]);
-    const coverVariant = consoleData.variants?.find((v) => v.is_default) ?? consoleData.variants?.[0];
-    const cover = getConsoleImage({ console: consoleData, variant: coverVariant });
-    const shots = galleryImages.length
-        ? galleryImages.map((g: any) => ({ id: String(g.id), url: g.url, alt_text: g.alt_text ?? null }))
-        : cover ? [{ id: 'cover', url: cover, alt_text: consoleData.name }] : [];
+    const pageData = await consolePageData(consoleData);
 
     return (
-        <div className="relative">
+        // --bar-top keeps the page's own bar below this banner.
+        <div className="relative" style={{ ['--bar-top' as string]: '32px' }}>
             {/* Admin Preview Banner */}
-            <div className="bg-yellow-500/90 text-black text-center font-mono font-bold text-xs py-2 sticky top-0 z-50">
+            <div className="bg-yellow-500/90 text-black text-center font-mono font-bold text-xs h-8 leading-8 sticky top-0 z-50">
                 Admin preview: this is how the page will look when published
             </div>
 
-            <ConsolePage
-                console={consoleData}
-                shots={shots}
-                pixelFallback={galleryImages.length === 0 && !!cover}
-                catalogueStats={catalogueStats}
-                similar={similarTo(consoleData, allConsoles)}
-                successor={successor}
-                playToday={(consoleData as any).release_status === 'discontinued' ? playTodayFor(consoleData.slug, allConsoles) : null}
-            />
+            <ConsolePage console={consoleData} {...pageData} awards={awardBadgesFor(consoleData.slug)} />
         </div>
     );
 }

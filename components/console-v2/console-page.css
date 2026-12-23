@@ -1,0 +1,69 @@
+/* The look of the console page (owner, Dec 2026): bigger, calmer text in a reading font and a
+ * top area in the colour of the console's kind. It overrides the site's colour tokens inside
+ * [data-look="console"], so shared pieces (buttons, share dialog) follow along, and adds the
+ * few names of its own that tailwind.config.js exposes as `band`, `link`, `buy` and `track`. */
+
+[data-look="console"] {
+  --surface-page: #141318;
+  --surface-card: #201f27;
+  --surface-raised: #201f27;
+  --line: #3a3845;
+  --line-strong: #5c5969;
+  --fg: #f1eff6;
+  --fg-secondary: #bdb9c9;
+  --fg-muted: #bdb9c9;
+  --status-success: #58d3a0;
+  --status-warning: #ffb454;
+  --track: #3a3845;
+  --buy: #6d3fe0;
+  --buy-hover: #7d52ea;
+  --band: #cfc9ee;
+  --band-ink: #17131f;
+  --band-soft: #453e5c;
+  --band-line: #9f96cb;
+  --link: #bba8ff;
+  font-feature-settings: normal;
+}
+[data-look="console"][data-kind="legacy"] {
+  --band: #d3de9e; --band-ink: #171a0e; --band-soft: #434b24; --band-line: #9dab5c; --link: #c6d76c;
+}
+[data-look="console"][data-kind="pc_gaming"] {
+  --band: #b8dcf3; --band-ink: #0e1720; --band-soft: #2e4a5e; --band-line: #7db0cf; --link: #8fcdf4;
+}
+[data-look="console"][data-kind="fpga"] {
+  --band: #f7d0a4; --band-ink: #20160b; --band-soft: #5f431f; --band-line: #d2a066; --link: #f7be7e;
+}
+[data-look="console"] :is(a, button, summary):focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+[data-look="console"] .cp-band :is(a, button, summary):focus-visible { outline-color: var(--band-ink); }
+[data-look="console"] summary { list-style: none; }
+[data-look="console"] summary::-webkit-details-marker { display: none; }
+
+/* The mascot. It walks a few steps along the bottom edge of the top area and back, looks where
+ * it goes and blinks. The drawing is never mirrored (the owner spotted buttons swapping sides);
+ * only the eyes move. Chipper is the same on both sides, so it may flip. */
+.cp-lid, .cp-hem-b { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-walk { animation: cp-walk 14s steps(28) infinite; }
+  .cp-flip { animation: cp-flip 14s steps(1) infinite; }
+  .cp-float { animation: cp-float 2.4s steps(6) infinite; }
+  .cp-hop { animation: cp-hop 2.8s steps(3) infinite; }
+  .cp-look { animation: cp-look 14s steps(1) infinite; }
+  .cp-look-ghost { animation: cp-look-ghost 14s steps(1) infinite; }
+  .cp-lid { animation: cp-lid 4.2s steps(1) infinite; }
+  .cp-hem-a { animation: cp-hem-a .5s steps(1) infinite; }
+  .cp-hem-b { animation: cp-hem-b .5s steps(1) infinite; }
+  .cp-slow { animation-duration: .9s; }
+  .cp-mimic { animation: cp-mimic 8s steps(1) infinite; }
+  .cp-mimic-dark { animation: cp-mimic-dark 8s steps(1) infinite; }
+}
+@keyframes cp-walk { 0%, 8%, 92%, 100% { transform: translateX(0); } 42%, 58% { transform: translateX(-56px); } }
+@keyframes cp-flip { 0%, 49.9% { transform: scaleX(1); } 50%, 100% { transform: scaleX(-1); } }
+@keyframes cp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes cp-hop { 0%, 82%, 100% { transform: translateY(0); } 90% { transform: translateY(-6px); } }
+@keyframes cp-look { 0%, 49.9% { transform: translateX(-1px); } 50%, 100% { transform: translateX(1px); } }
+@keyframes cp-look-ghost { 0%, 49.9% { transform: translateX(0); } 50%, 100% { transform: translateX(3px); } }
+@keyframes cp-lid { 0%, 95% { opacity: 0; } 96%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cp-hem-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cp-hem-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes cp-mimic { 0%, 100% { fill: #8b5cf6; } 25% { fill: #1fb5cc; } 50% { fill: #e5484d; } 75% { fill: #f08a3c; } }
+@keyframes cp-mimic-dark { 0%, 100% { fill: #7443e0; } 25% { fill: #178fa2; } 50% { fill: #c4333a; } 75% { fill: #d06f22; } }
