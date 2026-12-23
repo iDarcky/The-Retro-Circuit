@@ -143,19 +143,36 @@ export const AWARDS_2026: AwardsEdition = {
             id: 'best-value',
             name: 'Best value',
             winners: [e('MINILOONG', 'Pocket 1', 'miniloong-pocket-1')],
-            nominees: [e('Anbernic', 'RG SP', 'anbernic-rg-sp'), e('Mangmi', 'Air Y', 'mangmi-air-y')],
+            // Nominees confirmed by the owner, 23 Dec (the RG DS Plus replaced the Mangmi Air Y).
+            nominees: [e('Anbernic', 'RG DS Plus', 'rg-ds-plus'), e('Anbernic', 'RG SP', 'anbernic-rg-sp')],
+            why: [
+                "The MiniLoong Pocket 1 came as a surprise this year and quickly made its mark in the budget handheld market. Its 120Hz display is an impressive feature at this price point, where compromises are usually expected. But that's not all: its modular design, featuring a removable D-pad hidden beneath a magnetic faceplate, gives it a little extra personality and flexibility.",
+                "Finding the optional accessories can be a challenge, but that doesn't take away from what's already on offer. If you can get your hands on one for around $70, the MiniLoong Pocket 1 is an easy recommendation for anyone looking to get started with retro handhelds without spending a fortune.",
+            ],
         },
         {
             id: 'best-pocketable',
             name: 'Best pocketable',
             winners: [e('Ayaneo', 'Pocket Micro 2', 'ayaneo-pocket-micro-2')],
             nominees: [e('Anbernic', 'RG Rotate', 'anbernic-rg-rotate'), e('Anbernic', 'RG SP', 'anbernic-rg-sp')],
+            why: [
+                'This might come as a surprise, especially considering its price and how difficult it can be to find, but the AYANEO Pocket Micro 2 is my ultimate pocketable handheld of 2026.',
+                'What makes it so special is just how much AYANEO managed to fit into such a small device. Having two TMR sticks in a handheld this compact is already impressive, but combine that with its excellent CNC-machined aluminium middle frame, great build quality and beautiful display, and you have something quite special.',
+                "It's also no slouch when it comes to performance, comfortably handling demanding systems like PS2, GameCube and Wii U, with the added benefit of upscaled resolutions.",
+                "It's certainly not the cheapest way to get into retro gaming, nor the easiest handheld to get your hands on. But if portability without sacrificing too much performance is your priority, the Pocket Micro 2 is hard to beat.",
+            ],
         },
         {
             id: 'best-dual-screen',
             name: 'Best dual-screen handheld',
             winners: [e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
             nominees: [e('Anbernic', 'RG DDS', 'rg-dds'), e('Anbernic', 'RG DS Plus', 'rg-ds-plus')],
+            why: [
+                'The Retroid Pocket Duo is the bigger brother of the Pocket Duo Lite, and it brings some meaningful improvements to the table. Most notably, it upgrades to an AMOLED display, sharing the same excellent screen found in the Retroid Pocket Nova. That means vibrant colours, deep blacks and a viewing experience that makes both screens a pleasure to use.',
+                "So why does it take the crown over the Anbernic RG DS? Well, it's cheaper, lighter and offers better displays. While the RG DS has a more powerful processor, the performance difference isn't enough to justify the extra cost for most users. The Pocket Duo simply strikes a better balance between performance, portability and price.",
+                "There's also something to be said about the overall experience. A dual-screen handheld is about more than just having two displays squeezed into one device. Screen quality, weight and everyday usability all matter, especially when you're carrying it around or playing for extended periods. Retroid gets that balance right.",
+                'The RG DS and RG DS Plus are certainly worthy contenders, but the Pocket Duo makes a stronger case as the all-round dual-screen package of the year.',
+            ],
         },
         {
             id: 'best-handheld-pc',
