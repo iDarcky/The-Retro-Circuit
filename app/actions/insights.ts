@@ -17,7 +17,7 @@ export interface InsightClick {
     at: string; day: string; shop: string; button: string; name: string; slug: string | null;
     from: string; device: string | null; via: string | null; price: number | null;
 }
-export interface InsightEvent { day: string; name: string; props: Record<string, any>; device: string | null }
+export interface InsightEvent { day: string; name: string; props: Record<string, any>; device: string | null; /** Random per-tab id: ties one visit together. */ tab?: string | null }
 export interface Earning { month: string; shop: 'amazon' | 'aliexpress'; amount: number }
 
 export interface InsightsData {
@@ -58,7 +58,7 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
         const rows: any[] = [];
         for (let page = 0; page < 50; page++) {
             const { data, error } = await admin.from('site_events')
-                .select('created_at, name, props, device')
+                .select('created_at, name, props, device, tab')
                 .gte('created_at', since)
                 .order('id', { ascending: true })
                 .range(page * 1000, page * 1000 + 999);
@@ -118,7 +118,7 @@ export async function fetchInsightsData(): Promise<InsightsData | null> {
                 .map((r) => {
                     const props = { ...(r.props ?? {}) };
                     if (r.name === 'finder_answer' && props.step && props.answer != null) props.label = labelOf(Number(props.step), String(props.answer));
-                    return { day: String(r.created_at).slice(0, 10), name: r.name, props, device: r.device ?? null };
+                    return { day: String(r.created_at).slice(0, 10), name: r.name, props, device: r.device ?? null, tab: r.tab ?? null };
                 }),
             finderQuestions: QUESTIONS.map((q) => q.question),
             visitors,
