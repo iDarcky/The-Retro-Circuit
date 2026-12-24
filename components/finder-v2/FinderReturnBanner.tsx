@@ -44,23 +44,23 @@ export default function FinderReturnBanner() {
         // Sticky: Next scrolls a new page's own top into view, which sits just below this
         // layout-level bar, so a static bar would start scrolled out of sight.
         <div className="sticky top-0 z-30 bg-surface-raised border-b border-line">
-            <div className="max-w-[1400px] mx-auto px-5 md:px-12 h-11 flex items-center gap-3">
+            <div className="max-w-[1120px] mx-auto px-5 lg:px-10 h-12 flex items-center gap-4 font-read text-[17px] tracking-normal text-fg">
                 <span className="hidden sm:flex shrink-0" aria-hidden>
-                    {COLORS.map((c) => <span key={c} className={`w-1.5 h-3 ${c}`} />)}
+                    {COLORS.map((c) => <span key={c} className={`w-2 h-4 ${c}`} />)}
                 </span>
                 <Link
                     href={href}
-                    className="inline-flex items-center gap-2 font-mono text-ds-label text-fg hover:text-violet-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                    className="inline-flex items-center gap-2 h-full font-semibold hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
                 >
-                    <ArrowLeft size={14} /> Back to your Finder results
+                    <ArrowLeft size={20} aria-hidden /> Back to your Finder results
                 </Link>
                 <button
                     type="button"
                     onClick={() => { forgetFinderResults(); setSaved(null); }}
                     aria-label="Hide this bar"
-                    className="ml-auto p-2 -mr-2 text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                    className="ml-auto flex items-center justify-center h-11 w-11 -mr-3 text-fg-secondary hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
                 >
-                    <X size={16} />
+                    <X size={22} aria-hidden />
                 </button>
             </div>
         </div>

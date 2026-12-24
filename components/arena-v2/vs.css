@@ -1,0 +1,56 @@
+/* VS Mode, arcade split (owner, 2026-11-30): two full-colour halves cut by a diagonal seam.
+ * The colour sits on its own layer, so the cut never clips a list that opens inside a half.
+ * The hub stacks its halves on phones; `.vs-wide` keeps them side by side at every size. */
+[data-look] [data-side="a"] { --band: var(--p1); --band-ink: #0d1424; --band-soft: var(--p1-soft); --band-line: var(--p1-line); --link: var(--p1-link); }
+[data-look] [data-side="b"] { --band: var(--p2); --band-ink: #210d0b; --band-soft: var(--p2-soft); --band-line: var(--p2-line); --link: var(--p2-link); }
+
+.vs-half { position: absolute; pointer-events: none; background: var(--band); --lean: 28px; }
+.vs-half-a { inset: 0 0 calc(var(--lean) / -2) 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lean)), 0 100%); }
+.vs-half-b { inset: calc(var(--lean) / -2) 0 0 0; clip-path: polygon(0 var(--lean), 100% 0, 100% 100%, 0 100%); }
+.vs-wide .vs-half { --lean: 36px; }
+.vs-wide .vs-half-a { inset: 0 calc(var(--lean) / -2) 0 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.vs-wide .vs-half-b { inset: 0 0 0 calc(var(--lean) / -2); clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%); }
+@media (min-width: 768px) {
+  .vs-half, .vs-wide .vs-half { --lean: 110px; }
+  .vs-half-a { inset: 0 calc(var(--lean) / -2) 0 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+  .vs-half-b { inset: 0 0 0 calc(var(--lean) / -2); clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%); }
+}
+/* Small pictures of a pair, always side by side. */
+.vs-wide.vs-thumb .vs-half { --lean: 22px; }
+
+/* Fight: both halves pull back and slam into the seam, the row shakes for a few frames,
+ * square pixel sparks fly out, the VS badge stamps, then blue and red flood the screen. */
+@keyframes vsSlamA { 0% { transform: none; } 35% { transform: translateY(-10px); } 100% { transform: translateY(8px); } }
+@keyframes vsSlamB { 0% { transform: none; } 35% { transform: translateY(10px); } 100% { transform: translateY(-8px); } }
+@keyframes vsSlamAx { 0% { transform: none; } 35% { transform: translateX(-10px); } 100% { transform: translateX(8px); } }
+@keyframes vsSlamBx { 0% { transform: none; } 35% { transform: translateX(10px); } 100% { transform: translateX(-8px); } }
+@keyframes vsShake { 0%, 100% { transform: none; } 25% { transform: translate(-5px, 3px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes vsStamp { 0% { transform: scale(1); } 40% { transform: scale(2.2) rotate(-6deg); } 100% { transform: scale(1.5) rotate(-6deg); } }
+@keyframes vsSpark { 0% { opacity: 1; transform: translate(-50%, -50%); } 70% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.15), calc(-50% + var(--dy) * 1.15)); } }
+@keyframes vsWipeX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vsWipeY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes vsOpenUp    { from { transform: none; } to { transform: translateY(-100%); } }
+@keyframes vsOpenDown  { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes vsOpenLeft  { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes vsOpenRight { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes vsOpenBadge { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+.vs-open-a { animation: vsOpenUp 520ms cubic-bezier(.7,0,.3,1) 120ms forwards; }
+.vs-open-b { animation: vsOpenDown 520ms cubic-bezier(.7,0,.3,1) 120ms forwards; }
+.vs-open-badge { animation: vsOpenBadge 400ms ease-out forwards; }
+@media (min-width: 768px) {
+  .vs-open-a { animation-name: vsOpenLeft; }
+  .vs-open-b { animation-name: vsOpenRight; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vs-fight .vs-slot-a { animation: vsSlamA 480ms cubic-bezier(.6,0,1,.4) forwards; }
+  .vs-fight .vs-slot-b { animation: vsSlamB 480ms cubic-bezier(.6,0,1,.4) forwards; }
+  .vs-fight .vs-row { animation: vsShake 220ms steps(4) 440ms; }
+  .vs-fight .vs-badge { animation: vsStamp 200ms ease-out 430ms forwards; }
+  .vs-spark { animation: vsSpark 420ms steps(6) forwards; }
+  .vs-wipe-a, .vs-wipe-b { animation: vsWipeY 300ms cubic-bezier(.7,0,.3,1) forwards; }
+  @media (min-width: 768px) {
+    .vs-fight .vs-slot-a { animation-name: vsSlamAx; }
+    .vs-fight .vs-slot-b { animation-name: vsSlamBx; }
+    .vs-wipe-a, .vs-wipe-b { animation-name: vsWipeX; }
+  }
+}

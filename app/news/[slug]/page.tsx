@@ -5,10 +5,11 @@ import type { Metadata } from 'next';
 import { siteConfig } from '../../../config/site';
 import { getArticle, getArticles, SERIES_LABELS, SERIES_MORE, CATEGORY_LABELS } from '../../../lib/articles';
 import { fetchArticleConsoles } from '../../../lib/articles/consoles';
-import PageHeader, { ARTICLE_GRID } from '../../../components/articles/PageHeader';
 import ArticleToc from '../../../components/articles/ArticleToc';
 import ArticleBody, { hasQuickPicks } from '../../../components/articles/ArticleBody';
 import { formatArticleDate } from '../../../components/articles/date';
+import { Band, Look } from '../../../components/look/Look';
+import { COLUMN, h2, whole } from '../../../components/look/styles';
 import AffiliateDisclosure from '../../../components/console/swiss/AffiliateDisclosure';
 
 export const revalidate = false;
@@ -74,10 +75,8 @@ export default async function ArticlePage(props: Props) {
     ].slice(0, 3);
 
     const listed = article.consoles.map((s) => consoles.get(s)).filter(Boolean);
-    // "Best retro gifts | under $100": the part after the bar gets the page colour.
-    const [headLead, headAccent] = article.headline.includes('|')
-        ? article.headline.split('|').map((s) => s.trim())
-        : ['', article.headline];
+    // "Best retro gifts | under $100": the bar marked where the title changed colour. It reads as one now.
+    const headline = article.headline.split('|').map((s) => s.trim()).join(' ');
     const seriesLabel = article.series ? SERIES_LABELS[article.series] : undefined;
 
     const jsonLd: any[] = [
@@ -130,43 +129,38 @@ export default async function ArticlePage(props: Props) {
     }
 
     return (
-        <div data-page="news" className="w-full bg-surface-page min-h-screen text-fg font-sans">
+        <Look page="news" tone="peach" className="pb-10 lg:pb-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
             {article.draft && (
-                <div className="bg-page text-black font-mono text-sm text-center py-2 px-4">
-                    Draft: only visible on preview links, not on the live site.
-                </div>
+                <p className="px-5 py-2.5 border-b border-line text-center text-[17px]">Draft: only visible on preview links, not on the live site.</p>
             )}
 
-            <PageHeader
-                small
-                lead={headLead}
-                accent={headAccent}
-                sub={article.description}
-                above={
-                    <nav aria-label="Breadcrumb" className="mb-5 font-mono text-[13px] text-fg-muted">
-                        <Link href="/news" className="hover:text-page transition-colors">News &amp; Guides</Link>
-                        <span className="mx-2">/</span>
-                        <span>{seriesLabel || CATEGORY_LABELS[article.category]}</span>
-                    </nav>
-                }
+            <Band
+                crumbs={[{ label: 'News & Guides', href: '/news' }, { label: seriesLabel || CATEGORY_LABELS[article.category] }]}
+                title={whole(headline)}
+                lead={article.description}
+                artCentered
+                art={cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={cover} alt="" decoding="async" fetchPriority="high" className="block h-[170px] w-[240px] lg:h-[260px] lg:w-[320px] object-contain mb-7 lg:mb-12" />
+                ) : undefined}
             >
-                <div className="flex flex-wrap gap-x-5 gap-y-1 mt-5 font-mono text-[13px] text-fg-muted">
+                <p className="mt-4 lg:mt-5 flex flex-wrap gap-x-6 gap-y-0.5 text-[17px] text-band-soft">
                     <span>By {article.author}</span>
-                    <span>
-                        {article.updated ? `Last edited ${formatArticleDate(article.updated)}` : formatArticleDate(article.date)}
-                    </span>
+                    <span>{article.updated ? `Last edited ${formatArticleDate(article.updated)}` : formatArticleDate(article.date)}</span>
                     <span>{article.readMinutes} min read</span>
-                </div>
-                {toc.length > 1 && <ArticleToc headings={toc} variant="inline" />}
-            </PageHeader>
+                </p>
+            </Band>
 
-            <div className={`max-w-[1064px] mx-auto px-4 md:px-8 pt-8 lg:pt-10 pb-20 ${ARTICLE_GRID}`}>
+            <div className={`${COLUMN} lg:grid lg:grid-cols-[minmax(0,720px)_minmax(0,1fr)] lg:gap-20`}>
                 <article className="min-w-0">
-                    <ArticleBody article={article} consoles={consoles} />
+                    {toc.length > 1 && <ArticleToc headings={toc} variant="inline" />}
+                    <div className="pt-8 lg:pt-14 text-[19px] leading-[1.6] lg:text-[20px] lg:leading-[1.65]">
+                        <ArticleBody article={article} consoles={consoles} />
+                    </div>
 
-                    {listed.length > 0 && <AffiliateDisclosure className="mt-10" />}
+                    {listed.length > 0 && <AffiliateDisclosure className="mt-10 !font-read !text-[16px]" />}
 
                     <Newsletter
                         inline
@@ -176,28 +170,26 @@ export default async function ArticlePage(props: Props) {
                     />
 
                     {more.length > 0 && (
-                        <section className="mt-14">
-                            <h2 className="font-sans font-bold text-[26px] text-fg mb-4">
+                        <section className="mt-12 lg:mt-16">
+                            <h2 className={`${h2} mb-4`}>
                                 {article.series && more.some((a) => a.series === article.series) ? (SERIES_MORE[article.series] ?? 'Keep reading') : 'Keep reading'}
                             </h2>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <ul className="border-t border-line">
                                 {more.map((a) => (
-                                    <Link
-                                        key={a.slug}
-                                        href={`/news/${a.slug}`}
-                                        className="border border-line bg-surface-card p-4 font-semibold text-[15px] hover:border-fg-muted transition-colors"
-                                    >
-                                        <span className="block font-mono text-xs font-normal text-fg-muted mb-1.5">{CATEGORY_LABELS[a.category]}</span>
-                                        {a.title}
-                                    </Link>
+                                    <li key={a.slug} className="border-b border-line">
+                                        <Link href={`/news/${a.slug}`} className="group block py-4 leading-[1.35]">
+                                            <span className="block text-[17px] text-fg-secondary">{CATEGORY_LABELS[a.category]}</span>
+                                            <span className="text-[20px] font-bold text-link group-hover:text-fg group-hover:underline underline-offset-4">{whole(a.title)}</span>
+                                        </Link>
+                                    </li>
                                 ))}
-                            </div>
+                            </ul>
                         </section>
                     )}
                 </article>
 
-                {toc.length > 1 ? <ArticleToc headings={toc} variant="side" /> : <div className="hidden lg:block" />}
+                {toc.length > 1 && <div className="hidden lg:block pt-[62px]"><ArticleToc headings={toc} variant="side" /></div>}
             </div>
-        </div>
+        </Look>
     );
 }

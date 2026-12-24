@@ -8,4 +8,3 @@ export { Tabs } from './Tabs';
 export { Input, Select } from './Field';
 export { SpecGroup } from './SpecGroup';
 export { Dropdown } from './Dropdown';
-export { ClampText } from './ClampText';

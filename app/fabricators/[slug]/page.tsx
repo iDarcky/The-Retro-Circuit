@@ -7,7 +7,7 @@ import BrandPage, { type BrandStats } from '../../../components/fabricator/Brand
 import type { CardDevice } from '../../../components/browse-v2/DeviceCard';
 import type { BrandCardProps } from '../../../components/fabricator/BrandCard';
 import { fetchVaultConsoles } from '../../../app/actions/consoles';
-import { brandColor, brandGradient, brandTagline } from '../../../lib/brand/theme';
+import { brandTagline } from '../../../lib/brand/theme';
 import { fetchPublicManufacturers } from '../../../app/actions/manufacturers';
 import { defaultVariantOf } from '../../../lib/normalize';
 
@@ -138,7 +138,7 @@ export default async function FabricatorDetailPage(props: Props) {
         // property FabricatorDetailClient touches, checked by enumerating them: the
         // component has no dynamic `variant[key]` access, so the surface is closed.
         .select(`
-            id, name, slug, image_url, is_featured, form_factor,
+            id, name, slug, image_url, is_featured, form_factor, device_category,
             manufacturer:manufacturer(*),
             variants:console_variants(
                 id, variant_name, is_default, image_url, display_type,
@@ -183,7 +183,7 @@ export default async function FabricatorDetailPage(props: Props) {
         return {
             slug: c.slug, name: c.name, brand: brandName, image: c.image_url ?? null,
             shape: c.form_factor ?? null, price: p, chip: sp.soc_name ?? null,
-            screen: sp.screen_size_inch ?? null, os: sp.os_family ?? null,
+            screen: sp.screen_size_inch ?? null, os: sp.os_family ?? null, kind: c.device_category ?? null,
             year: sp.release_date ? String(sp.release_date).slice(0, 4) : null,
         };
     });
@@ -215,7 +215,6 @@ export default async function FabricatorDetailPage(props: Props) {
                 name: b.name,
                 tagline: brandTagline(b.description),
                 count: st.count,
-                color: brandColor(b.name, (b as any).brand_color),
                 logo: b.image_url ?? null,
             }));
     } catch (e) {
@@ -227,7 +226,6 @@ export default async function FabricatorDetailPage(props: Props) {
     const desc = profile.description?.trim() || null;
     // Don't repeat the tagline as the first line of About.
     const aboutText = desc && tagline && desc.startsWith(tagline) ? desc.slice(tagline.length).trim() || null : desc;
-    const origin = profile.country ? profile.country.split(',').pop()!.trim() || null : null;
 
     const jsonLd = {
         "@context": "https://schema.org",
@@ -243,7 +241,7 @@ export default async function FabricatorDetailPage(props: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
-            <BrandPage profile={profile} about={aboutText} tagline={tagline} origin={origin} devices={devices} stats={stats} similar={similar} gradient={brandGradient(profile.name, (profile as any).brand_color)} />
+            <BrandPage profile={profile} about={aboutText} tagline={tagline} devices={devices} stats={stats} similar={similar} />
         </>
     );
 }

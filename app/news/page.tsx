@@ -4,7 +4,9 @@ import { siteConfig } from '../../config/site';
 import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
 import { getArticles } from '../../lib/articles';
 import { fetchArticleConsoles } from '../../lib/articles/consoles';
-import PageHeader from '../../components/articles/PageHeader';
+import { Band, Look } from '../../components/look/Look';
+import PixelScene from '../../components/look/PixelScene';
+import { COLUMN, h2, whole } from '../../components/look/styles';
 import { ArticleListItem, FeaturedArticle, PinnedArticle } from '../../components/articles/ArticleCard';
 
 // Rebuilt once a day so cover photos follow console edits. One regeneration a day for one page.
@@ -23,8 +25,6 @@ export const metadata: Metadata = {
     },
 };
 
-
-const sectionTitle = 'font-pixel text-ds-title text-fg m-0 mb-6';
 
 export default async function NewsPage() {
     const articles = getArticles();
@@ -54,55 +54,47 @@ export default async function NewsPage() {
     };
 
     return (
-        <div data-page="news" className="w-full bg-surface-page min-h-screen text-fg font-sans pb-24">
+        <Look page="news" tone="peach" className="pb-10 lg:pb-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-            <PageHeader lead="News &" accent="Guides" sub="Quick signals, buying guides and rankings for retro handhelds." />
+            <Band
+                title="News & Guides"
+                lead="Quick signals, buying guides and rankings for retro handhelds."
+                art={<PixelScene name="paper" className="lg:mr-6" />}
+            />
 
-            {/* Desktop: guides left, Pinned + Rankings in a sticky sidebar on the right.
-                Phone: guides, then Pinned and Rankings. */}
-            <div className="max-w-[1400px] mx-auto px-5 md:px-12 pt-8 md:pt-10 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start gap-8">
-                <div className="min-w-0 flex flex-col gap-12 order-2 lg:order-none">
-                    {featured ? (
-                        <section id="latest" className="scroll-mt-20">
-                            <h2 className={sectionTitle}>Latest</h2>
-                            <FeaturedArticle article={featured} image={coverOf(featured.cover)} />
-                            {rest.length > 0 && (
-                                <div className="flex flex-col gap-3 mt-3">
-                                    {rest.map((a) => (
-                                        <ArticleListItem key={a.slug} article={a} image={coverOf(a.cover)} />
-                                    ))}
-                                </div>
-                            )}
-                        </section>
-                    ) : (
-                        <p className="text-fg-muted font-mono text-sm">Nothing here yet.</p>
-                    )}
-                </div>
+            {/* Computers: articles left, pinned and rankings in a column that stays in view.
+                Phones: articles, then pinned and rankings. */}
+            <div className={`${COLUMN} pt-9 lg:pt-14 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start gap-10 lg:gap-14`}>
+                {featured ? (
+                    <section id="latest" aria-labelledby="latest-title" className="min-w-0 scroll-mt-6">
+                        <h2 id="latest-title" className={`${h2} mb-5 lg:mb-6`}>Latest</h2>
+                        <FeaturedArticle article={featured} image={coverOf(featured.cover)} />
+                        {rest.length > 0 && (
+                            <div className="flex flex-col mt-1 lg:mt-2">
+                                {rest.map((a) => <ArticleListItem key={a.slug} article={a} image={coverOf(a.cover)} />)}
+                            </div>
+                        )}
+                    </section>
+                ) : (
+                    <p>Nothing here yet.</p>
+                )}
 
-                <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-24">
-                    {pinned.length > 0 && (
-                        <div className="order-3 lg:order-none flex flex-col gap-4">
-                            {pinned.map((a) => <PinnedArticle key={a.slug} article={a} />)}
-                        </div>
-                    )}
-                    <section id="rankings" aria-labelledby="rankings-title" className="order-3 lg:order-none border border-line bg-surface-card scroll-mt-20">
-                        <h2 id="rankings-title" className="m-0 px-4 py-3 border-b border-line font-pixel text-[12px] leading-relaxed text-page">
-                            Rankings
-                        </h2>
-                        <p className="m-0 px-4 pt-3 text-[13px] text-fg-muted">Update automatically as new handhelds arrive.</p>
-                        <ul className="m-0 p-0 list-none">
+                <aside className="flex flex-col gap-10 lg:gap-9 lg:sticky lg:top-8 lg:pt-[60px]">
+                    {pinned.map((a) => <PinnedArticle key={a.slug} article={a} />)}
+                    <section id="rankings" aria-labelledby="rankings-title" className="scroll-mt-6">
+                        <h2 id="rankings-title" className="text-[24px] leading-[1.25] font-extrabold">Rankings</h2>
+                        <p className="mt-1 text-[17px] leading-[1.45] text-fg-secondary">Update automatically as new handhelds arrive.</p>
+                        <ul className="mt-3 border-t border-line">
                             {BEST_OF_COLLECTIONS.map((c) => (
-                                <li key={c.slug} className="border-b border-line last:border-0">
-                                    <Link href={`/best/${c.slug}`} className="block px-4 py-2.5 text-[15px] hover:text-page transition-colors">
-                                        {c.title}
-                                    </Link>
+                                <li key={c.slug} className="border-b border-line">
+                                    <Link href={`/best/${c.slug}`} className="flex items-center min-h-[50px] py-2 leading-[1.35] text-link hover:text-fg hover:underline underline-offset-4">{whole(c.title)}</Link>
                                 </li>
                             ))}
                         </ul>
                     </section>
                 </aside>
             </div>
-        </div>
+        </Look>
     );
 }

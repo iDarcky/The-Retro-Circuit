@@ -1,6 +1,6 @@
 /* The four mascots, one per kind of handheld, drawn as text: one letter is one pixel.
  * Colours are per drawing; `.` is empty. Hems, waving arms and eyelids are separate layers so
- * the CSS in console-page.css can move them. */
+ * the CSS in components/look/look.css can move them. */
 
 import type { Kind } from './kind';
 import { KINDS } from './kind';

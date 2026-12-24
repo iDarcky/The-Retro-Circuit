@@ -11,6 +11,8 @@ export interface RankItem {
     name: string;
     brand: string;
     image: string | null;
+    /** `consoles.device_category`: the colour behind the photo. */
+    kind: string | null;
     score: number | null;
     price: number | null;
     /** Grade for the page's system, when the page is about one ("Perfect"). */
@@ -59,6 +61,7 @@ export function toRankItem(c: ConsoleDetails, systemKey?: string | null): RankIt
         name: c.name,
         brand,
         image: c.image_url || s.image_url || null,
+        kind: c.device_category ?? null,
         score: cs?.score ?? null,
         price,
         grade: systemKey ? bestGrade(c, systemKey) : null,

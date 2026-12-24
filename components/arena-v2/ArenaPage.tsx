@@ -1,8 +1,8 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useState, type FC, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import Link from '../ui/HoverPrefetchLink';
-import { ArrowLeftRight, ArrowRight, Check, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, Check } from 'lucide-react';
 import { emulationRows, keySpecs, priceOf, reasons, RATING_LABEL, specGroups, type SpecRow } from '../../lib/arena/compare-view';
 import { pairKey } from '../../lib/arena/indexable';
 import { buildArenaToken } from '../../lib/arena/resolve';
@@ -11,20 +11,24 @@ import ShopButtons from '../shop/ShopButtons';
 import { circuitScore } from '../../lib/scoring/circuit-score';
 import { variantLabel } from '../../lib/variants/label';
 import { useScrollRoot } from '../../lib/hooks/useScrollRoot';
-import { Dropdown } from '../ds';
+import { money } from '../../lib/utils/money';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
+import { Dropdown } from '../look/controls';
+import { BandLine, Look, Section } from '../look/Look';
+import { button, COLUMN, h1, h3, inlineLink, whole } from '../look/styles';
 import DevicePicker, { type PickerConsole } from './DevicePicker';
-import { SIDE } from './side';
+import PairList from './PairList';
+import VsBadge from './VsBadge';
+import './vs.css';
 import { logEvent, setVia } from '../../lib/analytics/events';
 import ShareImageButton from '../share/ShareImageButton';
 import { renderVsCard, type VsCardSide } from '../../lib/share/vs-card';
 import VsCurtain from './VsCurtain';
 import { pickedReversed, rememberOrder } from '../../lib/arena/pick-order';
 
-/* The comparison page, rebuilt on the design system (2026-11-29) in the console page's
- * language: breadcrumb + share, centred title, two player boxes (photo, configuration,
- * price, Circuit Score, buy), the scoreboard, then tabs (Key specs, Playability, All
- * specs) and other comparisons. Player 1 is blue and player 2 red all the way down. */
+/* The comparison page: a split top (player 1 blue, player 2 red, cut by a diagonal) with both
+ * photos, names, prices and Circuit Scores, then versions and shops, where each one wins, the
+ * specs in tabs, and other comparisons. A side keeps its colour all the way down (`data-side`). */
 
 export interface ArenaSide {
     slug: string;
@@ -44,20 +48,12 @@ export interface ArenaSide {
 type Key = 'a' | 'b';
 type Tab = 'key' | 'play' | 'all';
 
-const H2: FC<{ id?: string; children: ReactNode; aside?: ReactNode }> = ({ id, children, aside }) => (
-    <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id={id} className="font-pixel text-ds-title text-fg">{children}</h2>
-        {aside}
-    </div>
-);
-
-/** A side's value, coloured with a tick when it is the better one. */
+/** A side's value, in its colour with a tick when it is the better one. */
 function Value({ v, win, side }: { v: string | null; win: boolean; side: Key }) {
+    const tick = <Check size={20} strokeWidth={3} className="inline -mt-1 shrink-0" aria-label="Better" />;
     return (
-        <span className={`text-ds-label tabular-nums ${win ? `${SIDE[side].text} font-semibold` : v ? 'text-fg' : 'text-fg-muted'} ${side === 'b' ? 'text-right' : ''}`}>
-            {win && side === 'b' && <Check size={14} className="inline -mt-0.5 mr-1" aria-label="Better" />}
-            {v ?? 'Not listed'}
-            {win && side === 'a' && <Check size={14} className="inline -mt-0.5 ml-1" aria-label="Better" />}
+        <span className={`text-[18px] lg:text-[19px] leading-[1.35] break-words ${win ? 'text-link font-bold' : v ? '' : 'text-fg-secondary'}`}>
+            {win && side === 'b' && <>{tick} </>}{v ? whole(v) : 'Not listed'}{win && side === 'a' && <> {tick}</>}
         </span>
     );
 }
@@ -67,39 +63,45 @@ function Lean({ a, b, lowerWins }: { a: number; b: number; lowerWins: boolean })
     const [x, y] = lowerWins ? [b, a] : [a, b];
     const share = Math.round((x / (x + y)) * 100);
     return (
-        <span className="flex h-1" aria-hidden="true">
-            <span className={`${SIDE.a.bar} ${share >= 50 ? '' : 'opacity-40'}`} style={{ width: `${share}%` }} />
-            <span className={`${SIDE.b.bar} ${share <= 50 ? '' : 'opacity-40'}`} style={{ width: `${100 - share}%` }} />
+        <span className="flex gap-0.5 h-2" aria-hidden="true">
+            <span data-side="a" className={share >= 50 ? 'bg-link' : 'bg-band-soft'} style={{ width: `${share}%` }} />
+            <span data-side="b" className={share <= 50 ? 'bg-link' : 'bg-band-soft'} style={{ width: `${100 - share}%` }} />
         </span>
     );
 }
 
-/** One comparison row: on phones the label sits above the two values, on wider screens between them. */
-function Row({ r }: { r: SpecRow }) {
+/** What is compared, over its two values on phones and between them on wider screens. */
+function Pair({ label, a, b, foot }: { label: string; a: React.ReactNode; b: React.ReactNode; foot?: React.ReactNode }) {
     return (
-        <div className="grid grid-cols-2 md:grid-cols-[1fr_11rem_1fr] gap-x-4 gap-y-1 px-4 py-3 border-b border-line last:border-b-0">
-            <span className="col-span-2 md:col-span-1 md:order-2 font-mono text-ds-caption text-fg-muted md:text-center self-center">{r.label}</span>
-            <span className="md:order-1"><Value v={r.a} win={r.win === 'a'} side="a" /></span>
-            <span className="md:order-3 text-right"><Value v={r.b} win={r.win === 'b'} side="b" /></span>
-            {r.nums && r.nums.a !== r.nums.b && (
-                <span className="col-span-2 md:col-span-3 md:order-4 pt-1.5"><Lean a={r.nums.a} b={r.nums.b} lowerWins={r.nums.lowerWins} /></span>
-            )}
+        <div className="grid grid-cols-2 md:grid-cols-[1fr_minmax(150px,220px)_1fr] gap-x-6 gap-y-1 py-4 border-t border-line first:border-t-0">
+            <span className="col-span-2 md:col-span-1 md:order-2 self-center text-[17px] leading-[1.35] text-fg-secondary md:text-center">{label}</span>
+            <span data-side="a" className="md:order-1">{a}</span>
+            <span data-side="b" className="md:order-3 text-right">{b}</span>
+            {foot && <span className="col-span-2 md:col-span-3 md:order-4 pt-2">{foot}</span>}
         </div>
     );
 }
 
+const Row = ({ r }: { r: SpecRow }) => (
+    <Pair
+        label={r.label}
+        a={<Value v={r.a} win={r.win === 'a'} side="a" />}
+        b={<Value v={r.b} win={r.win === 'b'} side="b" />}
+        foot={r.nums && r.nums.a !== r.nums.b ? <Lean a={r.nums.a} b={r.nums.b} lowerWins={r.nums.lowerWins} /> : null}
+    />
+);
+
 /** Rating with a four-block meter: Struggles one block up to Perfect four. */
 function Meter({ rank, win, side }: { rank: number | null; win: boolean; side: Key }) {
-    if (rank === null) return <span className={`block font-mono text-ds-caption text-fg-muted ${side === 'b' ? 'text-right' : ''}`}>Not rated</span>;
+    if (rank === null) return <span className="text-[18px] text-fg-secondary">Not rated</span>;
     const blocks = (
-        <span className="flex gap-0.5" aria-hidden="true">
-            {[1, 2, 3, 4].map((k) => <span key={k} className={`h-2.5 w-3 ${k <= rank ? SIDE[side].bar : 'bg-line-strong'}`} />)}
+        <span className="flex gap-[3px]" aria-hidden="true">
+            {[1, 2, 3, 4].map((k) => <span key={k} className={`h-4 w-3.5 lg:w-5 ${k <= rank ? 'bg-link' : 'bg-track'}`} />)}
         </span>
     );
-    const word = <span className={`text-ds-label ${win ? 'text-fg font-semibold' : 'text-fg-secondary'}`}>{RATING_LABEL[rank]}</span>;
     return (
-        <span className={`flex items-center gap-2 ${side === 'b' ? 'justify-end' : ''}`}>
-            {side === 'a' ? <>{blocks}{word}</> : <>{word}{blocks}</>}
+        <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${side === 'b' ? 'flex-row-reverse' : ''}`}>
+            {blocks}<span className={`text-[18px] lg:text-[19px] leading-[1.35] ${win ? 'font-bold' : 'text-fg-secondary'}`}>{RATING_LABEL[rank]}</span>
         </span>
     );
 }
@@ -145,7 +147,6 @@ function ArenaView({ a, b, consoles, related }: ArenaProps) {
         { key: 'a' as const, s: a, v: va, i: ia, set: setIa },
         { key: 'b' as const, s: b, v: vb, i: ib, set: setIb },
     ];
-    const byslug = new Map(consoles.map((c) => [c.slug, c]));
 
     /* A configuration change rewrites the URL to that pair of configurations, so the page
      * can be shared as it stands. The default configuration keeps the plain console slug. */
@@ -168,159 +169,132 @@ function ArenaView({ a, b, consoles, related }: ArenaProps) {
         };
     };
 
-    const { ref: barRef, past } = useScrollRoot(520);
+    const { ref: barRef, past } = useScrollRoot(560);
 
     const TABS: [Tab, string][] = [['key', 'Key specs'], ['play', 'Playability'], ['all', 'All specs']];
+    const nameSize = (() => {
+        const n = Math.max(a.name.length, b.name.length);
+        return n <= 12 ? 'text-[26px] md:text-[40px] lg:text-[54px]' : n <= 20 ? 'text-[23px] md:text-[34px] lg:text-[44px]' : 'text-[21px] md:text-[29px] lg:text-[36px]';
+    })();
 
     return (
-        <main data-page="vs" className="w-full bg-surface-page text-fg pb-24">
+        <Look page="vs" tone="blue" className="pb-10 lg:pb-16">
             <VsCurtain scrollTo="wins-section" />
             <div ref={barRef} />
 
-            {/* Sticky bar once the two boxes scroll away */}
-            <div
-                aria-hidden={!past}
-                className={`sticky top-0 z-30 bg-surface-page border-b border-line transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
-                    past ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'
-                }`}
-            >
-                <div className="max-w-[1400px] mx-auto px-5 md:px-12 h-14 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            {/* Who is on which side, once the top has scrolled away. */}
+            <div className="sticky top-0 z-30 h-0">
+                <div aria-hidden={!past} className={`vs-wide absolute inset-x-0 top-0 grid grid-cols-2 transition-opacity duration-200 motion-reduce:transition-none ${past ? 'opacity-100' : 'opacity-0 invisible'}`}>
                     {sides.map(({ key, s, v }) => (
-                        <div key={key} className={`flex items-center gap-2 min-w-0 ${key === 'b' ? 'order-3 justify-end text-right' : ''}`}>
-                            <span className={`w-1 self-stretch ${SIDE[key].bar}`} aria-hidden="true" />
-                            <span className="min-w-0">
-                                <span className="block text-ds-label text-fg truncate">{s.name}</span>
-                                {priceOf(v) && <span className="block font-mono text-ds-caption text-fg-muted">${priceOf(v)}</span>}
-                            </span>
+                        <div key={key} data-side={key} className="min-w-0 h-14 lg:h-16 bg-band text-band-ink">
+                            <div className={`h-full max-w-[560px] px-5 lg:px-10 flex flex-col justify-center lg:items-center lg:justify-between lg:gap-6 leading-[1.2] ${key === 'a' ? 'ml-auto lg:flex-row' : 'mr-auto text-right lg:flex-row-reverse'}`}>
+                                <span className="min-w-0 text-[17px] lg:text-[20px] font-bold truncate">{s.name}</span>
+                                {priceOf(v) && <span className="text-[16px] lg:text-[19px]">{money(priceOf(v)!)}</span>}
+                            </div>
                         </div>
                     ))}
-                    <span className="order-2 font-pixel text-ds-caption text-fg-muted">VS</span>
                 </div>
             </div>
 
-            <div className="max-w-[1400px] mx-auto px-5 md:px-12 -mt-14">
-                {/* 1. Breadcrumb + share */}
-                <div className="pt-6 mb-6 md:mb-8 flex items-center justify-between gap-4">
-                    <nav aria-label="Breadcrumb" className="min-w-0">
-                        <ol className="flex items-center gap-1.5 font-mono text-ds-caption overflow-hidden">
-                            <li className="shrink-0"><Link href="/arena" className="text-fg-muted hover:text-fg transition-colors">VS Mode</Link></li>
-                            <li className="flex items-center gap-1.5 min-w-0" aria-current="page">
-                                <span className="text-fg-muted" aria-hidden="true">&rsaquo;</span>
-                                <span className="text-fg truncate">{a.name} vs {b.name}</span>
-                            </li>
-                        </ol>
-                    </nav>
-                    <div className="shrink-0 flex items-center gap-4">
-                        <ShareImageButton
-                            className="inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
-                            drawKey={`${ia}-${ib}`}
-                            draw={() => renderVsCard({
-                                a: cardSide(a, va, ia),
-                                b: cardSide(b, vb, ib),
-                                rows: keys,
-                                path: window.location.pathname,
-                            })}
-                            filename={`${a.slug}-vs-${b.slug}.png`}
-                            title="Share this fight"
-                            shareText={`${a.name} vs ${b.name} on The Retro Circuit:`}
-                            alt={`${a.name} vs ${b.name}: photos, prices, Circuit Scores and key specs`}
-                        />
-                        {/* After the fight: back to an empty VS hub to start another comparison. */}
-                        <Link href="/arena" className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-caption transition-colors">
-                            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />New fight
-                        </Link>
-                    </div>
-                </div>
-
-                {/* 2. Title */}
-                <div className="mb-6 md:mb-8 text-center">
-                    <div className="font-mono text-ds-label text-fg-secondary">
-                        <span className={SIDE.a.text}>{a.brand}</span> <span className="text-fg-muted">vs</span> <span className={SIDE.b.text}>{b.brand}</span>
-                    </div>
-                    <h1 className="mt-3 font-pixel text-ds-display-sm md:text-ds-display leading-tight break-words text-balance">
-                        <span className={SIDE.a.text}>{a.name}</span>{' '}
-                        <span className="text-fg-muted">vs</span>{' '}
-                        <span className={SIDE.b.text}>{b.name}</span>
-                        <span aria-hidden="true" className="ds-cursor text-page-2">_</span>
-                    </h1>
-                </div>
-
-                {/* 3. The two players */}
-                {/* The arcade split, like a fighter select screen: one box cut by a diagonal into
-                    a blue and a red half, each holding its photo, name, price and Circuit Score.
-                    Configuration, buy and swap sit underneath as a plain row. */}
-                <div className="relative grid grid-cols-2 border border-line overflow-hidden text-white">
-                    <span aria-hidden="true" className="vs-half vs-split-a" />
-                    <span aria-hidden="true" className="vs-half vs-split-b" />
-                    {sides.map(({ key, s, v }) => {
-                        const price = priceOf(v);
-                        const prof = v.emulation_profile ?? v.emulation_profiles;
-                        const score = circuitScore(Array.isArray(prof) ? prof[0] : prof, s.setupEase, s.community);
-                        const img = v.image_url || s.image;
-                        const b = key === 'b';
-                        return (
-                            <div key={key} className={`relative min-w-0 flex flex-col p-3 md:p-5 ${b ? 'pl-7 md:pl-20 text-right' : 'pr-7 md:pr-20'}`}>
-                                <span className="font-pixel text-ds-caption">{SIDE[key].tag}</span>
-                                <div className="h-24 sm:h-36 md:h-44 my-2 md:my-3 flex items-center justify-center">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    {img ? <img src={img} alt={s.label} className="max-h-full max-w-[85%] object-contain" /> : <span className="font-mono text-ds-caption text-white/75">No photo yet</span>}
-                                </div>
-                                <div className="mt-auto min-w-0">
-                                    {s.brandSlug
-                                        ? <Link href={`/fabricators/${s.brandSlug}`} className="font-mono text-ds-caption text-white/75 hover:text-white transition-colors">{s.brand}</Link>
-                                        : <span className="font-mono text-ds-caption text-white/75">{s.brand}</span>}
-                                    <Link href={`/consoles/${s.slug}`} className="block mt-0.5 text-ds-body md:text-ds-heading font-semibold leading-tight hover:underline underline-offset-4 break-words">{s.name}</Link>
-                                </div>
-                                <div className={`mt-3 flex flex-col sm:flex-row gap-2 sm:gap-6 ${b ? 'sm:justify-end' : ''}`}>
-                                    <div>
-                                        <div className="font-mono text-ds-caption text-white/75">Launch price</div>
-                                        <div className="mt-1 text-ds-heading md:text-ds-number leading-none tabular-nums">{price ? `$${price}` : '—'}</div>
-                                    </div>
-                                    <div>
-                                        <div className="font-mono text-ds-caption text-white/75">Circuit Score</div>
-                                        {score ? (
-                                            <>
-                                                <div className="mt-1 text-ds-heading md:text-ds-number leading-none tabular-nums">{score.score}</div>
-                                                <div className={`flex h-1.5 mt-2 w-24 md:w-36 border border-white/40 ${b ? 'ml-auto' : ''}`} aria-hidden="true">
-                                                    <span className="bg-violet-500" style={{ width: `${score.parts.reach}%` }} />
-                                                    <span className="bg-cyan-400" style={{ width: `${score.parts.polish}%` }} />
-                                                    <span className="bg-emerald-400" style={{ width: `${score.parts.feel}%` }} />
-                                                </div>
-                                            </>
-                                        ) : <div className="mt-1 text-ds-body text-white/75">Untested</div>}
-                                    </div>
-                                </div>
+            <div className="cp-band vs-wide relative">
+                {(['a', 'b'] as const).map((k) => (
+                    <span key={k} data-side={k} aria-hidden="true" className={`absolute inset-y-0 w-1/2 ${k === 'a' ? 'left-0' : 'right-0'}`}><span className={`vs-half vs-half-${k}`} /></span>
+                ))}
+                <div data-side="a" className={`relative ${COLUMN} pt-2.5 lg:pt-5 text-band-ink`}>
+                    <BandLine
+                        crumbs={[{ label: 'VS Mode', href: '/arena' }]}
+                        aside={(
+                            <div data-side="b" className="flex items-center gap-5 lg:gap-7 text-band-ink">
+                                <ShareImageButton
+                                    className="inline-flex items-center gap-2 min-h-[44px] font-semibold hover:underline underline-offset-4"
+                                    drawKey={`${ia}-${ib}`}
+                                    draw={() => renderVsCard({
+                                        a: cardSide(a, va, ia),
+                                        b: cardSide(b, vb, ib),
+                                        rows: keys,
+                                        path: window.location.pathname,
+                                    })}
+                                    filename={`${a.slug}-vs-${b.slug}.png`}
+                                    title="Share this fight"
+                                    shareText={`${a.name} vs ${b.name} on The Retro Circuit:`}
+                                    alt={`${a.name} vs ${b.name}: photos, prices, Circuit Scores and key specs`}
+                                />
+                                {/* After the fight: back to an empty VS hub to start another comparison. */}
+                                <Link href="/arena" className="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4 decoration-1 hover:decoration-2">New fight</Link>
                             </div>
-                        );
-                    })}
-                    <span aria-hidden="true" className="pointer-events-none absolute z-20 left-1/2 top-[5.5rem] sm:top-[7rem] md:top-[8.5rem] -translate-x-1/2 -translate-y-1/2 bg-white text-black font-pixel text-ds-caption md:text-ds-label px-2 py-1.5 md:px-2.5 md:py-2">VS</span>
+                        )}
+                    />
+                    <h1 className="sr-only">{a.label} vs {b.label}</h1>
+
+                    <div className="relative grid grid-cols-2 pt-3 lg:pt-6 pb-6 lg:pb-10">
+                        {sides.map(({ key, s, v }) => {
+                            const price = priceOf(v);
+                            const prof = v.emulation_profile ?? v.emulation_profiles;
+                            const score = circuitScore(Array.isArray(prof) ? prof[0] : prof, s.setupEase, s.community);
+                            const img = v.image_url || s.image;
+                            const right = key === 'b';
+                            const figure = 'block text-[28px] md:text-[36px] lg:text-[46px] leading-none font-extrabold tracking-[-0.02em]';
+                            const under = 'mt-1 lg:mt-1.5 block text-[16px] lg:text-[17px] leading-[1.3] text-band-soft';
+                            return (
+                                <div key={key} data-side={key} className={`min-w-0 flex flex-col text-band-ink ${right ? 'pl-6 md:pl-16 text-right' : 'pr-6 md:pr-16'}`}>
+                                    <span className="font-pixel text-[18px] lg:text-[24px] leading-none"><span className="sr-only">Player </span><span aria-hidden="true">P</span>{right ? 2 : 1}</span>
+                                    <span className="h-[120px] md:h-[200px] lg:h-[270px] my-4 lg:my-5 flex items-center justify-center">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        {img ? <img src={img} alt={s.label} decoding="async" fetchPriority="high" className="max-h-full max-w-full object-contain" /> : <span className="text-[17px] text-band-soft">No photo yet</span>}
+                                    </span>
+                                    <span className="mt-auto">
+                                        {s.brandSlug
+                                            ? <Link href={`/fabricators/${s.brandSlug}`} className="inline-flex items-center min-h-[36px] text-[17px] text-band-soft underline underline-offset-4 decoration-1 hover:text-band-ink hover:decoration-2">{s.brand}</Link>
+                                            : <span className="text-[17px] text-band-soft">{s.brand}</span>}
+                                        <Link href={`/consoles/${s.slug}`} className={`block ${h1} !leading-[1.06] ${nameSize} hover:underline underline-offset-4 decoration-2`}>{whole(s.name)}</Link>
+                                    </span>
+                                    <span className={`mt-4 lg:mt-6 flex flex-col sm:flex-row gap-x-12 gap-y-3.5 ${right ? 'sm:justify-end' : ''}`}>
+                                        <span>
+                                            <span className={figure}>{price ? money(price) : 'Unknown'}</span>
+                                            <span className={under}>launch price</span>
+                                        </span>
+                                        <span>
+                                            <span className={figure}>{score ? score.score : 'Untested'}</span>
+                                            <span className={under}>{score ? 'out of 100' : 'Circuit Score'}</span>
+                                        </span>
+                                    </span>
+                                </div>
+                            );
+                        })}
+                        <VsBadge className="absolute z-20 left-1/2 top-[98px] md:top-[140px] lg:top-[200px] -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 md:gap-6">
+            </div>
+
+            <section aria-label="Versions and shops" className={`${COLUMN} pt-6 lg:pt-9`}>
+                <div className="grid grid-cols-2 gap-x-4 md:gap-x-16 lg:gap-x-24">
                     {sides.map(({ key, s, v, i }) => {
                         const shops = pickShops({ asin: v.amazon_asin, condition: v.amazon_condition, name: s.name, manufacturer: s.brand, links: s.links, discontinued: s.discontinued });
                         return (
-                            <div key={key} className="min-w-0 flex flex-col gap-2">
+                            <div key={key} data-side={key} className="min-w-0 flex flex-col gap-3">
                                 {s.variants.length > 1 && (
                                     <Dropdown
-                                        label="Configuration"
+                                        label="Version"
+                                        // Two narrow columns on phones: the button may take two lines, and the list is wider than it.
+                                        className={`[&_ul]:min-w-[270px] [&_button]:max-md:h-auto [&_button]:max-md:min-h-[52px] [&_button]:max-md:py-2 [&_button]:max-md:px-3 [&_button]:max-md:leading-[1.3] [&_button>span]:max-md:whitespace-normal ${key === 'b' ? '[&_ul]:left-auto' : ''}`}
                                         value={String(i)}
                                         onChange={(x) => choose(key, Number(x))}
                                         options={s.variants.map((x, j) => {
                                             const p = priceOf(x);
-                                            return { value: String(j), label: `${variantLabel(x.variant_name)}${p ? ` · $${p}` : ''}` };
+                                            return { value: String(j), label: `${variantLabel(x.variant_name)}${p ? ` · ${money(p)}` : ''}` };
                                         })}
                                     />
                                 )}
-                                <div className="mt-auto flex flex-col gap-2">
-                                    <ShopButtons shops={shops} placement={key === 'a' ? 'arena_a' : 'arena_b'} product={s.name} price={priceOf(v)} stack="phone" label="responsive" />
-                                    {s.discontinued && <span className="flex items-center justify-center px-3 py-2.5 border border-dashed border-line-strong text-fg-muted font-mono text-ds-label">Discontinued</span>}
+                                <div className="mt-auto flex flex-col gap-2.5">
+                                    <ShopButtons shops={shops} placement={key === 'a' ? 'arena_a' : 'arena_b'} product={s.name} price={priceOf(v)} stack="phone" label="responsive" tone="buy" size="lg" className="!gap-2.5" />
+                                    {s.discontinued && <span className="flex items-center justify-center min-h-[52px] px-3 border-2 border-line text-fg-secondary text-center">No longer made</span>}
                                     <button
                                         type="button"
                                         onClick={() => setPicking(picking === key ? null : key)}
                                         aria-expanded={picking === key}
-                                        className="inline-flex items-center justify-center gap-1.5 py-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors"
+                                        className={`${button.line} !px-3 aria-expanded:border-link`}
                                     >
-                                        <ArrowLeftRight size={14} strokeWidth={1.5} aria-hidden="true" /> Swap for another
+                                        <ArrowLeftRight size={20} strokeWidth={2} aria-hidden="true" className="shrink-0 hidden sm:block" /> <span>Swap<span className="hidden sm:inline"> for another</span></span>
                                     </button>
                                 </div>
                             </div>
@@ -328,7 +302,7 @@ function ArenaView({ a, b, consoles, related }: ArenaProps) {
                     })}
                 </div>
                 {picking && (
-                    <div className={`mt-2 border ${SIDE[picking].box} p-4`}
+                    <div data-side={picking} className="mt-3 bg-surface-card p-5 lg:p-6"
                         onClickCapture={(e) => {
                             // Swapping one side counts as a new pair picked (owner, 2026-12-06).
                             const href = (e.target as Element).closest?.('a[href]')?.getAttribute('href');
@@ -346,135 +320,102 @@ function ArenaView({ a, b, consoles, related }: ArenaProps) {
                         />
                     </div>
                 )}
-                <AffiliateDisclosure compact className="mt-2 text-left" />
+                <AffiliateDisclosure compact className="mt-3 !font-read !text-[16px]" />
+            </section>
 
-                {/* 4. Scoreboard: key specs won, then the reasons to pick each */}
-                <section id="wins-section" className="mt-14 scroll-mt-20" aria-labelledby="wins">
-                    <H2 id="wins">Where each one wins</H2>
-                    <div className="border border-line bg-surface-card">
-                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:px-6 py-4 border-b border-line">
-                            <span className="text-ds-label font-semibold text-fg truncate">{a.name}</span>
-                            <span className="font-pixel text-ds-title md:text-ds-display-sm flex items-center gap-3 tabular-nums">
-                                <span className={SIDE.a.text}>{wins.a}</span>
-                                <span className="text-fg-muted">:</span>
-                                <span className={SIDE.b.text}>{wins.b}</span>
-                            </span>
-                            <span className="text-ds-label font-semibold text-fg text-right truncate">{b.name}</span>
-                        </div>
-                        <div className="grid md:grid-cols-2">
-                            {sides.map(({ key, s }) => (
-                                <div key={key} className={`px-4 md:px-6 py-5 border-l-2 ${SIDE[key].left} ${key === 'a' ? 'bg-blue-950/30 border-b md:border-b-0 md:border-r border-line' : 'bg-red-950/30'}`}>
-                                    <p className="text-ds-label font-semibold text-fg">Pick the {s.name} for</p>
-                                    {why[key].length ? (
-                                        <ul className="mt-3 space-y-2">
+            {/* Key specs won, then the reasons to pick each. */}
+            <Section id="wins-section" title="Where each one wins">
+                <div className="grid md:grid-cols-2 gap-4 lg:gap-6">
+                    {sides.map(({ key, s }) => (
+                        <div key={key} data-side={key} className="flex flex-col bg-surface-card">
+                            <div className="flex items-center justify-between gap-4 px-5 lg:px-7 py-3.5 lg:py-4 bg-band text-band-ink">
+                                <span className="min-w-0 text-[20px] lg:text-[24px] leading-[1.2] font-extrabold">{whole(s.name)}</span>
+                                <span className="shrink-0 font-pixel text-[26px] lg:text-[34px] leading-none pt-1">{wins[key]}<span className="sr-only"> key specs won</span></span>
+                            </div>
+                            <div className="px-5 lg:px-7 py-5 lg:py-6">
+                                {why[key].length ? (
+                                    <>
+                                        <h3 className={h3}>Pick it for</h3>
+                                        <ul className="mt-3 flex flex-col gap-2.5 text-[19px] leading-[1.4]">
                                             {why[key].map((r) => (
-                                                <li key={r} className="flex gap-2.5 text-ds-body text-fg-secondary">
-                                                    <Check size={16} className={`mt-0.5 shrink-0 ${SIDE[key].text}`} aria-hidden="true" />{r}
+                                                <li key={r} className="flex gap-3">
+                                                    <Check size={22} strokeWidth={3} className="mt-[3px] shrink-0 text-link" aria-hidden="true" />{whole(r)}
                                                 </li>
                                             ))}
                                         </ul>
-                                    ) : (
-                                        <p className="mt-3 text-ds-body text-fg-muted">Nothing stands out on the specs we track.</p>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <p className="mt-2 font-mono text-ds-caption text-fg-muted">
-                        {wins.a === wins.b ? 'Level on the key specs.' : `The ${wins.a > wins.b ? a.name : b.name} wins ${Math.max(wins.a, wins.b)} of the ${wins.a + wins.b} key specs that differ.`}
-                    </p>
-                </section>
-
-                {/* 5. Tabs */}
-                <div className="mt-12">
-                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line">
-                        <div role="tablist" aria-label="Comparison" className="flex">
-                            {TABS.map(([id, label]) => (
-                                <button
-                                    key={id}
-                                    type="button"
-                                    role="tab"
-                                    id={`tab-${id}`}
-                                    aria-selected={tab === id}
-                                    aria-controls={`panel-${id}`}
-                                    onClick={() => setTab(id)}
-                                    className={`px-3 md:px-4 py-3.5 -mb-px font-mono text-ds-label whitespace-nowrap border-b-2 transition-colors ${
-                                        tab === id ? 'text-fg border-violet-500' : 'text-fg-muted border-transparent hover:text-fg'
-                                    }`}
-                                >
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
-                        {tab !== 'key' && (
-                            <label className="py-2 inline-flex items-center gap-2 font-mono text-ds-caption text-fg-secondary cursor-pointer select-none">
-                                <input type="checkbox" checked={diffOnly} onChange={(e) => setDiffOnly(e.target.checked)} className="accent-violet-500 w-4 h-4" />
-                                Only differences
-                            </label>
-                        )}
-                    </div>
-
-                    <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
-                        {tab === 'key' && (
-                            <div className="border border-line bg-surface-card">{keys.map((r) => <Row key={r.label} r={r} />)}</div>
-                        )}
-
-                        {tab === 'play' && (
-                            emuShown.length > 0 ? (
-                                <div className="border border-line bg-surface-card">
-                                    {emuShown.map((r) => (
-                                        <div key={r.label} className="grid grid-cols-2 md:grid-cols-[1fr_11rem_1fr] gap-x-4 gap-y-1.5 px-4 py-3 border-b border-line last:border-b-0">
-                                            <span className="col-span-2 md:col-span-1 md:order-2 font-mono text-ds-caption text-fg-muted md:text-center self-center">{r.label}</span>
-                                            <span className="md:order-1"><Meter rank={r.a} win={r.win === 'a'} side="a" /></span>
-                                            <span className="md:order-3"><Meter rank={r.b} win={r.win === 'b'} side="b" /></span>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : <p className="text-ds-body text-fg-muted">{emu.length ? 'They play every tested system the same.' : 'Neither has been tested yet.'}</p>
-                        )}
-
-                        {tab === 'all' && (
-                            <div className="space-y-8">
-                                {groups.map((g) => {
-                                    const rows = diffOnly ? g.rows.filter((r) => r.a !== r.b) : g.rows;
-                                    if (!rows.length) return null;
-                                    return (
-                                        <div key={g.title}>
-                                            <h3 className="mb-2 font-mono text-ds-label text-cyan-400">{g.title}</h3>
-                                            <div className="border border-line bg-surface-card">{rows.map((r) => <Row key={r.label} r={r} />)}</div>
-                                        </div>
-                                    );
-                                })}
+                                    </>
+                                ) : (
+                                    <p className="text-fg-secondary">Nothing stands out on the specs we track.</p>
+                                )}
                             </div>
-                        )}
+                        </div>
+                    ))}
+                </div>
+                <p className="mt-4 text-[19px] leading-[1.45]">
+                    {wins.a === wins.b ? 'Level on the key specs.' : `The ${wins.a > wins.b ? a.name : b.name} wins ${Math.max(wins.a, wins.b)} of the ${wins.a + wins.b} key specs that differ.`}
+                </p>
+            </Section>
+
+            <Section id="specs" title="Side by side">
+                <div className="md:flex md:justify-between md:border-b-2 border-line">
+                    <div role="tablist" aria-label="Comparison" className="flex gap-6 lg:gap-9 max-md:border-b-2 border-line">
+                        {TABS.map(([id, label]) => (
+                            <button
+                                key={id}
+                                type="button"
+                                role="tab"
+                                id={`tab-${id}`}
+                                aria-selected={tab === id}
+                                aria-controls={`panel-${id}`}
+                                onClick={() => setTab(id)}
+                                className={`min-h-[52px] -mb-0.5 text-[18px] lg:text-[20px] whitespace-nowrap border-b-4 transition-colors ${
+                                    tab === id ? 'text-fg font-bold border-link' : 'text-fg-secondary border-transparent hover:text-fg'
+                                }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
                     </div>
+                    {tab !== 'key' && (
+                        <label className="flex items-center gap-3 min-h-[52px] cursor-pointer select-none">
+                            <input type="checkbox" checked={diffOnly} onChange={(e) => setDiffOnly(e.target.checked)} className="accent-[#8b5cf6] w-5 h-5" />
+                            Only differences
+                        </label>
+                    )}
                 </div>
 
-                {/* 6. Other comparisons */}
-                {related.length > 0 && (
-                    <section className="mt-16 border-t border-line pt-10" aria-labelledby="more">
-                        <H2 id="more" aside={<Link href="/arena" className="inline-flex items-center gap-1.5 font-mono text-ds-caption text-fg-muted hover:text-fg transition-colors">Pick your own <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" /></Link>}>
-                            Other comparisons
-                        </H2>
-                        <ul className="grid grid-cols-1 md:grid-cols-2 pl-px pt-px">
-                            {related.map((p) => {
-                                const x = byslug.get(p.a), y = byslug.get(p.b);
-                                if (!x || !y) return null;
-                                return (
-                                    <li key={p.href} className="-ml-px -mt-px">
-                                        <Link href={p.href} className="group flex items-center gap-3 px-4 py-3 border border-line bg-surface-card hover:bg-surface-raised transition-colors">
-                                            <span className="min-w-0 flex-1 truncate text-ds-label text-fg">
-                                                {x.label} <span className="font-mono text-ds-caption text-fg-muted mx-1">vs</span> {y.label}
-                                            </span>
-                                            <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-muted group-hover:text-fg transition-colors" />
-                                        </Link>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
-                )}
-            </div>
-        </main>
+                <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-2">
+                    {tab === 'key' && keys.map((r) => <Row key={r.label} r={r} />)}
+
+                    {tab === 'play' && (
+                        emuShown.length > 0 ? emuShown.map((r) => (
+                            <Pair
+                                key={r.label}
+                                label={r.label}
+                                a={<Meter rank={r.a} win={r.win === 'a'} side="a" />}
+                                b={<Meter rank={r.b} win={r.win === 'b'} side="b" />}
+                            />
+                        )) : <p className="pt-4 text-[19px]">{emu.length ? 'They play every tested system the same.' : 'Neither has been tested yet.'}</p>
+                    )}
+
+                    {tab === 'all' && groups.map((g) => {
+                        const rows = diffOnly ? g.rows.filter((r) => r.a !== r.b) : g.rows;
+                        if (!rows.length) return null;
+                        return (
+                            <div key={g.title} className="pt-7">
+                                <h3 className={`${h3} pb-2 border-b border-line`}>{g.title}</h3>
+                                {rows.map((r) => <Row key={r.label} r={r} />)}
+                            </div>
+                        );
+                    })}
+                </div>
+            </Section>
+
+            {related.length > 0 && (
+                <Section id="more" title="Other comparisons" aside={<Link href="/arena" className={`${inlineLink} inline-flex items-center min-h-[44px]`}>Pick your own</Link>}>
+                    <PairList pairs={related} consoles={consoles} />
+                </Section>
+            )}
+        </Look>
     );
 }

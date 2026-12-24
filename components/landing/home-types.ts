@@ -22,6 +22,8 @@ export interface HomeDevice {
     /** Brand plus model, e.g. "Retroid Pocket 6", unless the name already starts with the brand. */
     label: string;
     image: string | null;
+    /** `consoles.device_category`: picks the colour behind the photo. */
+    kind: string | null;
     price: number | null;
     screenIn: number | null;
     chip: string | null;

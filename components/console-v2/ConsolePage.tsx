@@ -5,13 +5,11 @@
  *   coloured top (name, photo, about, score, award, mascot) · versions, price and shops
  *   · a bar that follows you · What it plays · Our score · Specs · Reviews · Similar.
  *
- * It has its own look, set by `data-look="console"` and the kind of console in `data-kind`
- * (console-page.css), in place of the site's page colours and pixel titles. This file works
+ * It was the first page in the site's look (components/look); `data-kind` gives it the colour of
+ * its kind of console. This file works
  * out the facts for the chosen version; each part of the page is its own file. */
 
-import './console-page.css';
 import { useEffect, useMemo, useState } from 'react';
-import { atkinson } from '../../app/fonts/read';
 import type { AwardBadge } from '../../lib/awards/badges';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import { pickShops, vendorName, withAffiliate } from '../../lib/affiliate';
@@ -23,11 +21,12 @@ import { defaultVariantOf, unwrapRelation } from '../../lib/normalize';
 import { circuitScore } from '../../lib/scoring/circuit-score';
 import { renderConsoleCard } from '../../lib/share/console-card';
 import { storageLabel } from '../../lib/utils/storage';
+import { money } from '../../lib/utils/money';
 import { variantLabel } from '../../lib/variants/label';
-import SuggestFix from '../ds/SuggestFix';
+import SuggestFix from '../look/SuggestFix';
 import ShareImageButton from '../share/ShareImageButton';
 import Link from '../ui/HoverPrefetchLink';
-import BuyArea, { money, type ExtraShop } from './BuyArea';
+import BuyArea, { type ExtraShop } from './BuyArea';
 import CheckedBit from './CheckedBit';
 import { KINDS, kindOf } from './kind';
 import PageBar, { type PageLink } from './PageBar';
@@ -35,7 +34,7 @@ import PlaysSection, { hasGrades } from './PlaysSection';
 import PlayTodayBox from './PlayTodayBox';
 import ReviewsSection, { type Review } from './ReviewsSection';
 import ScoreSection from './ScoreSection';
-import { COLUMN } from './Section';
+import { COLUMN, READ } from '../look/styles';
 import SimilarSection from './SimilarSection';
 import SpecSheet from './SpecSheet';
 import TopArea, { type OfficialLink } from './TopArea';
@@ -171,7 +170,7 @@ export default function ConsolePage({ console: c, shots, similar, successor, pla
     ) : null;
 
     return (
-        <div data-page="vault" data-look="console" data-kind={kind ?? undefined} className={`${atkinson.variable} relative w-full bg-surface-page text-fg font-read text-[18px] leading-[1.55] lg:leading-[1.6] tracking-normal`}>
+        <div data-page="vault" data-look="console" data-kind={kind ?? undefined} className={`relative w-full bg-surface-page text-fg ${READ}`}>
             <TopArea
                 title={title}
                 brand={brand}
@@ -243,7 +242,6 @@ export default function ConsolePage({ console: c, shots, similar, successor, pla
 
             <div id="suggest-fix" className={`${COLUMN} pt-3.5 pb-12 lg:pt-2 lg:pb-16 scroll-mt-24`}>
                 <SuggestFix
-                    look="line"
                     targetType="console"
                     targetId={c.id}
                     targetSlug={c.slug}

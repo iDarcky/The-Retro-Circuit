@@ -29,6 +29,7 @@ function toHomeDevice(c: ConsoleDetails): HomeDevice {
         slug: c.slug,
         label: fullName(c.manufacturer?.name ?? '', c.name),
         image: c.image_url ?? null,
+        kind: (c as any).device_category ?? null,
         // No handheld sells for under $20; a smaller number is a data-entry slip.
         price: price && price >= 20 ? Math.round(price) : null,
         screenIn: num(s.screen_size_inch),

@@ -3,8 +3,8 @@ import Link from '../ui/HoverPrefetchLink';
 import { pairKey } from '../../lib/arena/indexable';
 import { tierRank } from '../../lib/chips/tier';
 import type { SimilarRow } from '../../lib/consoles/page-data';
+import { money } from '../../lib/utils/money';
 import { CroppedPhoto } from './Photo';
-import { money } from './BuyArea';
 import Section, { Note, whole } from './Section';
 
 /* Four handhelds of the same kind and price range, next to this one. Green marks what they do

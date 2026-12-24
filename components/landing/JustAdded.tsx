@@ -1,8 +1,7 @@
 import Link from '../ui/HoverPrefetchLink';
-import Image from 'next/image';
+import Tile from '../look/Tile';
+import { money } from '../../lib/utils/money';
 import { type HomeDevice } from './home-types';
-
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 focus-visible:-outline-offset-2';
 
 function Item({ d, hidden = false }: { d: HomeDevice; hidden?: boolean }) {
     return (
@@ -10,15 +9,13 @@ function Item({ d, hidden = false }: { d: HomeDevice; hidden?: boolean }) {
             href={`/consoles/${d.slug}`}
             tabIndex={hidden ? -1 : undefined}
             aria-hidden={hidden || undefined}
-            className={`shrink-0 flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-4 border-r border-white/10 hover:bg-white/[0.04] ${focus}`}
+            className="shrink-0 flex items-stretch border-r border-line hover:bg-surface-raised focus-visible:!outline-offset-[-3px] transition-colors"
         >
-            <span className="relative w-12 h-9 sm:w-14 sm:h-10 shrink-0">
-                {d.image && <Image src={d.image} alt="" fill sizes="56px" className="object-contain" />}
-            </span>
-            <span className="text-left">
-                <span className="block font-semibold text-sm sm:text-base whitespace-nowrap">{d.label}</span>
-                <span className="block font-mono text-xs text-cyan-400 whitespace-nowrap">
-                    {[d.screenIn ? `${d.screenIn}"` : null, d.price ? `$${d.price}` : null].filter(Boolean).join(', ') || 'See specs'}
+            <Tile src={d.image} kind={d.kind} sizes="84px" pad="p-2" className="w-[84px] min-h-[76px] shrink-0" />
+            <span className="px-4 lg:px-5 self-center leading-[1.3] whitespace-nowrap">
+                <span className="block text-[18px] font-bold">{d.label}</span>
+                <span className="block text-[17px] text-fg-secondary">
+                    {[d.screenIn ? `${d.screenIn}"` : null, d.price ? money(d.price) : null].filter(Boolean).join(', ') || 'See specs'}
                 </span>
             </span>
         </Link>
@@ -36,9 +33,9 @@ export default function JustAdded({ devices }: { devices: HomeDevice[] }) {
     const half = [...devices, ...devices];
     const seconds = half.length * 9;
     return (
-        <div className="border-y border-white/10 flex flex-wrap sm:flex-nowrap items-stretch">
-            <h2 className="w-full sm:w-auto shrink-0 flex items-center gap-2 px-5 md:px-8 py-2 sm:py-0 font-mono text-xs sm:text-sm text-text-secondary border-b sm:border-b-0 sm:border-r border-white/10 whitespace-nowrap">
-                <span className="w-1.5 h-1.5 bg-emerald-500 motion-safe:animate-pulse" aria-hidden />
+        <div className="relative bg-surface-page text-fg border-b border-line flex flex-wrap sm:flex-nowrap items-stretch">
+            <h2 className="w-full sm:w-auto shrink-0 flex items-center gap-3 px-5 lg:px-8 py-2 sm:py-0 text-[18px] font-bold sm:border-r border-line whitespace-nowrap">
+                <span className="w-2.5 h-2.5 bg-status-success motion-safe:animate-pulse" aria-hidden />
                 Just added
             </h2>
             <div className="group basis-full sm:basis-0 flex-1 min-w-0 overflow-x-auto motion-safe:overflow-hidden no-scrollbar">

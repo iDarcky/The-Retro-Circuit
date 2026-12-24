@@ -37,26 +37,26 @@ function useActive(ids: string[]) {
     return active;
 }
 
-/* Desktop: a sticky list to the right of the text, the current section marked in the
- * page colour. Phones: a "Contents" box under the title that opens and closes. */
+/* Computers: a list beside the text that stays in view, with the current section marked.
+ * Phones: one line under the top of the page that opens and closes. */
 export default function ArticleToc({ headings, variant }: { headings: Heading[]; variant: 'side' | 'inline' }) {
     const [ids] = useState(() => headings.map((h) => h.id));
     const active = useActive(ids);
 
     if (variant === 'inline') {
         return (
-            <details className="group lg:hidden mt-6 border border-line bg-surface-card">
-                <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-mono text-ds-label text-fg-secondary">
-                    Contents
-                    <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="text-fg-muted motion-safe:transition-transform group-open:rotate-180" />
+            <details className="group lg:hidden border-b border-line">
+                <summary className="flex items-center justify-between gap-3 min-h-[60px] cursor-pointer text-[19px] font-bold">
+                    On this page
+                    <ChevronDown size={24} aria-hidden="true" className="text-link motion-safe:transition-transform group-open:rotate-180" />
                 </summary>
-                <nav aria-label="Contents" className="flex flex-col border-t border-line py-1">
+                <nav aria-label="On this page" className="flex flex-col pb-3">
                     {headings.map((h) => (
                         <a
                             key={h.id}
                             href={`#${h.id}`}
                             onClick={(e) => (e.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open')}
-                            className={`px-4 py-2.5 text-ds-body border-l-2 ${h.id === active ? 'border-page text-fg' : 'border-transparent text-fg-secondary'}`}
+                            className="flex items-center min-h-[46px] py-1.5 leading-[1.35] text-link underline underline-offset-4 decoration-1"
                         >
                             {h.text}
                         </a>
@@ -67,8 +67,8 @@ export default function ArticleToc({ headings, variant }: { headings: Heading[];
     }
 
     return (
-        <nav aria-label="Contents" className="hidden lg:flex sticky top-24 self-start flex-col border-l border-line">
-            <span className="font-mono text-ds-caption text-fg-muted pl-3.5 pb-2">On this page</span>
+        <nav aria-label="On this page" className="hidden lg:flex sticky top-10 self-start flex-col">
+            <span className="pb-2 text-[17px] text-fg-secondary">On this page</span>
             {headings.map((h) => {
                 const on = h.id === active;
                 return (
@@ -76,9 +76,7 @@ export default function ArticleToc({ headings, variant }: { headings: Heading[];
                         key={h.id}
                         href={`#${h.id}`}
                         aria-current={on ? 'location' : undefined}
-                        className={`-ml-px border-l-2 pl-3.5 py-1.5 text-[15px] leading-snug transition-colors ${
-                            on ? 'border-page text-fg' : 'border-transparent text-fg-muted hover:text-fg'
-                        }`}
+                        className={`border-l-4 pl-4 py-2 text-[17px] leading-[1.35] transition-colors ${on ? 'border-link text-fg font-bold' : 'border-line text-fg-secondary hover:text-fg'}`}
                     >
                         {h.text}
                     </a>
