@@ -51,7 +51,7 @@ bottom dock are shared by both.
 - `<Section id title>` for each block. Columns: `COLUMN` (1120px) everywhere, `WIDE` (1360px) for the
   Consoles and Fabricators lists.
 
-**One colour per page** (`tone`): Finder, credits and errors lavender (also the homepage's links) (`violet`), Consoles cyan, best-of
+**One colour per page** (`tone`): Finder, credits, errors and the homepage's links lavender (`violet`), Consoles cyan, best-of
 yellow, Fabricators mint, News and About peach, Terms rose, Privacy blue. VS Mode is split blue / red
 (`components/arena-v2/vs.css`, `data-side="a|b"`). A handheld wears the colour of its **kind** (`data-kind`):
 emulation lavender, original green, PC blue, FPGA peach, on its own page and on every photo `Tile`.
