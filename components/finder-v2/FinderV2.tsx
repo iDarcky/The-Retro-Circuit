@@ -18,6 +18,7 @@ import { logEvent, setVia } from '../../lib/analytics/events';
 import ShopButtons from '../shop/ShopButtons';
 import { pairKey } from '../../lib/arena/indexable';
 import * as LINES from './bit-lines';
+import { ANSWER_COLORS } from './answer-colors';
 import { rememberFinderResults, forgetFinderResults } from './FinderReturnBanner';
 import ShareImageButton from '../share/ShareImageButton';
 import Tile from '../look/Tile';
@@ -34,17 +35,6 @@ const PARAM = ['profile', 'form_factor_pref', 'target_tier', 'budget_band', 'por
 /** Short name of each question, for the share image. */
 const SHORT = ['Me', 'Shape', 'Games', 'Budget', 'Carry', 'Setup', 'Must-haves', 'Look'];
 
-/* Six answer colours, one per letter (A to F; no question has more than six options).
- * The key you press, the progress block it fills, your answer chips and the share image
- * all use the colour of the answer you picked. Exported for the share image. */
-export const ANSWER_COLORS = [
-    { bg: 'bg-violet-500', hex: '#8b5cf6' },
-    { bg: 'bg-cyan-400', hex: '#22d3ee' },
-    { bg: 'bg-yellow-400', hex: '#facc15' },
-    { bg: 'bg-emerald-400', hex: '#34d399' },
-    { bg: 'bg-orange-400', hex: '#fb923c' },
-    { bg: 'bg-pink-400', hex: '#f472b6' },
-] as const;
 const KEY_BG = ANSWER_COLORS.map((c) => c.bg);
 
 /** Index of each picked option for a question, from its URL value ("hdmi,wifi" -> [0, 2]). */

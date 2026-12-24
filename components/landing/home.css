@@ -1,0 +1,26 @@
+/* The line-up at the top of the homepage: every handheld stands on a tower of slabs as tall as its
+ * price, screen, battery or weight. A tower is always full height and is pushed down behind the
+ * ground line (`--rise` times what is missing), so everything that moves is a transform. `--slab` is
+ * the height of one slab, set per tower so that it always shows whole ones. */
+.lu { --photo: 88px; --rise: 172px; --gap: 3px; }
+@media (min-width: 768px) { .lu { --photo: 96px; --rise: 260px; --gap: 4px; } }
+@media (min-width: 1024px) {
+  .lu { --gap: 5px; --photo: 116px; --rise: clamp(230px, calc(100svh / var(--zoom, 1) - 438px), 470px); }
+}
+@media (min-width: 1280px) { .lu { --photo: 148px; --rise: clamp(230px, calc(100svh / var(--zoom, 1) - 462px), 470px); } }
+
+/* Only the ground cuts a tower off; a wide handheld may lean over its neighbours. */
+.lu-shaft { height: calc(var(--photo) + var(--rise)); clip-path: inset(-40px -40px 0 -40px); }
+.lu-photo { width: min(100%, calc(var(--photo) * var(--ratio))); aspect-ratio: var(--ratio); }
+.lu-slabs { background: repeating-linear-gradient(to bottom, var(--band) 0 calc(var(--slab) - var(--gap)), transparent calc(var(--slab) - var(--gap)) var(--slab)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lu-up { animation: lu-up .7s steps(14) backwards; }
+  .group:is(:hover, :focus-visible) .lu-photo { animation: lu-hop .36s steps(4); }
+}
+@keyframes lu-up { from { transform: translateY(calc(var(--photo) + var(--rise))); } }
+@keyframes lu-hop { 50% { transform: translateY(-14px); } }
+
+/* A row that starts on the page's column and runs off the right edge of the screen. */
+.home-rail { --edge: max(20px, calc((100% - 1360px) / 2 + 20px)); padding-inline: var(--edge); scroll-padding-inline: var(--edge); }
+@media (min-width: 1024px) { .home-rail { --edge: max(40px, calc((100% - 1360px) / 2 + 40px)); } }

@@ -3,18 +3,19 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { subscribeEmail } from '../../app/actions/subscribers';
-import { button, COLUMN, field, h2 } from '../look/styles';
+import { button, COLUMN, field, h2, WIDE } from '../look/styles';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 /* The newsletter sign-up. Uses the existing subscribers action.
- * The homepage uses it full width; guides use `inline` inside the article column, with
+ * The homepage uses it `wide`; guides use `inline` inside the article column, with
  * their own source so sign-ups can be told apart. */
-type Props = { source?: string; inline?: boolean; title?: string; blurb?: string };
+type Props = { source?: string; inline?: boolean; wide?: boolean; title?: string; blurb?: string };
 
 export default function Newsletter({
     source = 'homepage',
     inline = false,
+    wide = false,
     title = 'Stay in the loop',
     blurb = 'New handhelds, price drops and buying guides, once a month. No spam, unsubscribe any time.',
 }: Props = {}) {
@@ -35,7 +36,7 @@ export default function Newsletter({
     }
 
     return (
-        <section className={inline ? 'mt-12' : `${COLUMN} pt-8 lg:pt-12`} aria-labelledby={headingId}>
+        <section className={inline ? 'mt-12' : `${wide ? `${WIDE} pt-16 lg:pt-28` : `${COLUMN} pt-8 lg:pt-12`}`} aria-labelledby={headingId}>
             <div className={`bg-surface-card px-5 lg:px-8 py-7 lg:py-8 flex flex-col gap-5 ${inline ? '' : 'lg:flex-row lg:items-center lg:gap-14'}`}>
                 <div className="flex-1">
                     <h2 id={headingId} className={`${h2} !mt-0`}>{title}</h2>

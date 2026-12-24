@@ -51,15 +51,15 @@ bottom dock are shared by both.
 - `<Section id title>` for each block. Columns: `COLUMN` (1120px) everywhere, `WIDE` (1360px) for the
   Consoles and Fabricators lists.
 
-**One colour per page** (`tone`): home, Finder, credits and errors lavender (`violet`), Consoles cyan, best-of
+**One colour per page** (`tone`): Finder, credits and errors lavender (also the homepage's links) (`violet`), Consoles cyan, best-of
 yellow, Fabricators mint, News and About peach, Terms rose, Privacy blue. VS Mode is split blue / red
 (`components/arena-v2/vs.css`, `data-side="a|b"`). A handheld wears the colour of its **kind** (`data-kind`):
 emulation lavender, original green, PC blue, FPGA peach, on its own page and on every photo `Tile`.
 
 ### Rules
 - **Type**: `font-read` (Atkinson Hyperlegible Next) for everything, 18px text, **nothing under 16px**. Big
-  extrabold titles (`h1`, `h2`, `h3` in `styles.ts`). Pixel letters (`font-pixel`) only on the homepage
-  title, the VS badge and labels, and small numbers.
+  extrabold titles (`h1`, `h2`, `h3` in `styles.ts`). Pixel letters (`font-pixel`) only on
+  the VS badge and labels, the Finder's answer letters, and small numbers.
 - **Square and flat**: no rounded corners, shadows, glows, glass or gradients.
 - **Buttons**: `button.main` (violet on every page), `button.line` (quiet), and on the colour `button.band` /
   `button.bandLine`. Tap targets are 44px or more. Links in text are underlined (`inlineLink`).
@@ -75,7 +75,11 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
   to open); what goes in which box is `lib/consoles/spec-sheet.ts`, and every filled spec must stay reachable.
   Version cards list what differs (`lib/consoles/versions.ts`). `lib/images/photo-meta.ts` measures the photo at
   build time. Transparent PNG or WebP looks best; a scene keeps its own background.
-- **Homepage** keeps the pixel "Welcome to the Circuit" and Bit, centred on phones.
+- **Homepage** (`components/landing`, rebuilt 24 Dec 2026: "ugly, modernise it, you can change anything") has no
+  band: it opens on the dark page with "Every handheld. Every spec." and the `Lineup`, handhelds standing on towers
+  as tall as their price, screen, battery or weight. Which ones is `LINEUP` in `home-data.ts` (each needs all four
+  specs and a photo that shows on dark). Then the newest as posters, the Finder's first question, one big VS and
+  its links, guides and brands.
 - **Consoles** keeps its filter panel on the left on computers. **VS Mode** keeps the arcade split and the
   Fight animation with its checkbox. The **Finder** keeps Bit as host and its answer colours.
 - Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand editors autosave

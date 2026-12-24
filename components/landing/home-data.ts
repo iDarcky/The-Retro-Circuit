@@ -1,11 +1,31 @@
 import { fetchAllConsoles } from '../../app/actions/consoles';
 import { fetchLatestConsoles } from '../../app/actions/latest';
-import { INDEXABLE_ARENA_SIDES, pairKey } from '../../lib/arena/indexable';
+import { pairKey } from '../../lib/arena/indexable';
 import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
+import { photoMeta } from '../../lib/images/photo-meta';
 import { type ConsoleDetails } from '../../lib/types/domain';
-import { SYSTEMS, type HomeData, type HomeDevice, type SystemKey } from './home-types';
+import { LINEUP_SPECS, type HomeData, type HomeDevice, type LineupDevice } from './home-types';
 
-const STATE_RANK: Record<string, number> = { Perfect: 4, Great: 3, Playable: 2, Struggles: 1, Unplayable: 0 };
+/** The handhelds in the line-up at the top of the page: well known, spread over every price, and
+ *  with a photo that shows on a dark page. One that loses a spec or its photo drops out. */
+const LINEUP: { slug: string; short: string; phone?: boolean }[] = [
+    { slug: 'anbernic-rg-35xxsp', short: 'RG35XX SP', phone: true },
+    { slug: 'retroid-pocket-classic', short: 'Pocket Classic' },
+    { slug: 'sony-playstation-vita-pch-2000', short: 'PS Vita' },
+    { slug: 'nintendo-switch', short: 'Switch', phone: true },
+    { slug: 'ayn-thor', short: 'Thor', phone: true },
+    { slug: 'valve-steam-deck', short: 'Steam Deck', phone: true },
+];
+
+/** The matchups of the VS block: the owner's pick leads, then the ones buyers weigh up most. All are
+ *  in the sitemap's list (lib/arena/indexable.ts), so these links point at indexed pages. */
+const HOME_PAIRS: [string, string][] = [
+    ['ayn-thor', 'retroid-pocket-duo'],
+    ['retroid-pocket-5', 'retroid-pocket-6'],
+    ['anbernic-rg-35xxsp', 'miyoo-flip'],
+    ['analogue-pocket', 'ayaneo-pocket-dmg'],
+    ['asus-rog-ally', 'valve-steam-deck-oled'],
+];
 
 const num = (v: unknown) => (typeof v === 'number' && v > 0 ? v : null);
 
@@ -15,16 +35,6 @@ const fullName = (brand: string, name: string) =>
 function toHomeDevice(c: ConsoleDetails): HomeDevice {
     const s: any = c.specs || {};
     const price = num(s.price_launch_usd);
-    const emu = {} as Record<SystemKey, number>;
-    for (const { key } of SYSTEMS) {
-        let best = 0;
-        for (const v of (c.variants as any[]) || []) {
-            const p = v.emulation_profile || v.emulation_profiles;
-            const prof = Array.isArray(p) ? p[0] : p;
-            best = Math.max(best, STATE_RANK[prof?.[`${key}_state`]] ?? 0);
-        }
-        emu[key] = best;
-    }
     return {
         slug: c.slug,
         label: fullName(c.manufacturer?.name ?? '', c.name),
@@ -33,38 +43,33 @@ function toHomeDevice(c: ConsoleDetails): HomeDevice {
         // No handheld sells for under $20; a smaller number is a data-entry slip.
         price: price && price >= 20 ? Math.round(price) : null,
         screenIn: num(s.screen_size_inch),
-        chip: s.soc_name || null,
-        ramGb: num(s.ram_mb) ? Math.round((s.ram_mb / 1024) * 10) / 10 : null,
         batteryMah: num(s.battery_capacity_mah),
         weightG: num(s.weight_g),
-        emu,
     };
 }
 
 /** Everything the homepage draws, from one read of the published catalogue. */
-/** Matchups the owner picked to lead the homepage's head-to-head. A pair shows only once
- *  both consoles are published (Retroid Pocket Duo is still in review as of 2026-11-26). */
-const HOME_PAIRS: [string, string][] = [
-    ['ayn-thor', 'retroid-pocket-duo'],
-];
-
 export async function loadHomeData(): Promise<HomeData> {
-    const [all, latest] = await Promise.all([fetchAllConsoles(), fetchLatestConsoles(8)]);
+    const [all, latest] = await Promise.all([fetchAllConsoles(), fetchLatestConsoles(10)]);
     const bySlug = new Map(all.map((c) => [c.slug, toHomeDevice(c)]));
-    const devices = [...bySlug.values()];
-    const prices = devices.map((d) => d.price).filter((p): p is number => p !== null);
+
+    const lineup = await Promise.all(LINEUP.map(async ({ slug, short, phone = false }) => {
+        const d = bySlug.get(slug);
+        if (!d?.image || LINEUP_SPECS.some(({ key }) => !d[key])) return null;
+        return { ...d, short, phone, meta: await photoMeta(d.image) } as LineupDevice;
+    }));
+
+    const brands = new Map<string, string>();
+    for (const { manufacturer: m } of all) if (m?.slug) brands.set(m.slug, m.name);
 
     return {
         count: all.length,
-        brands: new Set(all.map((c) => c.manufacturer?.slug ?? c.manufacturer?.name).filter(Boolean)).size,
-        minPrice: prices.length ? Math.min(...prices) : null,
+        lineup: lineup.filter((d): d is LineupDevice => d !== null),
         newest: latest.map((c) => bySlug.get(c.slug) ?? toHomeDevice(c)),
-        all: devices,
-        // The sitemap's curated comparisons, where both consoles are published, so these
-        // links point at the indexed URLs.
-        pairs: [...HOME_PAIRS, ...INDEXABLE_ARENA_SIDES].filter(([a, b]) => bySlug.has(a) && bySlug.has(b))
-            .slice(0, 12)
+        pairs: HOME_PAIRS.filter(([a, b]) => bySlug.has(a) && bySlug.has(b))
             .map(([a, b]) => ({ href: `/arena/${pairKey(a, b)}`, a: bySlug.get(a)!, b: bySlug.get(b)! })),
-        guides: BEST_OF_COLLECTIONS.map((g) => ({ href: `/best/${g.slug}`, label: g.shortLabel, title: g.title })),
+        guides: BEST_OF_COLLECTIONS.map((g) => ({ href: `/best/${g.slug}`, title: g.title })),
+        brands: [...brands].map(([slug, name]) => ({ href: `/fabricators/${slug}`, name }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })),
     };
 }

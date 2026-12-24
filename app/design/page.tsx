@@ -42,7 +42,7 @@ const SURFACES = [
 const NEVER = [
     'Round corners, shadows, glows or glass. Everything is square and flat.',
     'Text under 16px, or forced capitals.',
-    'Pixel letters for reading. They stay on the homepage title, the VS badge and small numbers.',
+    'Pixel letters for reading. They stay on the VS badge, answer letters and small numbers.',
     'A mirrored mascot. Only the eyes change side.',
     'Rows of label, bold word and sentence. People do not read them.',
     'Raw colour codes in components. Use the names on this page.',
@@ -108,7 +108,7 @@ export default function DesignSystemPage() {
                     <div><Label>Box title</Label><p className={h3}>Screen</p></div>
                     <div><Label>Reading text, 18px</Label><p className="max-w-[62ch]">A 5.5 inch OLED screen and a Snapdragon 8 Gen 2 make it one of the strongest Android handhelds. <a href="#type" className={inlineLink}>Links are underlined</a>.</p></div>
                     <div><Label>Quiet text, 17px</Label><p className="text-[17px] text-fg-secondary">Launch prices in US dollars. Shops may charge more.</p></div>
-                    <div><Label>Pixel letters, homepage title only</Label><p className="font-pixel text-[24px]">Welcome to the Circuit</p></div>
+                    <div><Label>Pixel letters, for badges only</Label><p className="font-pixel text-[24px]">VS A B C D</p></div>
                 </div>
                 <Note className="mt-7">The reading font is Atkinson Hyperlegible Next. Nothing on a public page is under 16px.</Note>
             </Section>

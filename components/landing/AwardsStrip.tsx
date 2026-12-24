@@ -13,7 +13,7 @@ export default function AwardsStrip({ year, href, opensAt }: { year: number; hre
             <Link
                 href={href}
                 data-goatcounter-click={`home-awards-${year}-strip`}
-                className="group max-w-[1120px] mx-auto h-11 px-5 lg:px-10 flex items-center justify-between gap-3 leading-none focus-visible:!outline-[#17131f] focus-visible:!outline-offset-[-3px]"
+                className="group max-w-[1360px] mx-auto h-11 px-5 lg:px-10 flex items-center justify-between gap-3 leading-none focus-visible:!outline-[#17131f] focus-visible:!outline-offset-[-3px]"
             >
                 <span className="flex items-center gap-2.5 min-w-0">
                     <Trophy className="w-[18px] h-5 shrink-0" />
