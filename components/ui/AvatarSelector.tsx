@@ -10,19 +10,20 @@ interface AvatarSelectorProps {
 
 const AvatarSelector: FC<AvatarSelectorProps> = ({ selectedId, onSelect }) => {
     return (
-        <div className="grid grid-cols-5 gap-2 p-2 bg-bg-primary border border-border-normal">
+        <div role="group" aria-label="Pick a picture" className="grid grid-cols-5 gap-2.5">
             {RETRO_AVATARS.map((avatar) => (
                 <button
                     key={avatar.id}
+                    type="button"
                     onClick={() => onSelect(avatar.id)}
-                    className={`aspect-square flex items-center justify-center border-2 transition-all p-1 ${
-                        selectedId === avatar.id 
-                        ? 'border-secondary bg-secondary/20 shadow-[0_0_10px_rgba(0,255,157,0.5)]'
-                        : 'border-border-normal hover:border-primary hover:bg-primary/10'
-                    }`}
+                    aria-pressed={selectedId === avatar.id}
+                    aria-label={avatar.name}
                     title={avatar.name}
+                    className={`aspect-square flex items-center justify-center border-2 transition-colors ${
+                        selectedId === avatar.id ? 'border-link bg-band text-band-ink' : 'border-line text-fg-secondary hover:border-fg-secondary hover:text-fg'
+                    }`}
                 >
-                    <avatar.svg className={`w-8 h-8 ${selectedId === avatar.id ? 'text-secondary' : 'text-gray-400'}`} />
+                    <avatar.svg className="w-1/2 h-1/2" />
                 </button>
             ))}
         </div>

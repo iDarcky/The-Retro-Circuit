@@ -15,6 +15,7 @@ import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import { pickShops, vendorName, withAffiliate } from '../../lib/affiliate';
 import { chipOf, tierRank } from '../../lib/chips/tier';
 import type { ConsolePageData, SimilarRow } from '../../lib/consoles/page-data';
+import { osLabel } from '../../lib/consoles/os-label';
 import { chipName, specSheet } from '../../lib/consoles/spec-sheet';
 import { versionCards } from '../../lib/consoles/versions';
 import { defaultVariantOf, unwrapRelation } from '../../lib/normalize';
@@ -47,9 +48,6 @@ interface Props extends ConsolePageData {
 
 type Row = Record<string, any>;
 
-const OS_LABEL: Record<string, string> = {
-    android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS', other: 'Other OS',
-};
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 const priceOf = (v: Row | null | undefined): number | null => {
     const p = Number(v?.price_launch_usd);
@@ -60,7 +58,7 @@ const httpsOnly = (u: unknown) => (/^https:\/\/\S+$/.test(String(u ?? '')) ? Str
 
 /** The six facts on the share picture (lib/share/console-card.ts). */
 function shareSpecs(v: Row): [string, string | null, string | null][] {
-    const os = v.os_family ? [OS_LABEL[v.os_family] ?? cap(v.os_family), v.os_version].filter(Boolean).join(' ') : null;
+    const os = v.os_family ? [osLabel(v.os_family), v.os_version].filter(Boolean).join(' ') : null;
     const dims = [v.width_mm, v.height_mm, v.depth_mm].every(Boolean) ? `${v.width_mm} × ${v.height_mm} × ${v.depth_mm} mm` : null;
     const ram = v.ram_mb ? (v.ram_mb >= 1024 ? `${parseFloat((v.ram_mb / 1024).toFixed(1))} GB` : `${v.ram_mb} MB`) : null;
     const storage = storageLabel(v.storage_mb);

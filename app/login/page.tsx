@@ -4,7 +4,9 @@ import { useState, useEffect, type FormEvent, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { retroAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase/client';
-import SwissButton from '@/components/console/swiss/SwissButton';
+import { Band, Look } from '../../components/look/Look';
+import { TextField } from '../../components/look/controls';
+import { button, COLUMN } from '../../components/look/styles';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -46,67 +48,46 @@ export default function LoginPage() {
             if (error) throw error;
 
             // 2. Success - Redirect handled by onAuthStateChange listener or manual push
-            setMessage({ type: 'success', text: 'ACCESS GRANTED. INITIALIZING...' });
+            setMessage({ type: 'success', text: 'Signed in. Taking you to your profile.' });
             router.push('/profile');
 
         } catch (err: any) {
             console.error(err);
-            setMessage({ type: 'error', text: err.message || 'AUTHENTICATION FAILED' });
+            setMessage({ type: 'error', text: err.message || 'That did not work. Check your email and password.' });
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="w-full max-w-md mx-auto p-4 min-h-[60vh] flex flex-col justify-center">
-            <div className="border-2 border-border-normal bg-bg-primary p-8 shadow-[0_0_20px_rgba(0,255,157,0.1)] relative overflow-hidden">
-                {/* Decorative lines */}
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-secondary to-primary"></div>
-                <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-secondary"></div>
-
-                <h2 className="text-2xl font-pixel text-center text-secondary mb-6 drop-shadow-md">
-                    SYSTEM LOGIN
-                </h2>
-
-                {message && (
-                    <div className={`p-3 mb-6 text-xs font-mono border animate-pulse ${message.type === 'error' ? 'border-accent text-accent bg-accent/10' : 'border-secondary text-secondary bg-secondary/10'
-                        }`}>
-                        &gt; {message.text}
-                    </div>
-                )}
-
-                <form onSubmit={handleAuth} className="space-y-4">
-                    <div>
-                        <label htmlFor="email" className="block text-xs font-mono text-primary mb-1 tracking-widest">EMAIL ADDRESS</label>
-                        <input
-                            id="email"
-                            type="email"
-                            required
-                            value={email}
-                            onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-                            className="w-full bg-black border border-border-normal p-3 text-white font-mono focus:border-secondary outline-none transition-colors"
-                            placeholder="USER@EXAMPLE.COM"
-                        />
-                    </div>
-
-                    <div>
-                        <label htmlFor="password" className="block text-xs font-mono text-primary mb-1 tracking-widest">ACCESS CODE</label>
-                        <input
-                            id="password"
-                            type="password"
-                            required
-                            value={password}
-                            onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                            className="w-full bg-black border border-border-normal p-3 text-white font-mono focus:border-secondary outline-none transition-colors"
-                            placeholder="••••••••"
-                        />
-                    </div>
-
-                    <SwissButton type="submit" isLoading={loading} className="w-full mt-6">
-                        INITIATE CONNECTION
-                    </SwissButton>
+        <Look page="home" tone="violet" className="pb-10 lg:pb-16">
+            <Band title="Sign in" />
+            <div className={`${COLUMN} pt-9 lg:pt-14`}>
+                <form onSubmit={handleAuth} className="max-w-[460px] flex flex-col gap-5">
+                    {message && (
+                        <p role={message.type === 'error' ? 'alert' : 'status'} className={`px-4 py-3 border-2 ${message.type === 'error' ? 'border-status-error' : 'border-status-success'}`}>
+                            {message.text}
+                        </p>
+                    )}
+                    <TextField
+                        label="Email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+                    />
+                    <TextField
+                        label="Password"
+                        type="password"
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+                    />
+                    <button type="submit" disabled={loading} className={`${button.main} mt-1`}>{loading ? 'Signing in…' : 'Sign in'}</button>
                 </form>
             </div>
-        </div>
+        </Look>
     );
 }

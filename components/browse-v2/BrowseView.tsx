@@ -6,7 +6,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import DeviceCard, { type CardDevice, osLabel } from './DeviceCard';
+import { osLabel } from '../../lib/consoles/os-label';
+import DeviceCard, { type CardDevice } from './DeviceCard';
 import Bit from '../brand/Bit';
 import { Choice, Dropdown, labelText } from '../look/controls';
 import { button, field, inlineLink, WIDE } from '../look/styles';

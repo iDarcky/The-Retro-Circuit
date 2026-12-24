@@ -23,20 +23,16 @@ export default function EmailActionCard() {
         <a
             href={`mailto:${EMAIL}`}
             onClick={handleClick}
-            className="group flex items-center justify-between gap-4 border border-line bg-surface-card p-4 transition-colors hover:bg-surface-raised"
+            className="group flex items-center gap-4 min-h-[72px] py-3 border-b border-line"
         >
-            <span className="flex items-center gap-4 min-w-0">
-                <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised flex items-center justify-center text-fg-secondary group-hover:text-fg">
-                    {copied ? <Check size={18} className="text-status-success" /> : <Mail size={18} />}
-                </span>
-                <span className="min-w-0">
-                    <span className="block text-ds-body text-fg">{copied ? "Email copied" : "Email"}</span>
-                    <span className="block font-mono text-ds-caption text-fg-muted truncate">{EMAIL}</span>
-                </span>
-            </span>
             {copied
-                ? <span className="font-mono text-ds-caption text-status-success">Copied</span>
-                : <ArrowUpRight size={16} className="shrink-0 text-fg-muted group-hover:text-fg" />}
+                ? <Check size={26} aria-hidden="true" className="shrink-0 text-status-success" />
+                : <Mail size={26} aria-hidden="true" className="shrink-0 text-link" />}
+            <span className="grow min-w-0 leading-[1.35]">
+                <span className="block font-bold group-hover:underline underline-offset-4" aria-live="polite">{copied ? "Email copied" : "Email"}</span>
+                <span className="block text-[17px] text-fg-secondary break-words">{EMAIL}</span>
+            </span>
+            {!copied && <ArrowUpRight size={22} aria-hidden="true" className="shrink-0 text-fg-secondary group-hover:text-fg" />}
         </a>
     );
 }

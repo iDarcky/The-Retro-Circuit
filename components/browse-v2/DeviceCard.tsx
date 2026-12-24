@@ -21,13 +21,6 @@ export interface CardDevice {
     kind?: string | null;
 }
 
-const OS_LABEL: Record<string, string> = { android: 'Android', linux: 'Linux', windows: 'Windows', steamos: 'SteamOS', proprietary: 'Own OS' };
-
-export function osLabel(os?: string | null) {
-    if (!os) return null;
-    return OS_LABEL[os.toLowerCase()] ?? os.charAt(0).toUpperCase() + os.slice(1);
-}
-
 export default function DeviceCard({ d, priority = false, showBrand = true }: { d: CardDevice; priority?: boolean; showBrand?: boolean }) {
     return (
         <Link href={`/consoles/${d.slug}`} className="group flex flex-col border border-line hover:border-fg-secondary transition-colors text-fg">

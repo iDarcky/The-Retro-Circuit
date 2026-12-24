@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import ErrorScreen from '../errors/ErrorScreen';
-import { Button } from '../ds';
+import { button } from '../look/styles';
+import Link from './HoverPrefetchLink';
 
 /**
  * Shared route-level error boundary UI. Each public route's error.tsx renders this so a thrown
@@ -31,13 +32,12 @@ export default function RouteError({
       alert
       page={page}
       code="Something went wrong"
-      lead="Signal"
-      accent="dropped"
+      title="Signal dropped"
       message={`We could not load ${label}. It is usually a hiccup on our side, so trying again often works.`}
       actions={
         <>
-          <Button onClick={() => reset()}>Try again</Button>
-          <Button kind="outline" href="/">Back to home</Button>
+          <button type="button" onClick={() => reset()} className={button.band}>Try again</button>
+          <Link href="/" className={button.bandLine}>Back to home</Link>
         </>
       }
       footnote={error.digest ? `Reference ${error.digest}` : undefined}

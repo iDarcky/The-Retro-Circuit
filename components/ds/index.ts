@@ -1,10 +1,4 @@
-export { PageHeader } from './PageHeader';
-export { SectionTitle } from './SectionTitle';
-export { Button, buttonClass } from './Button';
-export { Box } from './Box';
-export { Chip } from './Chip';
-export { Tag } from './Tag';
-export { Tabs } from './Tabs';
-export { Input, Select } from './Field';
-export { SpecGroup } from './SpecGroup';
-export { Dropdown } from './Dropdown';
+/* What is left of the older design system: the buttons of the admin and the awards slides, and
+ * (./Listbox) the list the admin and the public site share. The public site's own pieces are in
+ * components/look. */
+export { buttonClass } from './Button';

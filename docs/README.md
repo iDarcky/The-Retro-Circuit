@@ -18,7 +18,7 @@ from regenerating the same report under a new name.
 
 | File | What it is |
 |---|---|
-| [`DESIGN.md`](DESIGN.md) | The "Vibrant Swiss" design system — currently in force |
+| [`DESIGN.md`](DESIGN.md) | The old "Vibrant Swiss" design system. **Superseded**: public pages follow the design section of `CLAUDE.md` and `/design` |
 | [`BRAND.md`](BRAND.md) | Brand Guidelines v2.0.0 tokens. **Not yet adopted** — it conflicts with the hard rules in `CLAUDE.md`; the conflicts are listed at the bottom of the file |
 | [`FINDER_RESULTS.md`](FINDER_RESULTS.md) | How the Finder quiz scores and ranks |
 | [`BROADCAST_GUIDE.md`](BROADCAST_GUIDE.md) | What each `/admin/broadcast` channel is for |

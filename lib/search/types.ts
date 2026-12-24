@@ -18,6 +18,8 @@ export interface SearchConsole {
     brand: string;
     brandSlug: string;
     image: string | null;
+    /** What kind of handheld (device_category); picks the colour behind its photo. */
+    kind: string | null;
     /** Horizontal / Vertical / Clamshell, as stored. */
     shape: string | null;
     /** Cheapest launch price in USD, rounded. */

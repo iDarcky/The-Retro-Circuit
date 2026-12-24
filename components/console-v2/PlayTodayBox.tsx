@@ -24,7 +24,7 @@ export default function PlayTodayBox({ pick }: { pick: PlayToday }) {
                 </div>
             </div>
             <ShopButtons shops={pick.shops} placement="console_play_today" product={pick.name} price={pick.price} tone="buy" size="lg" className="mt-5 !gap-3" />
-            {pick.shops.length > 0 && <AffiliateDisclosure compact className="mt-3 !font-read !text-[15px]" />}
+            {pick.shops.length > 0 && <AffiliateDisclosure compact className="mt-3 !font-read !text-[16px]" />}
         </section>
     );
 }

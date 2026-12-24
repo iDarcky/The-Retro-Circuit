@@ -100,7 +100,7 @@ export default function BuyArea({ cards, note, chosen, onChoose, price, shops, e
                     ))}
                 </p>
             )}
-            {hasShops && <AffiliateDisclosure compact className="!font-read !text-[15px]" />}
+            {hasShops && <AffiliateDisclosure compact className="!font-read !text-[16px]" />}
             {checked}
         </div>
     );

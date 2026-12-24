@@ -30,7 +30,7 @@ async function buildConsoles(): Promise<SearchConsole[]> {
     const cols = Object.values(SYSTEM_COLUMNS).join(', ');
     const { data, error } = await supabaseAnon
         .from('consoles')
-        .select(`slug, name, image_url, form_factor,
+        .select(`slug, name, image_url, form_factor, device_category,
             manufacturer:manufacturer(name, slug),
             variants:console_variants(price_launch_usd, soc_name, screen_size_inch, model_no, os_family,
                 emulation_profiles(${cols}))`)
@@ -60,6 +60,7 @@ async function buildConsoles(): Promise<SearchConsole[]> {
             brand: m?.name ?? '',
             brandSlug: m?.slug ?? '',
             image: c.image_url ?? null,
+            kind: c.device_category ?? null,
             shape: c.form_factor ?? null,
             price: prices.length ? Math.round(Math.min(...prices)) : null,
             configs: variants.length,
