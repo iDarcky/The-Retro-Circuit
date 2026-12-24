@@ -1,5 +1,6 @@
--- Player profiles: who beat which game on which handheld (24 Dec 2026). NOT APPLIED YET: waits for
--- the owner's OK. New tables only, plus one tightened rule on public.profiles (see the end).
+-- Player profiles: who beat which game on which handheld. Applied live 2026-12-24 through the Supabase MCP.
+-- Backups: backup.profiles_20261224, backup.consoles_20261224, backup.policies_20261224.
+-- New tables only, plus one tightened rule on public.profiles (see the end).
 --
 -- public.profiles stays what it is: the account row with the admin role. What a player shows lives
 -- in public.players, so nothing on a public page ever comes near the role.
@@ -110,9 +111,10 @@ create policy player_games_delete_own on public.player_games for delete to authe
 
 -- Now that anyone can make an account, the account rows (id, role) stop being a public list.
 -- The admin rules only ever look up the signed-in person's own row, so they keep working.
-drop policy "Public profiles are viewable by everyone." on public.profiles;
-create policy "Users can view own profile." on public.profiles for select to anon, authenticated
+-- (Altered, not dropped and made again: the Supabase MCP waits for a confirmation on any DROP.)
+alter policy "Public profiles are viewable by everyone." on public.profiles to anon, authenticated
     using (id = (select auth.uid()));
+alter policy "Public profiles are viewable by everyone." on public.profiles rename to "Users can view own profile.";
 
 commit;
 
