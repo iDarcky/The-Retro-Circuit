@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { PhotoMeta } from '../images/photo-meta';
 
 /* Fonts and photos for the link preview cards (Satori, via next/og).
  *
@@ -77,6 +78,27 @@ export async function ogPhoto(url: string | null | undefined, box: { width: numb
             const mime = sniffImage(input);
             return mime ? { src: `data:${mime};base64,${input.toString('base64')}`, ...box } : null;
         }
+    } catch {
+        return null;
+    }
+}
+
+/** A handheld's real photo for the profile card, cut to the handheld itself. Only see-through
+ *  photos: a white square or a whole scene looks wrong standing on the ledge, so those are left out. */
+export async function ogShelfPhoto(photo: { url: string; meta: PhotoMeta | null } | null, box: { width: number; height: number }): Promise<OgImage | null> {
+    if (!photo?.meta || photo.meta.backdrop !== 'clear') return null;
+    try {
+        const res = await fetch(photo.url, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return null;
+        const sharp = (await import('sharp')).default;
+        const img = sharp(Buffer.from(await res.arrayBuffer()));
+        const { width: w = 0, height: h = 0 } = await img.metadata();
+        const { crop, ratio } = photo.meta;
+        const left = Math.round(crop.x * w), top = Math.round(crop.y * h);
+        const cut = { left, top, width: Math.min(w - left, Math.round(crop.w * w)), height: Math.min(h - top, Math.round(crop.h * h)) };
+        const width = Math.round(Math.min(box.width, box.height * ratio)), height = Math.round(width / ratio);
+        const png = await img.extract(cut).resize({ width, height, fit: 'fill' }).png().toBuffer();
+        return { src: `data:image/png;base64,${png.toString('base64')}`, width, height };
     } catch {
         return null;
     }

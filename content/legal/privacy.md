@@ -19,6 +19,7 @@ This policy applies to all visitors and users of theretrocircuit.com. The Site i
 ### Information you provide
 
 - **Email address** — if you subscribe to our newsletter or create an account, we collect your email address.
+- **Your profile** — if you make one, we keep what you put on it: your name, the mascot you picked, your handhelds, the games you finished, what you played them on and when. A profile starts private and only you can see it. If you make it public, anyone can see it at its address, and the games on it can show on the pages of those handhelds with your name. Your email address is never shown. You can make it private again at any time.
 
 ### Information collected automatically
 
@@ -38,6 +39,7 @@ We do not use advertising cookies, tracking pixels, or third-party ad networks.
 |---|---|---|
 | Email address (newsletter) | To send monthly updates about new consoles and features | Consent |
 | Email address (account) | To authenticate your account and send transactional emails | Contract |
+| Your profile, handhelds and games | To show you your profile, and to show it to others if you make it public | Contract |
 | Analytics data | To understand Site usage and improve the product | Legitimate interest |
 
 ---
@@ -72,7 +74,7 @@ If you are located in the EU, UK, Iceland, Liechtenstein, or Norway, you have th
 
 - **Access** — request a copy of the data we hold about you
 - **Rectification** — ask us to correct inaccurate data
-- **Erasure** — ask us to delete your data
+- **Erasure** — ask us to delete your data. If you have a profile, "Delete my account" at the bottom of it deletes the account and everything on it right away
 - **Withdrawal of consent** — unsubscribe from our newsletter at any time using the unsubscribe link in any email we send
 - **Portability** — request your data in a machine-readable format
 - **Objection** — object to processing based on legitimate interest
@@ -89,7 +91,7 @@ If you are a California resident, you have rights under the CCPA, including the 
 
 ## 8. Managing consent
 
-The Site sets no tracking cookies, so there is no cookie banner. Newsletter consent can be withdrawn at any time with the unsubscribe link in any email we send.
+The Site sets no tracking cookies (only the one that keeps you signed in, if you have a profile), so there is no cookie banner. Newsletter consent can be withdrawn at any time with the unsubscribe link in any email we send.
 
 ---
 
@@ -119,7 +121,7 @@ We retain your email address for as long as you are subscribed to our newsletter
 
 ## 12. Cookies
 
-The Site does not use tracking or advertising cookies. Vercel Analytics and GoatCounter are cookieless. The only thing kept in your browser for counting is the date of your last visit, described in section 2. If this changes, we will update this policy and add a cookie notice.
+The Site does not use tracking or advertising cookies. If you sign in, a cookie keeps you signed in; it is needed for that and used for nothing else. Vercel Analytics and GoatCounter are cookieless. The only thing kept in your browser for counting is the date of your last visit, described in section 2. If this changes, we will update this policy and add a cookie notice.
 
 ---
 

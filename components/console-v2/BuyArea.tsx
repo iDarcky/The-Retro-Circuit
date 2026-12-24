@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import PlainLink from 'next/link';
 import Link from '../ui/HoverPrefetchLink';
 import ShopButtons from '../shop/ShopButtons';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
@@ -44,7 +45,7 @@ function Versions({ cards, note, chosen, onChoose }: { cards: VersionCard[]; not
 export interface ExtraShop { url: string; label: string }
 
 /** Versions, price and shops, right under the coloured top. */
-export default function BuyArea({ cards, note, chosen, onChoose, price, shops, extraShops, product, priceUsd, compareUrl, gone, instead, checked }: {
+export default function BuyArea({ cards, note, chosen, onChoose, price, shops, extraShops, product, priceUsd, compareUrl, beatUrl, gone, instead, checked }: {
     cards: VersionCard[];
     note: string | null;
     chosen: string;
@@ -55,6 +56,8 @@ export default function BuyArea({ cards, note, chosen, onChoose, price, shops, e
     product: string;
     priceUsd: number | null;
     compareUrl: string;
+    /** Where a player logs a game they finished on this handheld. */
+    beatUrl: string;
     gone: boolean;
     /** Discontinued consoles: what to get in its place. */
     instead: ReactNode;
@@ -89,6 +92,8 @@ export default function BuyArea({ cards, note, chosen, onChoose, price, shops, e
                 className="!gap-2.5 lg:!gap-3"
             />
             <Link href={compareUrl} className="flex items-center justify-center h-[54px] lg:h-[52px] px-3 border-2 border-line hover:border-fg-secondary font-semibold text-fg transition-colors">Compare with another handheld</Link>
+            {/* Never prefetched: the page is drawn per visit and runs the proxy. */}
+            <PlainLink href={beatUrl} prefetch={false} className="flex items-center justify-center h-[54px] lg:h-[52px] px-3 border-2 border-line hover:border-fg-secondary font-semibold text-fg transition-colors">I beat a game on this</PlainLink>
             {extraShops.length > 0 && (
                 <p className="text-[17px] text-fg-secondary">
                     Also sold at{' '}

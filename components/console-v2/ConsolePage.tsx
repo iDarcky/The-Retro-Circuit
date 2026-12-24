@@ -25,6 +25,7 @@ import { storageLabel } from '../../lib/utils/storage';
 import { money } from '../../lib/utils/money';
 import { variantLabel } from '../../lib/variants/label';
 import SuggestFix from '../look/SuggestFix';
+import BeatenHere from '../player/BeatenHere';
 import ShareImageButton from '../share/ShareImageButton';
 import Link from '../ui/HoverPrefetchLink';
 import BuyArea, { type ExtraShop } from './BuyArea';
@@ -217,6 +218,7 @@ export default function ConsolePage({ console: c, shots, similar, successor, pla
                 extraShops={extraShops}
                 product={c.name}
                 compareUrl={compareUrl}
+                beatUrl={`/profile/add?handheld=${c.slug}`}
                 gone={gone}
                 instead={instead}
                 checked={<CheckedBit checkedAt={row.checked_at} className="mt-3" />}
@@ -233,6 +235,7 @@ export default function ConsolePage({ console: c, shots, similar, successor, pla
             />
 
             {plays && <PlaysSection profile={profile} />}
+            <BeatenHere consoleId={c.id} />
             <ScoreSection score={score} pros={pros} cons={cons} />
             <SpecSheet boxes={boxes} />
             <ReviewsSection reviews={reviews} product={c.name} />

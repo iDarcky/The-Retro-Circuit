@@ -192,14 +192,16 @@ export const deleteConsoleVariant = async (id: string): Promise<{ success: boole
  *
  * The emulation grades are written straight from the browser, so no server action ran
  * after them and the static console page kept showing the old grades until a redeploy.
- * The editor calls this after each grade save. Admin-only through RLS: a reader who is
- * not signed in can't see draft variants, and revalidating a page costs only a rebuild.
+ * The editor calls this after each grade save. Admins only: anyone can have an account
+ * since player profiles, and every refresh is a rebuild we pay for.
  */
 export const refreshVariantPages = async (variantId: string): Promise<void> => {
     try {
         const supabase = await createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
+        const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+        if (profile?.role !== 'admin') return;
         const { data } = await supabase
             .from('console_variants')
             .select('console:console_id(slug, status)')

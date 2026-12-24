@@ -4,6 +4,7 @@ import Link from '../ui/HoverPrefetchLink';
 import { usePathname } from 'next/navigation';
 import { useSearch } from '../ui/SearchContext';
 import { Search } from 'lucide-react';
+import ProfileIcon from '../player/ProfileIcon';
 
 /* Site header on the design system (see /design). Each section link carries its page
  * colour through data-page, so its underline, and the header's bottom line on that page,
@@ -88,6 +89,7 @@ export default function DesktopHeader() {
           >
             Find my handheld
           </Link>
+          <ProfileIcon className={`h-10 w-10 ${focus}`} />
         </div>
       </nav>
     </div>

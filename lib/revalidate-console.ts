@@ -51,6 +51,8 @@ export function revalidateSiteLists() {
     revalidatePath('/consoles');
     // The site search's data file, so a renamed or newly published console is findable.
     revalidatePath('/search-index.json');
+    // The handhelds a player can put on their shelf.
+    revalidatePath('/handhelds.json');
     revalidatePath('/fabricators');
     revalidatePath('/fabricators/[slug]', 'page');
     revalidatePath('/best/[slug]', 'page');

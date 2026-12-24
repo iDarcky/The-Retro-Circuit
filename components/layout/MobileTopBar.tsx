@@ -5,6 +5,7 @@ import Link from '../ui/HoverPrefetchLink';
 import { Search, Menu, X } from 'lucide-react';
 import { useSearch } from '../ui/SearchContext';
 import { usePathname } from 'next/navigation';
+import ProfileIcon from '../player/ProfileIcon';
 import { FaceButtons, pageFor } from './DesktopHeader';
 
 interface MobileTopBarProps {
@@ -36,6 +37,7 @@ const MobileTopBar: FC<MobileTopBarProps> = ({ onMenuClick, isSidebarOpen }) => 
         <button type="button" onClick={openSearch} className={icon} aria-label="Search">
           <Search size={20} strokeWidth={1.5} />
         </button>
+        <ProfileIcon className="h-10 w-10" />
         <button
           type="button"
           onClick={onMenuClick}

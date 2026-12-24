@@ -200,3 +200,12 @@ export default function Mascot({ kind, className = '' }: { kind: Kind; className
 
 /** Pixels across, so every mascot is drawn at the same pixel size. */
 export const mascotColumns = (kind: Kind) => (kind === 'legacy' ? 23 : Math.max(...ART[kind].rows.map((r) => r.length)));
+
+/** The mascot standing still, as one SVG text, for the link preview cards (Satori draws no CSS). */
+export function mascotSvg(kind: Kind): { svg: string; width: number; height: number } {
+    const { ink, rows } = ART[kind];
+    const all = kind === 'emulation' ? [...rows, ...HEM[0]] : rows;
+    const width = Math.max(...all.map((r) => r.length)), height = all.length;
+    const body = paths(all, ink).map((p) => `<path d="${p.path}" fill="${p.fill}"/>`).join('');
+    return { width, height, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width * 7}" height="${height * 7}" shape-rendering="crispEdges">${body}</svg>` };
+}

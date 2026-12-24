@@ -1,0 +1,39 @@
+/* The glass shelf of a player's profile (owner's pick, 24 Dec 2026, after a coffee-bag app). It is
+ * the one place with see-through layers: the handhelds stand behind the ledge. Three to a ledge on
+ * a computer, two on a phone; the ledge is drawn per slot, so a row is filled up with empty ones. */
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 34px; }
+.shelf-slot { display: flex; flex-direction: column; align-items: stretch; min-width: 0; text-align: center; }
+.shelf-pic { display: flex; align-items: flex-end; justify-content: center; height: 192px; padding: 0 34px; --tall: 172px; }
+.shelf-photo { transition: transform .18s steps(4); }
+.shelf-photo[data-cut] { filter: drop-shadow(0 5px 7px rgba(41, 31, 79, .32)); }
+button.shelf-slot:hover .shelf-photo { transform: translateY(-8px); }
+.shelf-rail {
+  position: relative; height: 52px; margin-top: -20px;
+  background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.3) 62%, rgba(255,255,255,.72) 64%, rgba(255,255,255,.5));
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  border-top: 2px solid #fff; border-bottom: 2px solid var(--band-line);
+}
+.shelf-rail::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; height: 16px; background: linear-gradient(rgba(41,31,79,.2), rgba(41,31,79,0)); }
+/* The screws at the two ends. */
+.shelf-rail::before { position: absolute; top: 18px; width: 12px; height: 12px; background: linear-gradient(var(--band-soft), var(--band-soft)) 50% / 12px 4px no-repeat, linear-gradient(var(--band-soft), var(--band-soft)) 50% / 4px 12px no-repeat; opacity: .75; }
+.shelf-slot[aria-pressed="true"] .shelf-name { background: var(--band-ink); color: var(--band); }
+
+@media (min-width: 768px) {
+  .shelf-slot:nth-child(3n+1) .shelf-rail { border-left: 2px solid #fff; }
+  .shelf-slot:nth-child(3n) .shelf-rail { border-right: 2px solid var(--band-line); }
+  .shelf-slot:nth-child(3n+1) .shelf-rail::before { content: ""; left: 16px; }
+  .shelf-slot:nth-child(3n) .shelf-rail::before { content: ""; right: 16px; }
+  .shelf-slot[data-fill="phone"] { display: none; }
+}
+@media (max-width: 767px) {
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; margin: 0 -8px; }
+  .shelf-pic { height: 106px; padding: 0 14px; --tall: 98px; }
+  .shelf-rail { height: 38px; margin-top: -14px; }
+  .shelf-rail::before { top: 12px; }
+  .shelf-slot:nth-child(2n+1) .shelf-rail { border-left: 2px solid #fff; }
+  .shelf-slot:nth-child(2n) .shelf-rail { border-right: 2px solid var(--band-line); }
+  .shelf-slot:nth-child(2n+1) .shelf-rail::before { content: ""; left: 8px; }
+  .shelf-slot:nth-child(2n) .shelf-rail::before { content: ""; right: 8px; }
+  .shelf-slot[data-fill="wide"] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .shelf-photo { transition: none; } }

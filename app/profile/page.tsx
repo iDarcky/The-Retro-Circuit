@@ -1,38 +1,37 @@
-
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/supabase/server';
-import ProfileClient from '../../components/auth/ProfileClient';
+import OwnProfile from '../../components/player/OwnProfile';
+import PickName from '../../components/player/PickName';
+import { ownPlayer } from '../../lib/players/own';
+import { GAME_COLUMNS, type PlayerGame } from '../../lib/players/types';
 
 export const metadata = {
-  robots: {
-    index: false,
-    follow: false,
-  },
+    title: 'My profile | The Retro Circuit',
+    robots: { index: false, follow: false },
 };
-
 
 export default async function ProfilePage() {
     const supabase = await createClient();
-
-    // 1. Server-Side Auth Check
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) redirect('/login');
 
-    if (!user) {
-        redirect('/login');
-    }
+    const { player, wanted, problem } = await ownPlayer(supabase, user);
+    if (!player) return <PickName suggested={wanted} problem={problem} />;
 
-    // 2. Fetch Admin Status Server-Side
-    let isAdmin = false;
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
+    const [games, shelf, account] = await Promise.all([
+        supabase.from('player_games').select(GAME_COLUMNS).eq('player_id', user.id).limit(1000),
+        supabase.from('player_handhelds').select('console_id').eq('player_id', user.id).order('created_at'),
+        supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    ]);
+    const bad = games.error ?? shelf.error;
+    if (bad) throw new Error(`profile: ${bad.message}`);
 
-    if (profile?.role === 'admin') {
-        isAdmin = true;
-    }
-
-    // 3. Render Client Component with Hydrated Data
-    return <ProfileClient initialUser={user} initialAdminStatus={isAdmin} />;
+    return (
+        <OwnProfile
+            player={player}
+            games={(games.data ?? []) as PlayerGame[]}
+            shelf={(shelf.data ?? []).map((r) => r.console_id as string)}
+            isAdmin={account.data?.role === 'admin'}
+        />
+    );
 }

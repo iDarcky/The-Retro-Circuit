@@ -5,20 +5,22 @@ export const retroAuth = {
     signIn: async (email: string, password: string) => {
         return await supabase.auth.signInWithPassword({ email, password });
     },
-    signUp: async (email: string, password: string, username: string) => {
-        const redirectTo = window.location.origin;
-        return await supabase.auth.signUp({ 
-            email, 
-            password,
-            options: {
-                emailRedirectTo: redirectTo,
-                data: { username, full_name: username, avatar_id: 'pilot' }
-            }
-        });
+    /** Codes typed in, never links (owner, Dec 2026). The emails must therefore carry
+     *  `{{ .Token }}`: supabase/email-templates has the two texts. */
+    signUp: async (email: string, password: string, playerName: string) => {
+        return await supabase.auth.signUp({ email, password, options: { data: { player_name: playerName } } });
     },
-    resetPassword: async (email: string) => {
-        const redirectTo = window.location.origin;
-        return await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    confirmSignUp: async (email: string, token: string) => {
+        return await supabase.auth.verifyOtp({ email, token, type: 'signup' });
+    },
+    resendSignUp: async (email: string) => {
+        return await supabase.auth.resend({ type: 'signup', email });
+    },
+    askPasswordReset: async (email: string) => {
+        return await supabase.auth.resetPasswordForEmail(email);
+    },
+    confirmPasswordReset: async (email: string, token: string) => {
+        return await supabase.auth.verifyOtp({ email, token, type: 'recovery' });
     },
     updateUserPassword: async (newPassword: string) => {
         return await supabase.auth.updateUser({ password: newPassword });
@@ -33,17 +35,6 @@ export const retroAuth = {
     getUser: async () => {
         const { data } = await supabase.auth.getUser();
         return data.user;
-    },
-    updateAvatar: async (avatarId: string) => {
-        // We update both the auth metadata (fast access) and the profile table (persistence)
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-             await supabase.from('profiles').update({ avatar_id: avatarId }).eq('id', user.id);
-        }
-        
-        return await supabase.auth.updateUser({
-            data: { avatar_id: avatarId }
-        });
     },
     isAdmin: async (): Promise<boolean> => {
         const { data: { user } } = await supabase.auth.getUser();

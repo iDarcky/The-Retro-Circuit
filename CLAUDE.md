@@ -116,7 +116,7 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
 ## Rendering (keep compute low)
 - Public pages are static/SSG with `revalidate = false` (on-demand only). There is no time-based ISR.
 - Cacheability is decided by the Supabase client: `anon.ts` is SSG-safe; `server.ts` reads cookies and **forces the route dynamic**. Never import the server client into a public page.
-- Only `/admin/*`, `/profile`, `/unsubscribe` should be dynamic (`ƒ`). Verify with the `pnpm build` route table.
+- Only `/admin/*`, `/profile`, `/profile/add`, `/unsubscribe` should be dynamic (`ƒ`). Verify with the `pnpm build` route table.
 - Pages that enumerate the catalogue at build time (`/arena/[[...versus]]`, `/consoles/[facet]/[value]`, `/consoles/[slug]/opengraph-image`, `/best/[slug]`) use `generateStaticParams` with `dynamicParams` left on, so anything outside the prebuilt set still renders on demand rather than 404ing.
 - The OG card renderer runs through Satori, which has two rules worth remembering: a `div` with more than one child needs an explicit `display`, and it **cannot decode WebP** (the uploader writes WebP, so `OG_RENDERABLE` filters those URLs out). The drawing lives in `lib/og/console-card.tsx` on purpose — it is a pure function so it can be exercised without a database.
 - Middleware (`proxy.ts`, Next 16's new name for `middleware.ts`) runs on Node and every call is billed as Fluid CPU, so it is scoped to `/admin`, `/profile`, `/login`, `/design` only. Never add public routes to it. The `/arena` reversed-pair 308 lives in `next.config.mjs` redirects (curated pairs, read from `lib/arena/indexable.ts`) and in the arena page (`permanentRedirect`, other pairs). Security headers + CSP are set in `next.config.mjs` `headers()` so they still apply everywhere.
@@ -158,6 +158,10 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
 ---
 
 ## Auth & Security
+- **Player profiles** (`components/player`, `app/actions/players.ts`): anyone can make an account, so *signed in* never means
+  *trusted*: check `profiles.role = 'admin'` for anything of ours. Players live in `players`, `player_handhelds` and
+  `player_games`, never in `profiles`. `/profile` is drawn per visit; `/u/<name>` is static and refreshed when the player saves.
+  Email and password with typed codes, no links in emails (`supabase/email-templates`).
 - Middleware protects `/admin` (role check) and `/profile` (auth required)
 - Admin writes protected at DB level via RLS policies
 - Rate limiting: Upstash Redis on public forms and search (`lib/rate-limit.ts`). The proxy no longer rate-limits (Dec 2026: only the owner reaches it)

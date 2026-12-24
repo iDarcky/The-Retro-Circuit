@@ -53,13 +53,17 @@ export async function proxy(request: NextRequest) {
     if (user) {
       if (isLoginRoute) {
         url.pathname = '/profile';
+        url.search = '';
         return NextResponse.redirect(url);
       }
     }
     // IF USER IS NOT LOGGED IN
     else {
       if (isProfileRoute) {
+        // Back to where they were going after signing in (e.g. /profile/add?handheld=...).
+        const next = request.nextUrl.pathname + request.nextUrl.search;
         url.pathname = '/login';
+        url.search = next === '/profile' ? '' : `?next=${encodeURIComponent(next)}`;
         return NextResponse.redirect(url);
       }
     }
@@ -99,8 +103,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// Scoped to the auth-gated routes only, so it runs when the owner uses the admin and
-// never for visitors. Since Next 16 this file runs on Node and every call counts as Fluid
+// Scoped to the auth-gated routes only, so it runs for the admin and for a player's own
+// profile pages, never for visitors. Since Next 16 this file runs on Node and every call counts as Fluid
 // Active CPU, so nothing public may be added here:
 // - The /arena pair-order 308 moved to next.config.mjs redirects (curated pairs) and the
 //   page itself (the rest), 2026-12-09.
