@@ -75,8 +75,8 @@ small accents. It is not the button colour.
   from-page to-page-2 bg-clip-text text-transparent`), then a `_` with class `ds-cursor`
   (a slow breathing fade). This is the one place gradient text is allowed.
 - **Alignment**: index pages (Vault, Fabricators index, VS Mode hub, News & Guides) have a
-  **left-aligned** title and subtitle. Detail pages (a console, a brand, a comparison)
-  **centre** the title.
+  **left-aligned** title and subtitle. Detail pages (a brand, a comparison)
+  **centre** the title. The console page has its own layout, see below.
 - **Width**: content sits in `max-w-[1064px] mx-auto px-4 md:px-8`.
 - **Section titles**: `font-pixel text-ds-title`.
 - **Buttons**: two kinds only. Main action: `bg-violet-600 hover:bg-violet-500 text-white`.
@@ -91,6 +91,24 @@ small accents. It is not the button colour.
 `Input` / `Select`, `Dropdown`, `SpecGroup`. Reach for these before writing new markup.
 Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand
 editors autosave (about a second after a change) and only send changed fields.
+
+### The console page has its own look (Dec 2026, owner's call)
+`/consoles/[slug]` puts readability first and does not follow the page anatomy above. Header, sidebar
+and dock are the shared ones.
+- **Scope**: `components/console-v2/console-page.css` overrides the tokens inside `[data-look="console"]`
+  and adds `band`, `link`, `buy` and `track` (in `tailwind.config.js`). `data-kind` picks the top color:
+  emulation lavender, original green, PC blue, FPGA peach. Buy buttons stay violet.
+- **Type**: `font-read` (Atkinson Hyperlegible Next, `app/fonts/read.ts`), 17-18px, nothing under 16px.
+  Loaded by this page only.
+- **Specs**: always eight boxes, four a row (two on a phone, tap to open). What goes in which box is
+  `lib/consoles/spec-sheet.ts`. Every filled spec must stay reachable.
+- **Versions**: each card lists what differs, worked out in `lib/consoles/versions.ts`. Specs don't flash.
+- **Photos**: `lib/images/photo-meta.ts` measures the photo at build time (crop, clear / white / scene
+  background). Transparent PNG or WebP looks best; a scene keeps its own background.
+- **Rejected by the owner**: label + bold + sentence rows, "Get it if / Skip it if", "Top 25%" badges,
+  "isn't graded yet" lines, repeated shop links. The chip tier is the only badge. Six pros and cons at most.
+- Keep the page root `relative`: `sr-only` text otherwise escapes the scroll area and jump links
+  push the header off screen.
 
 ---
 

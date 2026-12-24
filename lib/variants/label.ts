@@ -19,8 +19,8 @@ export function variantLabel(name: string | null | undefined): string {
     }
 
     // 16+512, 16+1T, 3/128, 32/1TB  ->  16 GB · 512 GB
-    s = s.replace(/\b(\d+)\s*[+/]\s*(\d+)\s*(TB|T|GB|G)?\b/gi, (_m, ram, rom, unit) => `${ram} GB · ${size(rom, unit)}`);
-    // LCD + 256, OLED + 1TB
-    s = s.replace(/\+\s*(\d+)\s*(TB|T|GB)?\b/gi, (_m, n, unit) => `· ${size(n, unit)}`);
+    s = s.replace(/\b(\d+)\s*[+/]\s*(\d+)(?:\s*(TB|T|GB|G))?\b/gi, (_m, ram, rom, unit) => `${ram} GB · ${size(rom, unit)}`);
+    // LCD + 256, OLED + 1TB. Not the plus of a chip name: "Ryzen AI Max+ 388".
+    s = s.replace(/(?<=\s)\+\s*(\d+)(?:\s*(TB|T|GB))?\b/gi, (_m, n, unit) => `· ${size(n, unit)}`);
     return s;
 }

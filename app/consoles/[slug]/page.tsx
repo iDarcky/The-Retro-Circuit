@@ -4,13 +4,9 @@ import { amazonComProductUrl, validAsin } from '../../../lib/affiliate';
 import { siteConfig } from '../../../config/site';
 import { notFound } from 'next/navigation';
 import { fetchConsoleBySlug } from '../../../app/actions';
-import { fetchConsoleList, fetchSuccessor, fetchVaultConsoles } from '../../../app/actions/consoles';
-import { fetchConsoleImages } from '../../../app/actions/images';
+import { fetchConsoleList } from '../../../app/actions/consoles';
 import ConsolePage from '../../../components/console-v2/ConsolePage';
-import { similarTo } from '../../../lib/consoles/similar';
-import { playTodayFor } from '../../../lib/consoles/play-today';
-import { getConsoleImage } from '../../../lib/utils';
-import { fetchCatalogueStats } from '../../actions/scoring';
+import { consolePageData } from '../../../lib/consoles/page-data';
 import { circuitScore } from '../../../lib/scoring/circuit-score';
 import { ConsoleDetails } from '../../../lib/types';
 import { awardBadgesFor } from '../../../lib/awards/badges';
@@ -160,27 +156,9 @@ export default async function ConsoleSpecsPage(props: Props) {
     notFound();
   }
 
-  // [] until the console_images migration is applied, so this is a no-op before then.
-  const galleryImages = await fetchConsoleImages((consoleData as any).id);
-
-  // Catalogue-wide distributions for the Circuit Score standings. Anon client, so the
-  // page stays static and the comparison set is what a visitor can actually browse.
-  const catalogueStats = await fetchCatalogueStats();
-
-  // Only looked up for discontinued devices, which are the only pages that need it.
-  const successor = (consoleData as any).release_status === 'discontinued'
-    ? await fetchSuccessor((consoleData as any).manufacturer_id, (consoleData as any).id)
-    : null;
-
-  // Similar handhelds are picked here, so the browser never downloads the catalogue.
-  const allConsoles = await fetchVaultConsoles();
-
-  // Real photos when there are any; otherwise the pixel-art cover as a single image.
-  const coverVariant = consoleData.variants?.find((v) => v.is_default) ?? consoleData.variants?.[0];
-  const cover = getConsoleImage({ console: consoleData, variant: coverVariant });
-  const shots = galleryImages.length
-    ? galleryImages.map((g: any) => ({ id: String(g.id), url: g.url, alt_text: g.alt_text ?? null }))
-    : cover ? [{ id: 'cover', url: cover, alt_text: consoleData.name }] : [];
+  const pageData = await consolePageData(consoleData);
+  // The gallery photos only: the pixel-art cover is listed on its own below.
+  const galleryUrls = pageData.shots.filter((shot) => shot.id !== 'cover').map((shot) => shot.url);
 
   // Generate JSON-LD Product Schema
   const mfgName = consoleData.manufacturer?.name || '';
@@ -232,8 +210,8 @@ export default async function ConsoleSpecsPage(props: Props) {
     '@type': 'Product',
     name: fullName,
     url: `${siteConfig.url}/consoles/${slug}`,
-    image: [consoleData.image_url, ...galleryImages.map((g) => g.url)].filter(Boolean).length
-      ? [consoleData.image_url, ...galleryImages.map((g) => g.url)].filter(Boolean)
+    image: [consoleData.image_url, ...galleryUrls].filter(Boolean).length
+      ? [consoleData.image_url, ...galleryUrls].filter(Boolean)
       : [`${siteConfig.url}/og-v2.png`],
     description: consoleData.description || `Full specs, variants, and pricing for the ${fullName}.`,
     brand: {
@@ -332,12 +310,7 @@ export default async function ConsoleSpecsPage(props: Props) {
       />
       <ConsolePage
         console={consoleData}
-        shots={shots}
-        pixelFallback={galleryImages.length === 0 && !!cover}
-        catalogueStats={catalogueStats}
-        similar={similarTo(consoleData, allConsoles)}
-        successor={successor}
-        playToday={(consoleData as any).release_status === 'discontinued' ? playTodayFor(consoleData.slug, allConsoles) : null}
+        {...pageData}
         awards={awardBadgesFor(consoleData.slug)}
       />
     </>

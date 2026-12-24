@@ -109,7 +109,7 @@ This document outlines the current state of public-facing routes in The Retro Ci
 
 ### 11. Console Detail Page
 *   **Path:** `/consoles/[slug]`
-*   **Current H1:** Not explicitly defined as a single `<h1>` tag in standard layout, uses dynamic components (`TechnicalReference`, `GlanceComparison`, etc).
+*   **Current H1:** Brand and console name, in the colored top area (`components/console-v2/TopArea.tsx`).
 *   **Current Title (Dynamic):** `[Manufacturer Name] [Console Name] Specs, Price & Variants | The Retro Circuit`
 *   **Current Description (Dynamic):** Extracted from technical specifications (e.g., screen size, resolution, CPU).
 *   **OpenGraph:** Dynamically generated at `/consoles/[slug]/opengraph-image`.
