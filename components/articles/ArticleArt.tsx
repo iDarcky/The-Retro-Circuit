@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Image from 'next/image';
 
 /** Named card backgrounds an article can pick with `color:` (anything else is used as a CSS colour). */
@@ -10,7 +11,8 @@ const PATTERNS: Record<string, string> = {
 
 /**
  * Card art for an article: a flat colour field with the cover photo on it, or a small
- * pixel handheld when there is no photo. Square corners, no shadows.
+ * pixel handheld when there is no photo (or `children`, to draw something else there).
+ * Square corners, no shadows.
  */
 export default function ArticleArt({
     color,
@@ -19,6 +21,7 @@ export default function ArticleArt({
     className = '',
     sizes = '400px',
     priority = false,
+    children,
 }: {
     color: string;
     image?: string | null;
@@ -26,6 +29,7 @@ export default function ArticleArt({
     className?: string;
     sizes?: string;
     priority?: boolean;
+    children?: ReactNode;
 }) {
     return (
         <div className={`relative overflow-hidden ${className}`} style={{ background: PATTERNS[color] ?? color }}>
@@ -37,7 +41,7 @@ export default function ArticleArt({
             />
             {image ? (
                 <Image src={image} alt={alt} fill sizes={sizes} priority={priority} className="object-contain p-5" />
-            ) : (
+            ) : children ?? (
                 <svg viewBox="0 0 120 190" aria-hidden="true" className="absolute left-1/2 top-1/2 h-[78%] -translate-x-1/2 -translate-y-1/2">
                     <rect x="0" y="0" width="120" height="190" fill="#1d1d22" stroke="rgba(255,255,255,.18)" />
                     <rect x="12" y="14" width="96" height="74" fill="#0a0a0c" />

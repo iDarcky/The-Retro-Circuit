@@ -50,6 +50,11 @@ export function featuredAwards(): { year: number; href: string; opensAt: string 
     return { year: e.year, href: `/awards/${e.year}`, opensAt: isOpen(e) ? null : (e.opensAt ?? null) };
 }
 
+/** The newest edition whose winners are out, for the links in News & Guides. */
+export function openAwards(): AwardsEdition | null {
+    return [...EDITIONS].sort((a, b) => b.year - a.year).find((x) => isOpen(x)) ?? null;
+}
+
 /** The console pages that carry a badge from this edition, to refresh when it opens. */
 export function badgeSlugs(e: AwardsEdition): string[] {
     return [e.goldenDPad, ...e.main].flatMap((a) => (NOT_A_BADGE.has(a.id) ? [] : a.winners.flatMap((w) => (w.slug ? [w.slug] : []))));

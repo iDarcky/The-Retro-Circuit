@@ -6,6 +6,8 @@ import { getArticles } from '../../lib/articles';
 import { fetchArticleConsoles } from '../../lib/articles/consoles';
 import PageHeader from '../../components/articles/PageHeader';
 import { ArticleListItem, FeaturedArticle, PinnedArticle } from '../../components/articles/ArticleCard';
+import { AwardsListItem } from '../../components/articles/AwardsCard';
+import { openAwards } from '../../lib/awards/badges';
 
 // Rebuilt once a day so cover photos follow console edits. One regeneration a day for one page.
 export const revalidate = 86400;
@@ -35,6 +37,8 @@ export default async function NewsPage() {
     const featured = feed.find((a) => a.featured) ?? feed[0];
     const rest = feed.filter((a) => a !== featured);
 
+    const awards = openAwards();
+
     const covers = await fetchArticleConsoles(articles.map((a) => a.cover || ''));
     const coverOf = (slug?: string) => (slug ? covers.get(slug)?.image_url : undefined);
 
@@ -47,6 +51,7 @@ export default async function NewsPage() {
         mainEntity: {
             '@type': 'ItemList',
             itemListElement: [
+                ...(awards ? [`/awards/${awards.year}`] : []),
                 ...articles.filter((a) => !a.draft).map((a) => `/news/${a.slug}`),
                 ...BEST_OF_COLLECTIONS.map((c) => `/best/${c.slug}`),
             ].map((path, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteConfig.url}${path}` })),
@@ -66,6 +71,7 @@ export default async function NewsPage() {
                     {featured ? (
                         <section id="latest" className="scroll-mt-20">
                             <h2 className={sectionTitle}>Latest</h2>
+                            {awards && <div className="mb-3"><AwardsListItem edition={awards} /></div>}
                             <FeaturedArticle article={featured} image={coverOf(featured.cover)} />
                             {rest.length > 0 && (
                                 <div className="flex flex-col gap-3 mt-3">
