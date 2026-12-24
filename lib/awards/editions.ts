@@ -36,9 +36,14 @@ export interface Award {
     winners: Entry[];
     /** Shown alongside the winner before the reveal. Empty for single-pick specials. */
     nominees: Entry[];
+    /** The nominees all won. Before the reveal it looks like any other award, so it stays a surprise. */
+    tie?: boolean;
     /** Why it won, in the owner's words. Shown in the "Why it won" sheet after the reveal. */
     why?: string[];
 }
+
+/** What to call a shared award, e.g. "three-way tie". */
+export const tieName = (a: Award) => `${a.winners.length === 2 ? 'two' : a.winners.length === 3 ? 'three' : a.winners.length}-way tie`;
 
 export interface HallOfFameEntry {
     year: number;
@@ -179,18 +184,43 @@ export const AWARDS_2026: AwardsEdition = {
             name: 'Best handheld PC',
             winners: [e('Asus', 'ROG Xbox Ally X20', 'asus-rog-xbox-ally-x20')],
             nominees: [e('MSI', 'Claw A8', 'msi-claw-a8'), e('OneXPlayer', 'OneXFly Apex', 'one-netbook-onexfly-apex')],
+            why: [
+                "The ASUS ROG Xbox Ally X20 might not be the most powerful handheld PC released this year, but it strikes a balance between price and performance that's so hard to ignore.",
+                "There's a lot to like here. The screen is excellent, the TMR sticks are a welcome addition, battery life is impressive, and the ergonomics make it a particularly comfortable device to hold. The speakers deserve a special mention too, with Joey from Joey's Retro Handhelds even considering them among the best he's heard on a handheld.",
+                "Sure, if raw performance is your top priority and money is no object, there are more powerful alternatives out there. But that's not the whole story. The Ally X20 gets so many of the fundamentals right, from its controls and comfort to its display, audio and battery life, making it a fantastic all-round package.",
+                "And that's ultimately why it takes home this year's Best Handheld PC award. It might not win every individual specification battle, but it gets the overall experience right.",
+            ],
         },
         {
             id: 'best-design',
             name: 'Best design',
             winners: [e('Ayaneo', 'Pocket VERT', 'ayaneo-pocket-vert')],
-            nominees: [e('Trimui', 'Brick Pro', 'trimui-brick-pro'), e('Retroid', 'Pocket Duo', 'retroid-pocket-duo')],
+            // Nominees from the owner, 23 Dec (they replaced the Brick Pro and the Pocket Duo).
+            nominees: [e('Anbernic', 'RG Rotate', 'anbernic-rg-rotate'), e('Ayaneo', 'Pocket Micro 2', 'ayaneo-pocket-micro-2')],
+            why: [
+                'This might be one of the most subjective awards of the year, but for me, the AYANEO Pocket VERT is easily one of the most beautiful handhelds released in 2026.',
+                "There's something about its clean, premium aesthetic that really caught my attention. The absence of analogue sticks gives it a particularly tidy look, while the trackpad, despite not being everyone's favourite control solution, blends surprisingly well into the overall design. And that red colour? Chef's kiss.",
+                "It's not completely perfect, though. Those three buttons at the bottom make the device look a little longer than I'd like, slightly disrupting what would otherwise be a very clean silhouette. But that's a relatively minor complaint.",
+                "The Pocket VERT is one of those devices that makes you want to own it simply because of how it looks. And honestly, it's definitely on my personal handheld wishlist.",
+            ],
         },
         {
             id: 'best-display',
             name: 'Best display',
-            winners: [e('Retroid', 'Pocket Nova', 'retroid-pocket-nova')],
-            nominees: [e('Mangmi', 'Pocket Max', 'mangmi-pocket-max'), e('Retroid', 'Pocket 6', 'retroid-pocket-6')],
+            // A three-way tie (owner, 24 Dec). The notes are short versions of the owner's text.
+            tie: true,
+            winners: [
+                { ...e('Ayaneo', 'Next 2', 'ayaneo-next-2'), note: 'The best money can buy' },
+                { ...e('Retroid', 'Pocket 6', 'retroid-pocket-6'), note: 'For wider-screen gaming' },
+                { ...e('Retroid', 'Pocket Nova', 'retroid-pocket-nova'), note: 'For classic 4:3 retro' },
+            ],
+            nominees: [],
+            why: [
+                "If you're looking for the absolute best screen released this year, the AYANEO Next 2 deserves a place in the conversation. But if we're talking about handhelds that are a little more accessible, the crown goes to a tie between the Retroid Pocket Nova and the Retroid Pocket 6.",
+                "Both pack gorgeous, crisp 120Hz AMOLED panels, but they're built with different gaming experiences in mind. The Pocket Nova is the obvious choice if your library leans towards classic 4:3 retro titles, while the Pocket 6 is better suited to wider-screen gaming, making it a great fit for PSP, Switch, Android games and cloud streaming.",
+                "Of course, we can't overlook the AYANEO Next 2. It takes things to another level with its high-end display experience, with an amazing 165Hz OLED 2400x1504 9.06\", although it also comes with a price tag that puts it in a different league altogether.",
+                "Ultimately, we couldn't settle on just one winner. Whether you're after the best display money can buy or a gorgeous AMOLED panel at a more reasonable price, 2026 gave us some fantastic options.",
+            ],
         },
         {
             id: 'best-retro-performance',
