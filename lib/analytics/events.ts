@@ -10,7 +10,9 @@ export type SiteEventName =
     | 'finder_answer' | 'finder_conflict' | 'finder_results' | 'finder_pick' | 'finder_restart'
     | 'not_found' | 'vs_pick'
     /** One per browser per day: new or returning (components/analytics/ReturnVisitCounter). */
-    | 'visit';
+    | 'visit'
+    /** The awards page: open, slide, leave, reveal, why, vote, share (lib/awards/track.ts). */
+    | 'awards';
 
 /** The last site tool used in this tab, read by the buy-click counter. */
 export type Via = 'finder' | 'search' | 'vs';

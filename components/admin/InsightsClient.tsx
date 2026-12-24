@@ -7,6 +7,7 @@ import { saveEarning, type InsightsData, type InsightClick, type InsightEvent } 
 import { colour } from './HubClicks';
 import { StatRow, StatTile, Panel, chipClass } from './kit/stats';
 import { adminInputClass } from './shell/ui';
+import AwardsInsights from './AwardsInsights';
 
 /**
  * One dashboard for buy clicks, what people look for, visitors and earnings (owner,
@@ -266,6 +267,11 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
         for (const c of data.officialClicks ?? []) if (s.has(c.day)) bump(m, c.name);
         return m;
     }, [data, nowKey]);
+    // The awards box counts the same days from the raw rows (it needs each visit's tab).
+    const slice = useMemo(() => {
+        const s = new Set(nowKey ? nowKey.split(',') : []);
+        return { events: data.events.filter(e => e.name === 'awards' && s.has(e.day)), clicks: data.clicks.filter(c => s.has(c.day)) };
+    }, [data, nowKey]);
     const what = day ? 'the day before' : `the ${range} days before`;
 
     // Visitors: exact for a period, scaled per day (see fetchGoatCounterInsights).
@@ -456,6 +462,10 @@ export default function InsightsClient({ data, initialDay, initialRange }: { dat
                     </Panel>
                 </div>
             )}
+
+            {/* Awards page (owner, 2026-12-24) */}
+            <SectionHead sub="Who opens the Golden D-Pad Awards, how far they scroll and what they press.">Awards page</SectionHead>
+            <AwardsInsights events={slice.events} clicks={slice.clicks} periodWord={periodWord} />
 
             {/* What people want */}
             <SectionHead sub="What visitors type, pick and compare.">What people want</SectionHead>
