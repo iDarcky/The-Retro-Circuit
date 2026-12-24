@@ -9,16 +9,16 @@ import { openingText } from '../../lib/awards/opening';
  * the opening, so it then says they're out. */
 export default function AwardsStrip({ year, href, opensAt }: { year: number; href: string; opensAt?: string | null }) {
     return (
-        <div data-page="best" className="relative z-10 bg-page text-surface-page">
+        <div data-page="best" className="relative z-10 bg-page text-[#17131f]">
             <Link
                 href={href}
                 data-goatcounter-click={`home-awards-${year}-strip`}
-                className="group max-w-[1200px] mx-auto h-11 px-5 md:px-12 flex items-center justify-between gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-surface-page"
+                className="group max-w-[1360px] mx-auto h-11 px-5 lg:px-10 flex items-center justify-between gap-3 leading-none focus-visible:!outline-[#17131f] focus-visible:!outline-offset-[-3px]"
             >
                 <span className="flex items-center gap-2.5 min-w-0">
                     <Trophy className="w-[18px] h-5 shrink-0" />
-                    <span className="truncate text-ds-label">
-                        <span className="font-semibold"><span className="hidden sm:inline">The </span>Golden D-Pad Awards {year}</span>
+                    <span className="truncate py-1 text-[16px] md:text-[17px]">
+                        <span className="font-bold"><span className="hidden sm:inline">The </span>Golden D-Pad Awards<span className="hidden min-[440px]:inline"> {year}</span></span>
                         {opensAt ? (
                             <span className="hidden md:inline">: the winners are revealed on {openingText(opensAt)}.</span>
                         ) : (
@@ -26,7 +26,7 @@ export default function AwardsStrip({ year, href, opensAt }: { year: number; hre
                         )}
                     </span>
                 </span>
-                <span className="shrink-0 inline-flex items-center gap-1.5 font-mono text-ds-label">
+                <span className="shrink-0 inline-flex items-center gap-1.5 text-[16px] md:text-[17px] font-bold group-hover:underline underline-offset-4">
                     {opensAt ? (
                         <>
                             <span className="hidden sm:inline">See the countdown</span>
@@ -38,7 +38,7 @@ export default function AwardsStrip({ year, href, opensAt }: { year: number; hre
                             <span className="sm:hidden">See who won</span>
                         </>
                     )}
-                    <ArrowRight size={16} strokeWidth={2} aria-hidden className="motion-safe:group-hover:translate-x-0.5 motion-safe:transition-transform" />
+                    <ArrowRight size={18} strokeWidth={2.5} aria-hidden className="motion-safe:group-hover:translate-x-0.5 motion-safe:transition-transform" />
                 </span>
             </Link>
         </div>

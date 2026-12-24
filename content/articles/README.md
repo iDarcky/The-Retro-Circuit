@@ -9,7 +9,7 @@ Files starting with `_` are ignored, so `_template.md` can be copied.
 ```
 ---
 title: Best first retro handheld for kids (2026)   # Google title and card title
-headline: First handheld | for kids                # big pixel title; text after | is orange
+headline: First handheld | for kids                # big page title; the | is only a break, it reads as one title
 description: One or two sentences for Google and the card.
 category: guide                                    # guide, news, hands-on or site
 series: holiday-2026                               # optional, groups the holiday guides

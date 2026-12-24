@@ -14,11 +14,13 @@ module.exports = {
         fg: { DEFAULT: 'var(--fg)', secondary: 'var(--fg-secondary)', muted: 'var(--fg-muted)' },
         page: { DEFAULT: 'var(--page)', 2: 'var(--page-2)', ink: 'var(--page-ink)' },
         status: { success: 'var(--status-success)', warning: 'var(--status-warning)', error: 'var(--status-error)' },
-        // Console page only (components/console-v2/console-page.css).
+        // The public site's look (components/look/look.css); these only exist inside [data-look].
         band: { DEFAULT: 'var(--band)', ink: 'var(--band-ink)', soft: 'var(--band-soft)', line: 'var(--band-line)' },
         link: 'var(--link)',
         buy: { DEFAULT: 'var(--buy)', hover: 'var(--buy-hover)' },
         track: 'var(--track)',
+        p1: { DEFAULT: 'var(--p1)', soft: 'var(--p1-soft)', line: 'var(--p1-line)', link: 'var(--p1-link)' },
+        p2: { DEFAULT: 'var(--p2)', soft: 'var(--p2-soft)', line: 'var(--p2-line)', link: 'var(--p2-link)' },
         primary: 'var(--color-primary)',
         secondary: 'var(--color-secondary)',
         accent: 'var(--color-accent)',
@@ -61,7 +63,7 @@ module.exports = {
         'sans': ['var(--font-sans)', 'sans-serif'],
         'pixel': ['var(--font-press-start)', 'cursive'],
         'mono': ['var(--font-mono)', 'monospace'],
-        // Console page reading font (app/fonts/read.ts).
+        // The public site's reading font.
         'read': ['var(--font-read)', 'Verdana', 'sans-serif'],
         'tech': ['var(--font-share-tech)', 'monospace']
       },

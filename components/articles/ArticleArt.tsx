@@ -10,7 +10,7 @@ const PATTERNS: Record<string, string> = {
 
 /**
  * Card art for an article: a flat colour field with the cover photo on it, or a small
- * pixel handheld when there is no photo. Square corners, no shadows.
+ * pixel handheld when there is no photo.
  */
 export default function ArticleArt({
     color,
@@ -19,6 +19,7 @@ export default function ArticleArt({
     className = '',
     sizes = '400px',
     priority = false,
+    compact = false,
 }: {
     color: string;
     image?: string | null;
@@ -26,19 +27,15 @@ export default function ArticleArt({
     className?: string;
     sizes?: string;
     priority?: boolean;
+    /** A small picture beside a title: less air around the photo. */
+    compact?: boolean;
 }) {
     return (
         <div className={`relative overflow-hidden ${className}`} style={{ background: PATTERNS[color] ?? color }}>
-            {/* Scanline bands, the one retro texture on the card. */}
-            <div
-                aria-hidden="true"
-                className="absolute inset-0 opacity-[0.12]"
-                style={{ backgroundImage: 'repeating-linear-gradient(0deg, #000 0 14px, transparent 14px 42px)' }}
-            />
             {image ? (
-                <Image src={image} alt={alt} fill sizes={sizes} priority={priority} className="object-contain p-5" />
+                <Image src={image} alt={alt} fill sizes={sizes} priority={priority} className={`object-contain ${compact ? 'p-2.5 sm:p-4' : 'p-5 lg:p-7'}`} />
             ) : (
-                <svg viewBox="0 0 120 190" aria-hidden="true" className="absolute left-1/2 top-1/2 h-[78%] -translate-x-1/2 -translate-y-1/2">
+                <svg viewBox="0 0 120 190" shapeRendering="crispEdges" aria-hidden="true" className="absolute left-1/2 top-1/2 h-[78%] -translate-x-1/2 -translate-y-1/2">
                     <rect x="0" y="0" width="120" height="190" fill="#1d1d22" stroke="rgba(255,255,255,.18)" />
                     <rect x="12" y="14" width="96" height="74" fill="#0a0a0c" />
                     <rect x="18" y="20" width="84" height="62" fill="#2ec4b6" opacity=".85" />

@@ -1,4 +1,4 @@
-/* The four kinds of handheld. Each has its own top colour (console-page.css, `data-kind`),
+/* The four kinds of handheld. Each has its own top colour (components/look/look.css, `data-kind`),
  * a mascot, and one plain line saying what the kind means (owner, Dec 2026). */
 
 export type Kind = 'emulation' | 'legacy' | 'pc_gaming' | 'fpga';

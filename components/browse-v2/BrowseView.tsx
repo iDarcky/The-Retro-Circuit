@@ -1,14 +1,16 @@
 'use client';
 
-/* The catalogue, redesigned: every filter visible at once as chips, results update as
- * you tap, and every handheld is on the page at once (images load lazily), so each
- * console page gets a real link in the HTML without a separate A-Z list. */
+/* The catalogue: filters beside the list, results update as you tap, and every handheld is on
+ * the page at once (images load lazily), so each console page gets a real link in the HTML
+ * without a separate A-Z list. */
 
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import DeviceCard, { type CardDevice, SHAPE_COLOR, osLabel } from './DeviceCard';
+import { osLabel } from '../../lib/consoles/os-label';
+import DeviceCard, { type CardDevice } from './DeviceCard';
 import Bit from '../brand/Bit';
-import { PageHeader, Chip, Dropdown, Button, Box } from '../ds';
+import { Choice, Dropdown, labelText } from '../look/controls';
+import { button, field, inlineLink, WIDE } from '../look/styles';
 
 export interface BrowseDevice extends CardDevice {
     released?: number; // ms, for sorting
@@ -36,6 +38,7 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
     const [os, setOs] = useState<string | null>(null);
     const [brand, setBrand] = useState('');
     const [sort, setSort] = useState('new');
+    const [more, setMore] = useState(false);
 
     // Filters live in the address (?shape=clamshell&price=60...), so Back from a console
     // returns to the same filtered list and a filtered view can be shared. Read once after
@@ -102,81 +105,70 @@ export default function BrowseView({ devices }: { devices: BrowseDevice[]; varia
     const toggleShape = (s: string) => { setShapes((cur) => (cur[0] === s ? [] : [s])); };
 
     const group = (title: string, children: React.ReactNode) => (
-        <div className="flex flex-col gap-2">
-            <span className="font-mono text-ds-caption text-fg-muted">{title}</span>
-            <div className="flex gap-2 overflow-x-auto -mx-5 px-5 lg:mx-0 lg:px-0 lg:flex-wrap [scrollbar-width:none]">{children}</div>
+        <div role="group" aria-label={title} className="flex flex-col gap-2">
+            <span className={labelText}>{title}</span>
+            <div className="flex flex-wrap gap-2">{children}</div>
         </div>
     );
-
-    const filters = (
-        <div className="flex flex-col gap-5">
-            <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-ds-caption text-fg-muted">Search</span>
-                <span className="relative">
-                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" aria-hidden />
-                    <input
-                        value={q}
-                        onChange={(e) => { setQ(e.target.value); }}
-                        autoComplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="" placeholder="Name, brand or chip"
-                        className="h-10 w-full bg-surface-raised border border-line pl-9 pr-3 text-ds-body text-fg placeholder:text-fg-muted focus:outline-none focus:border-fg-secondary transition-colors duration-150"
-                    />
-                </span>
-            </label>
-            <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
-                <Dropdown label="Brand" value={brand} onChange={setBrand} options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
-                <Dropdown label="Sort by" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
-            </div>
-            {group('Shape', SHAPES.map((s) => (
-                <Chip key={s} className="shrink-0 inline-flex items-center gap-2 whitespace-nowrap" selected={shapes.includes(s.toLowerCase())} onClick={() => toggleShape(s.toLowerCase())}>
-                    <span aria-hidden className={`w-2 h-2 ${SHAPE_COLOR[s.toLowerCase()]}`} />{s}
-                </Chip>
-            )))}
-            {group('Price', PRICE_BANDS.map((b) => (
-                <Chip key={b.id} className="shrink-0 whitespace-nowrap" selected={band === b.id} onClick={() => { setBand(band === b.id ? null : b.id); }}>{b.label}</Chip>
-            )))}
-            {group('Operating system', osOptions.map((o) => (
-                <Chip key={o} className="shrink-0 whitespace-nowrap" selected={os === o} onClick={() => { setOs(os === o ? null : o); }}>{osLabel(o)}</Chip>
-            )))}
-        </div>
-    );
+    const picked = shapes.length + (band ? 1 : 0) + (os ? 1 : 0);
 
     return (
-        <div className="px-5 md:px-12 pb-24">
-            <div className="max-w-[1400px] mx-auto">
-                <PageHeader
-                    lead="Console"
-                    accent="Vault"
-                    subtitle="Every retro handheld, with specs, prices and emulation results."
-                />
-
-                <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10 border-t border-line pt-6">
-                    {/* Filters: a side panel on desktop, stacked above the grid on phones */}
-                    <aside aria-label="Filters" className="mb-8 lg:mb-0 lg:sticky lg:top-24 lg:self-start">
-                        {filters}
-                    </aside>
-
-                    <section aria-label="Handhelds">
-                        <div className="flex items-center justify-between gap-4 mb-5 font-mono text-ds-label text-fg-muted" aria-live="polite">
-                            <span><span className="text-fg">{list.length}</span> of {devices.length} handhelds</span>
-                            {active && <button type="button" onClick={reset} className="text-fg-secondary hover:text-fg underline underline-offset-4 transition-colors duration-150">Clear filters</button>}
-                        </div>
-                        {list.length === 0 ? (
-                            <Box className="flex flex-col sm:flex-row items-center gap-6 px-6 py-12 justify-center">
-                                <Bit size={110} />
-                                <div>
-                                    <p className="font-pixel text-ds-title text-fg">Nothing matches all of that.</p>
-                                    <p className="mt-2 text-ds-body text-fg-secondary">Try fewer filters.</p>
-                                    <Button className="mt-4" onClick={reset}>Clear filters</Button>
-                                </div>
-                            </Box>
-                        ) : (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4">
-                                {list.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 6} />)}
-                            </div>
-                        )}
-                    </section>
+        <div className={`${WIDE} pt-7 lg:pt-11 pb-14 lg:pb-20 lg:grid lg:grid-cols-[252px_minmax(0,1fr)] lg:gap-11`}>
+            {/* Filters: a side panel on computers. On phones they sit above the list, with the
+                last three behind one button so the handhelds start on the first screen. */}
+            <aside aria-label="Filters" className="mb-7 lg:mb-0 lg:sticky lg:top-8 lg:self-start flex flex-col gap-4 lg:gap-5">
+                <label className="flex flex-col gap-1.5">
+                    <span className={labelText}>Search</span>
+                    <span className="relative">
+                        <Search size={20} strokeWidth={2} className="absolute left-4 top-1/2 -translate-y-1/2 text-fg-secondary" aria-hidden />
+                        <input
+                            value={q}
+                            onChange={(e) => { setQ(e.target.value); }}
+                            autoComplete="off" data-form-type="other" data-lpignore="true" data-1p-ignore="" placeholder="Name, brand or chip"
+                            className={`${field} !pl-12`}
+                        />
+                    </span>
+                </label>
+                <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 lg:gap-5">
+                    <Dropdown label="Brand" value={brand} onChange={setBrand} options={[{ value: '', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
+                    <Dropdown label="Sort by" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
                 </div>
-            </div>
+                <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${button.line} lg:hidden w-full`}>
+                    {more ? 'Fewer filters' : 'More filters'}{!more && picked > 0 && ` (${picked} on)`}
+                </button>
+                <div className={`${more ? 'flex' : 'hidden'} lg:flex flex-col gap-4 lg:gap-5`}>
+                    {group('Shape', SHAPES.map((s) => (
+                        <Choice key={s} selected={shapes.includes(s.toLowerCase())} onClick={() => toggleShape(s.toLowerCase())}>{s}</Choice>
+                    )))}
+                    {group('Price', PRICE_BANDS.map((b) => (
+                        <Choice key={b.id} selected={band === b.id} onClick={() => { setBand(band === b.id ? null : b.id); }}>{b.label}</Choice>
+                    )))}
+                    {group('Operating system', osOptions.map((o) => (
+                        <Choice key={o} selected={os === o} onClick={() => { setOs(os === o ? null : o); }}>{osLabel(o)}</Choice>
+                    )))}
+                </div>
+            </aside>
+
+            <section aria-label="Handhelds">
+                <div className="flex items-center justify-between gap-4 mb-3 lg:mb-4 min-h-[36px] text-fg-secondary" aria-live="polite">
+                    <span><span className="font-bold text-fg tabular-nums">{list.length}</span> of {devices.length} handhelds</span>
+                    {active && <button type="button" onClick={reset} className={`${inlineLink} min-h-[44px]`}>Clear filters</button>}
+                </div>
+                {list.length === 0 ? (
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-6 px-6 py-12 border border-line text-center sm:text-left">
+                        <Bit size={110} />
+                        <div>
+                            <p className="text-[24px] leading-[1.3] font-bold">Nothing matches all of that.</p>
+                            <p className="mt-1 text-fg-secondary">Try fewer filters.</p>
+                            <button type="button" className={`${button.line} mt-5`} onClick={reset}>Clear filters</button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 lg:gap-4">
+                        {list.map((d, i) => <DeviceCard key={d.slug} d={d} priority={i < 6} />)}
+                    </div>
+                )}
+            </section>
         </div>
     );
 }

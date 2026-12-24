@@ -14,7 +14,7 @@ export interface ListboxOption { value: string; label: string; muted?: boolean }
  * sits in the button's own box is zoomed along with it and cannot drift.
  */
 export function ListboxControl({
-    value, options, onChange, placeholder = 'Choose', className = '', triggerClassName = '', id, ariaLabel, ariaLabelledby, disabled = false,
+    value, options, onChange, placeholder = 'Choose', className = '', triggerClassName = '', optionClassName = 'px-3 h-9 text-ds-body', id, ariaLabel, ariaLabelledby, disabled = false,
 }: {
     value: string;
     options: ListboxOption[];
@@ -22,6 +22,8 @@ export function ListboxControl({
     placeholder?: string;
     className?: string;
     triggerClassName?: string;
+    /** Padding, height and text size of one line in the list. */
+    optionClassName?: string;
     id?: string;
     ariaLabel?: string;
     ariaLabelledby?: string;
@@ -118,7 +120,7 @@ export function ListboxControl({
                                 onMouseEnter={() => setActive(i)}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => choose(i)}
-                                className={`flex items-center justify-between gap-2 px-3 h-9 cursor-pointer select-none text-ds-body ${
+                                className={`flex items-center justify-between gap-2 cursor-pointer select-none ${optionClassName} ${
                                     i === active ? 'bg-surface-raised text-fg' : o.muted ? 'text-fg-muted' : selected ? 'text-fg' : 'text-fg-secondary'
                                 }`}
                             >

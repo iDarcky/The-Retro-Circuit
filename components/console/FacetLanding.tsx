@@ -24,6 +24,8 @@ import { FACETS, getFacet, fetchFacetValues, type FacetDef } from '../../lib/con
 import { fetchAllConsoles } from '../../app/actions/consoles';
 import { toRankItem, byScoreThenPrice } from '../../lib/bestof/rank';
 import RankedPage from '../bestof/RankedPage';
+import { Section } from '../look/Look';
+import { inlineLink } from '../look/styles';
 
 /** Published consoles with any configuration matching this facet value. */
 async function fetchMatches(facet: FacetDef, value: string) {
@@ -96,30 +98,24 @@ export default async function FacetLanding({ facetSlug, value }: { facetSlug: st
             extra={
                 <>
                     {siblings.length > 0 && (
-                        <section aria-labelledby="siblings" className="mt-14">
-                            <h2 id="siblings" className="font-pixel text-ds-title text-fg mb-6">{OTHERS[facet.slug] ?? 'Others'}</h2>
-                            <div className="flex flex-wrap gap-2">
-                                {siblings.map(sib => (
-                                    <Link key={sib.param} href={`/consoles/${facet.slug}/${sib.param}`}
-                                        className="flex items-baseline gap-2 border border-line bg-surface-card px-3 py-2 text-ds-label text-fg-secondary hover:bg-surface-raised hover:text-fg transition-colors">
-                                        {sib.label}
-                                        <span className="font-mono text-ds-caption text-fg-muted tabular-nums">{sib.count}</span>
-                                    </Link>
+                        <Section id="siblings" title={OTHERS[facet.slug] ?? 'Others'}>
+                            <ul className="flex flex-wrap gap-x-6">
+                                {siblings.map((sib) => (
+                                    <li key={sib.param}>
+                                        <Link href={`/consoles/${facet.slug}/${sib.param}`} className={`${inlineLink} inline-block py-[9px]`}>{sib.label}</Link>
+                                        <span className="ml-1.5 text-fg-secondary">{sib.count}</span>
+                                    </li>
                                 ))}
-                            </div>
-                        </section>
+                            </ul>
+                        </Section>
                     )}
-                    <section aria-labelledby="browse" className="mt-14">
-                        <h2 id="browse" className="font-pixel text-ds-title text-fg mb-6">Browse by</h2>
-                        <div className="flex flex-wrap gap-2">
-                            {FACETS.filter(f => f.slug !== facet.slug).map(f => (
-                                <Link key={f.slug} href="/consoles#browse-by"
-                                    className="border border-line bg-surface-card px-3 py-2 text-ds-label text-fg-secondary hover:bg-surface-raised hover:text-fg transition-colors">
-                                    {FACET_NAME[f.slug] ?? f.label}
-                                </Link>
+                    <Section id="browse" title="Browse by">
+                        <ul className="flex flex-wrap gap-x-6">
+                            {FACETS.filter((f) => f.slug !== facet.slug).map((f) => (
+                                <li key={f.slug}><Link href="/consoles#browse-by" className={`${inlineLink} inline-block py-[9px]`}>{FACET_NAME[f.slug] ?? f.label}</Link></li>
                             ))}
-                        </div>
-                    </section>
+                        </ul>
+                    </Section>
                 </>
             }
         />

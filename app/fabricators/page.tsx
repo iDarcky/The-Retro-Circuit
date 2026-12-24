@@ -1,8 +1,9 @@
 import { fetchPublicManufacturers } from '../actions/manufacturers';
 import { fetchVaultConsoles } from '../actions/consoles';
 import type { ConsoleDetails, Manufacturer } from '../../lib/types';
-import { brandColor, brandTagline } from '../../lib/brand/theme';
-import { PageHeader } from '../../components/ds';
+import { brandTagline } from '../../lib/brand/theme';
+import { Band, Look } from '../../components/look/Look';
+import PixelScene from '../../components/look/PixelScene';
 import BrandGrid, { type BrandRow } from '../../components/fabricator/BrandGrid';
 
 export const revalidate = false;
@@ -32,21 +33,19 @@ export default async function FabricatorsPage() {
         name: b.name,
         tagline: brandTagline(b.description),
         count: counts.get(b.id) ?? 0,
-        color: brandColor(b.name, (b as any).brand_color),
         logo: b.image_url ?? null,
         origin: originOf(b.country),
     }));
 
     return (
-        <main data-page="fabricators" className="bg-surface-page min-h-screen text-fg pb-24">
-            <div className="px-5 md:px-12">
-                <div className="max-w-[1400px] mx-auto">
-                    <PageHeader lead="Fabricator" accent="Archives" subtitle="Every brand behind the handhelds, from big names to garage makers." />
-                    <div className="border-t border-line pt-6">
-                        <BrandGrid brands={rows} />
-                    </div>
-                </div>
-            </div>
-        </main>
+        <Look page="fabricators" tone="mint">
+            <Band
+                wide
+                title="Fabricator Archives"
+                lead="Every brand behind the handhelds, from big names to garage makers."
+                art={<PixelScene name="factory" />}
+            />
+            <BrandGrid brands={rows} />
+        </Look>
     );
 }

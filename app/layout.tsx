@@ -2,9 +2,10 @@ import { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import ReturnVisitCounter from "@/components/analytics/ReturnVisitCounter";
-import { pressStart, geist, geistMono, shareTechMono } from "./fonts";
+import { atkinson, pressStart, geist, geistMono, shareTechMono } from "./fonts";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
+import "../components/look/look.css";
 import ClientShell from "../components/layout/ClientShell";
 import AuthSync from "../components/auth/AuthSync";
 import Footer from "../components/layout/Footer";
@@ -105,7 +106,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className="dark">
-      <body className={`${pressStart.variable} ${geistMono.variable} ${shareTechMono.variable} ${geist.variable} font-sans min-h-screen flex flex-col bg-bg-primary text-text-primary antialiased selection:bg-violet-500/30 selection:text-white`}>
+      <body className={`${pressStart.variable} ${geistMono.variable} ${shareTechMono.variable} ${geist.variable} ${atkinson.variable} font-sans min-h-screen flex flex-col bg-bg-primary text-text-primary antialiased selection:bg-violet-500/30 selection:text-white`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

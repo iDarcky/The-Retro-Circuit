@@ -1,0 +1,95 @@
+/* The look of the whole public site (owner, Dec 2026: "do the whole site in this new design to
+ * match the new console page"). Bigger, calmer text in a reading font, a dark page and a coloured
+ * band on top.
+ *
+ * It overrides the site's colour tokens inside [data-look], so the header, the bottom dock, the
+ * admin and the awards slides keep the older tokens from globals.css. `data-tone` picks the band
+ * colour of a page. `data-kind` does the same for one handheld, by what kind it is: the console
+ * page wears it, and so does every photo tile. tailwind.config.js exposes the extra names as
+ * `band`, `link`, `buy`, `track`, `p1` and `p2`. */
+
+[data-look] {
+  --surface-page: #141318;
+  --surface-card: #201f27;
+  --surface-raised: #2b2a35;
+  --line: #3a3845;
+  --line-strong: #5c5969;
+  --fg: #f1eff6;
+  --fg-secondary: #bdb9c9;
+  --fg-muted: #bdb9c9;
+  --status-success: #58d3a0;
+  --status-warning: #ffb454;
+  --status-error: #ff8f9a;
+  --track: #3a3845;
+  --buy: #6d3fe0;
+  --buy-hover: #7d52ea;
+  /* VS mode: player one and player two. `band` is the half of the top, `link` is for text. */
+  --p1: #abc8ff; --p1-soft: #2b426e; --p1-line: #7198dd; --p1-link: #9dbeff;
+  --p2: #ffb9b3; --p2-soft: #6e2f2b; --p2-line: #dd827a; --p2-link: #ffaaa3;
+  font-feature-settings: normal;
+}
+
+/* Bands. Lavender is the home colour and the Emulation kind. */
+[data-look], [data-tone="violet"], [data-kind="emulation"] {
+  --band: #cfc9ee; --band-ink: #17131f; --band-soft: #453e5c; --band-line: #9f96cb; --link: #bba8ff;
+}
+[data-tone="green"], [data-kind="legacy"] {
+  --band: #d3de9e; --band-ink: #171a0e; --band-soft: #434b24; --band-line: #9dab5c; --link: #c6d76c;
+}
+[data-tone="blue"], [data-kind="pc_gaming"] {
+  --band: #b8dcf3; --band-ink: #0e1720; --band-soft: #2e4a5e; --band-line: #7db0cf; --link: #8fcdf4;
+}
+[data-tone="peach"], [data-kind="fpga"] {
+  --band: #f7d0a4; --band-ink: #20160b; --band-soft: #5f431f; --band-line: #d2a066; --link: #f7be7e;
+}
+[data-tone="cyan"] {
+  --band: #aee3e8; --band-ink: #0b191b; --band-soft: #26494e; --band-line: #6cb1b9; --link: #7ddbe5;
+}
+[data-tone="yellow"] {
+  --band: #f3df8f; --band-ink: #1c1808; --band-soft: #55491a; --band-line: #c7b152; --link: #f0d35f;
+}
+[data-tone="mint"] {
+  --band: #b2e4c8; --band-ink: #0c1912; --band-soft: #294c39; --band-line: #71b28f; --link: #7bdcaa;
+}
+[data-tone="rose"] {
+  --band: #f4c4ce; --band-ink: #1f0e12; --band-soft: #5f333d; --band-line: #cf8c9a; --link: #ffacbb;
+}
+
+[data-look] :is(a, button, summary, input, textarea, select, [tabindex="0"]):focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+[data-look] .cp-band :is(a, button, summary, input, [tabindex="0"]):focus-visible { outline-color: var(--band-ink); }
+[data-look] summary { list-style: none; }
+[data-look] summary::-webkit-details-marker { display: none; }
+[data-look] ::selection { background: var(--link); color: #17131f; }
+[data-look] .cp-band ::selection { background: var(--band-ink); color: var(--band); }
+
+/* The mascots. They walk a few steps along the bottom edge of the band and back, look where they
+ * go and blink. The drawing is never mirrored (the owner spotted buttons swapping sides); only the
+ * eyes move. Chipper is the same on both sides, so it may flip. */
+.cp-lid, .cp-hem-b { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-walk { animation: cp-walk 14s steps(28) infinite; }
+  .cp-flip { animation: cp-flip 14s steps(1) infinite; }
+  .cp-float { animation: cp-float 2.4s steps(6) infinite; }
+  .cp-drift { animation: cp-drift 3.2s steps(3) infinite; }
+  .cp-hop { animation: cp-hop 2.8s steps(3) infinite; }
+  .cp-look { animation: cp-look 14s steps(1) infinite; }
+  .cp-look-ghost { animation: cp-look-ghost 14s steps(1) infinite; }
+  .cp-lid { animation: cp-lid 4.2s steps(1) infinite; }
+  .cp-hem-a { animation: cp-hem-a .5s steps(1) infinite; }
+  .cp-hem-b { animation: cp-hem-b .5s steps(1) infinite; }
+  .cp-slow { animation-duration: .9s; }
+  .cp-mimic { animation: cp-mimic 8s steps(1) infinite; }
+  .cp-mimic-dark { animation: cp-mimic-dark 8s steps(1) infinite; }
+}
+@keyframes cp-walk { 0%, 8%, 92%, 100% { transform: translateX(0); } 42%, 58% { transform: translateX(-56px); } }
+@keyframes cp-flip { 0%, 49.9% { transform: scaleX(1); } 50%, 100% { transform: scaleX(-1); } }
+@keyframes cp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes cp-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes cp-hop { 0%, 82%, 100% { transform: translateY(0); } 90% { transform: translateY(-6px); } }
+@keyframes cp-look { 0%, 49.9% { transform: translateX(-1px); } 50%, 100% { transform: translateX(1px); } }
+@keyframes cp-look-ghost { 0%, 49.9% { transform: translateX(0); } 50%, 100% { transform: translateX(3px); } }
+@keyframes cp-lid { 0%, 95% { opacity: 0; } 96%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cp-hem-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cp-hem-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes cp-mimic { 0%, 100% { fill: #8b5cf6; } 25% { fill: #1fb5cc; } 50% { fill: #e5484d; } 75% { fill: #f08a3c; } }
+@keyframes cp-mimic-dark { 0%, 100% { fill: #7443e0; } 25% { fill: #178fa2; } 50% { fill: #c4333a; } 75% { fill: #d06f22; } }

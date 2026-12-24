@@ -1,35 +1,40 @@
-/* Plain data shapes and constants shared by the homepage's server loader and its client
- * widgets. No imports, so the client bundles stay small. */
+import type { PhotoMeta } from '../../lib/images/photo-meta';
 
-export const SYSTEMS = [
-    { key: 'gba', label: 'Game Boy Advance' },
-    { key: 'ps1', label: 'PlayStation' },
-    { key: 'n64', label: 'N64' },
-    { key: 'nds', label: 'Nintendo DS' },
-    { key: 'dreamcast', label: 'Dreamcast' },
-    { key: 'psp', label: 'PSP' },
-    { key: 'ps2', label: 'PS2' },
-    { key: 'gamecube', label: 'GameCube' },
-    { key: 'switch', label: 'Switch' },
-] as const;
-export type SystemKey = (typeof SYSTEMS)[number]['key'];
-
-/** Emulation ratings, indexed 0 (unrated) to 4 (perfect). */
-export const RATING = ['Not rated', 'Struggles', 'Playable', 'Great', 'Perfect'];
+/* Plain data shapes shared by the homepage's server loader and its client widgets. */
 
 export interface HomeDevice {
     slug: string;
     /** Brand plus model, e.g. "Retroid Pocket 6", unless the name already starts with the brand. */
     label: string;
     image: string | null;
+    /** `consoles.device_category`: picks the colour behind the photo. */
+    kind: string | null;
     price: number | null;
     screenIn: number | null;
-    chip: string | null;
-    ramGb: number | null;
     batteryMah: number | null;
     weightG: number | null;
-    /** Best rating across a console's variants, 0 to 4. */
-    emu: Record<SystemKey, number>;
+}
+
+/** The specs the handhelds at the top of the page can be lined up by. */
+export const LINEUP_SPECS = [
+    { key: 'price', label: 'Price' },
+    { key: 'screenIn', label: 'Screen' },
+    { key: 'batteryMah', label: 'Battery' },
+    { key: 'weightG', label: 'Weight' },
+] as const;
+export type LineupSpec = (typeof LINEUP_SPECS)[number]['key'];
+
+/** One handheld in the line-up: every spec is known, so it has a place whatever you pick. */
+export interface LineupDevice extends Record<LineupSpec, number> {
+    slug: string;
+    label: string;
+    /** Model only, short enough for a narrow column. */
+    short: string;
+    image: string;
+    meta: PhotoMeta | null;
+    kind: string | null;
+    /** Phones have room for four. */
+    phone: boolean;
 }
 
 export interface HomePair {
@@ -38,19 +43,12 @@ export interface HomePair {
     b: HomeDevice;
 }
 
-export interface HomeGuide {
-    href: string;
-    label: string;
-    title: string;
-}
-
 export interface HomeData {
     count: number;
-    /** Brands with at least one published handheld. */
-    brands: number;
-    minPrice: number | null;
+    lineup: LineupDevice[];
     newest: HomeDevice[];
-    all: HomeDevice[];
     pairs: HomePair[];
-    guides: HomeGuide[];
+    guides: { href: string; title: string }[];
+    /** Brands with at least one published handheld, by name. */
+    brands: { href: string; name: string }[];
 }

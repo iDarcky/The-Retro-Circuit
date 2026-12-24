@@ -6,9 +6,8 @@ import ShopButtons from '../shop/ShopButtons';
 import AffiliateDisclosure from '../console/swiss/AffiliateDisclosure';
 import type { BuyTarget } from '../../lib/affiliate';
 import type { VersionCard } from '../../lib/consoles/versions';
+import { money } from '../../lib/utils/money';
 import { COLUMN, inlineLink } from './Section';
-
-export const money = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 
 function Versions({ cards, note, chosen, onChoose }: { cards: VersionCard[]; note: string | null; chosen: string; onChoose: (id: string) => void }) {
     return (
@@ -101,7 +100,7 @@ export default function BuyArea({ cards, note, chosen, onChoose, price, shops, e
                     ))}
                 </p>
             )}
-            {hasShops && <AffiliateDisclosure compact className="!font-read !text-[15px]" />}
+            {hasShops && <AffiliateDisclosure compact className="!font-read !text-[16px]" />}
             {checked}
         </div>
     );

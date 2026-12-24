@@ -25,13 +25,14 @@ pnpm lint     # ESLint
 
 ---
 
-## Design system (Nov 2026): square, flat, retro, "Apple meets 1990s Nintendo"
+## Design system (Dec 2026): readable, flat, colourful, "Apple meets 1990s Nintendo"
 
-The live reference is the `/design` page. Tokens live in `app/globals.css` and
-`tailwind.config.js`, shared pieces in `components/ds`. Every public page uses these.
-**The admin (`/admin/*`) moved to the design system in Dec 2026** (owner's call): shared pieces in
-`components/admin/shell` (`AdminShell` sidebar + focus mode, `ui.tsx` inputs, sections, save bar).
-Reviews, News, Signals and Broadcast were removed in Dec 2026 (nothing public showed their data; the tables stay).
+The console page got an easier look first (#419); the owner then asked for "the whole site in this new
+design" (24 Dec 2026). The living reference is `/design` (admins only). Everything is in `components/look`:
+tokens in `look.css`, class strings in `styles.ts`, building blocks in `Look.tsx`.
+**The admin and the awards slides keep the older look** (tokens in `app/globals.css`, Geist, `text-ds-*`):
+`components/admin/shell`, `components/awards`, `buttonClass` from `components/ds`. The header, sidebar and
+bottom dock are shared by both.
 
 ### Working rules (from the owner)
 - **Change only what was asked.** No unrequested redesigns or "while I was there" tweaks.
@@ -41,74 +42,49 @@ Reviews, News, Signals and Broadcast were removed in Dec 2026 (nothing public sh
 - **Sentence case everywhere**: titles, buttons, labels, nav. No forced capitals, no
   tracked-out caps eyebrows, no "01 / 02" counters.
 
-### Hard rules
-- **Square corners.** `rounded-none` everywhere; only tiny round things (a status dot) may be round.
-- **Flat.** No `box-shadow`, `text-shadow`, glows, glass or blur. Depth comes from the three
-  surface tones and 1px borders.
-- **Dark only.** There is no light theme.
-- **Use the tokens below**, not raw hex or `white/10`-style colours, in new public UI.
+### How a public page is built
+- `<Look page tone>` is the page root. It sets `data-look`, and the tokens only apply inside it. It is
+  `relative` on purpose: `sr-only` text otherwise escapes the scroll area and jump links push the header
+  off screen. Anything portalled to `<body>` (dialogs, search) needs its own `data-look` and `READ`.
+- `<Band>` is the coloured top: title, one line of what the page is, and something standing on its bottom
+  edge (mascots, a `PixelScene`, Bit, a photo). Below it the page is dark, and only links pick the colour up.
+- `<Section id title>` for each block. Columns: `COLUMN` (1120px) everywhere, `WIDE` (1360px) for the
+  Consoles and Fabricators lists.
 
-### Tokens
-| Job | Tailwind | Notes |
-|-----|----------|-------|
-| Backgrounds | `bg-surface-page` / `bg-surface-card` / `bg-surface-raised` | `#0a0a0c` / `#111114` / `#17171b` |
-| Borders | `border-line` / `border-line-strong` | always 1px |
-| Text | `text-fg` / `text-fg-secondary` / `text-fg-muted` | |
-| Page colour | `text-page`, `bg-page`, `from-page to-page-2` | set by `data-page` on the page root |
-| Status | `text-status-success` / `-warning` / `-error` | |
-| Type scale | `text-ds-display`, `-display-sm`, `-title`, `-number`, `-heading`, `-body-lg`, `-body`, `-label`, `-caption` | 16px base, nothing under 12px |
+**One colour per page** (`tone`): Finder, credits, errors and the homepage's links lavender (`violet`), Consoles cyan, best-of
+yellow, Fabricators mint, News and About peach, Terms rose, Privacy blue. VS Mode is split blue / red
+(`components/arena-v2/vs.css`, `data-side="a|b"`). A handheld wears the colour of its **kind** (`data-kind`):
+emulation lavender, original green, PC blue, FPGA peach, on its own page and on every photo `Tile`.
 
-**One colour per page**, set with `data-page` on the page's root element:
-home violet `#8b5cf6`, vault (consoles) cyan `#22d3ee`, best yellow `#facc15`,
-fabricators green `#34d399`, vs blue `#3b82f6` → red `#ef4444` (player 1 / player 2),
-news orange `#fb923c`. The page colour drives the title gradient, the nav underline and
-small accents. It is not the button colour.
-
-### Type
-- `font-pixel` (Press Start 2P): page titles and section titles only.
-- `font-sans` (Geist): reading text, names, numbers.
-- `font-mono` (Geist Mono): labels, specs, metadata, small buttons.
-- Inter and JetBrains Mono are retired.
-
-### Page anatomy
-- **Page title**: pixel font, the second word in the page gradient (`bg-gradient-to-r
-  from-page to-page-2 bg-clip-text text-transparent`), then a `_` with class `ds-cursor`
-  (a slow breathing fade). This is the one place gradient text is allowed.
-- **Alignment**: index pages (Vault, Fabricators index, VS Mode hub, News & Guides) have a
-  **left-aligned** title and subtitle. Detail pages (a brand, a comparison)
-  **centre** the title. The console page has its own layout, see below.
-- **Width**: content sits in `max-w-[1064px] mx-auto px-4 md:px-8`.
-- **Section titles**: `font-pixel text-ds-title`.
-- **Buttons**: two kinds only. Main action: `bg-violet-600 hover:bg-violet-500 text-white`.
-  Secondary: 1px `border-fg-muted`, hover inverts to `bg-fg text-surface-page`. Use
-  `Button` / `buttonClass` from `components/ds`.
-- **Cards and boxes**: `bg-surface-card border border-line`, hover `bg-surface-raised`.
-  Grids of boxes share borders (`pl-px pt-px` on the grid, `-ml-px -mt-px` on items).
-- **Motion**: small and purposeful, always behind `motion-safe:`, off under reduced motion.
-
-### Components (`components/ds`)
-`PageHeader`, `SectionTitle`, `Button` / `buttonClass`, `Box`, `Chip`, `Tag`, `Tabs`,
-`Input` / `Select`, `Dropdown`, `SpecGroup`. Reach for these before writing new markup.
-Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand
-editors autosave (about a second after a change) and only send changed fields.
-
-### The console page has its own look (Dec 2026, owner's call)
-`/consoles/[slug]` puts readability first and does not follow the page anatomy above. Header, sidebar
-and dock are the shared ones.
-- **Scope**: `components/console-v2/console-page.css` overrides the tokens inside `[data-look="console"]`
-  and adds `band`, `link`, `buy` and `track` (in `tailwind.config.js`). `data-kind` picks the top color:
-  emulation lavender, original green, PC blue, FPGA peach. Buy buttons stay violet.
-- **Type**: `font-read` (Atkinson Hyperlegible Next, `app/fonts/read.ts`), 17-18px, nothing under 16px.
-  Loaded by this page only.
-- **Specs**: always eight boxes, four a row (two on a phone, tap to open). What goes in which box is
-  `lib/consoles/spec-sheet.ts`. Every filled spec must stay reachable.
-- **Versions**: each card lists what differs, worked out in `lib/consoles/versions.ts`. Specs don't flash.
-- **Photos**: `lib/images/photo-meta.ts` measures the photo at build time (crop, clear / white / scene
-  background). Transparent PNG or WebP looks best; a scene keeps its own background.
-- **Rejected by the owner**: label + bold + sentence rows, "Get it if / Skip it if", "Top 25%" badges,
+### Rules
+- **Type**: `font-read` (Atkinson Hyperlegible Next) for everything, 18px text, **nothing under 16px**. Big
+  extrabold titles (`h1`, `h2`, `h3` in `styles.ts`). Pixel letters (`font-pixel`) only on
+  the VS badge and labels, the Finder's answer letters, and small numbers.
+- **Square and flat**: no rounded corners, shadows, glows, glass or gradients.
+- **Buttons**: `button.main` (violet on every page), `button.line` (quiet), and on the colour `button.band` /
+  `button.bandLine`. Tap targets are 44px or more. Links in text are underlined (`inlineLink`).
+- **Grids** share 1px `border-line` borders; photos sit on a `Tile`, straight on the colour.
+- **Use the tokens** (`surface-*`, `line`, `fg`, `fg-secondary`, `link`, `band`, `band-ink`, `band-soft`, `buy`,
+  `status-*`), not raw hex or `white/10`-style colours.
+- **Motion**: small, `motion-safe:` only. Never mirror a mascot; only the eyes move.
+- **Rejected by the owner**: rows of label + bold + sentence, "Get it if / Skip it if", "Top 25%" badges,
   "isn't graded yet" lines, repeated shop links. The chip tier is the only badge. Six pros and cons at most.
-- Keep the page root `relative`: `sr-only` text otherwise escapes the scroll area and jump links
-  push the header off screen.
+
+### Page notes
+- **Console page** (`components/console-v2`): specs are always eight boxes, four a row (two on a phone, tap
+  to open); what goes in which box is `lib/consoles/spec-sheet.ts`, and every filled spec must stay reachable.
+  Version cards list what differs (`lib/consoles/versions.ts`). `lib/images/photo-meta.ts` measures the photo at
+  build time. Transparent PNG or WebP looks best; a scene keeps its own background.
+- **Homepage** (`components/landing`, rebuilt 24 Dec 2026: "ugly, modernise it, you can change anything") has no
+  band: it opens on the dark page with "Every handheld. Every spec." and the `Lineup`, handhelds standing on towers
+  as tall as their price, screen, battery or weight. Which ones is `LINEUP` in `home-data.ts` (each needs all four
+  specs and a photo that shows on dark). Then the newest as posters, the Finder's first question, one big VS and
+  its links, guides and brands.
+- **Consoles** keeps its filter panel on the left on computers. **VS Mode** keeps the arcade split and the
+  Fight animation with its checkbox. The **Finder** keeps Bit as host and its answer colours.
+- Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand editors autosave
+  (about a second after a change) and only send changed fields. Reviews, News, Signals and Broadcast were
+  removed from the admin in Dec 2026 (nothing public showed their data; the tables stay).
 
 ---
 

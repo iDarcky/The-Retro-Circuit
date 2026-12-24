@@ -18,7 +18,16 @@ export const pressStart = localFont({
   variable: '--font-press-start',
 });
 
-// Design system fonts: Geist for reading text and numbers, Geist Mono for labels and specs.
+/* The reading font of every public page (owner, Dec 2026): Atkinson Hyperlegible Next, drawn by
+ * the Braille Institute so letters and numbers are hard to mix up. */
+export const atkinson = localFont({
+  src: './AtkinsonHyperlegibleNext-Variable.woff2',
+  weight: '200 800',
+  display: 'swap',
+  variable: '--font-read',
+});
+
+// Geist and Geist Mono: the site header, the admin and the awards slides.
 export const geist = localFont({
   src: './Geist-Variable.woff2',
   weight: '100 900',
@@ -38,5 +47,6 @@ export const shareTechMono = localFont({
   src: './ShareTechMono-Regular-latin.woff2',
   weight: '400',
   display: 'swap',
+  preload: false,
   variable: '--font-share-tech',
 });

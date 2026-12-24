@@ -97,8 +97,9 @@ export default function InstallTip() {
     return (
         <div
             role="dialog"
+            data-look="page"
             aria-label="Add The Retro Circuit to your home screen"
-            className="md:hidden fixed left-4 right-4 bottom-[92px] z-40 flex items-stretch bg-surface-raised border border-line-strong"
+            className="font-read tracking-normal md:hidden fixed left-4 right-4 bottom-[92px] z-40 flex items-stretch bg-surface-raised border border-line-strong"
         >
             <span aria-hidden className="flex flex-col shrink-0 w-1">
                 {COLORS.map((c) => <span key={c} className={`flex-1 ${c}`} />)}
@@ -106,9 +107,9 @@ export default function InstallTip() {
             <div className="flex-1 min-w-0 flex items-center gap-3 pl-3 pr-1 py-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/icons/icon-192.png" alt="" width={32} height={32} className="w-8 h-8 shrink-0" />
-                <p className="flex-1 min-w-0 font-mono text-ds-caption text-fg-secondary leading-snug">
+                <p className="flex-1 min-w-0 text-[16px] text-fg-secondary leading-[1.35]">
                     {shown === 'ios' ? (
-                        <>Add to home screen: tap <Share size={12} className="inline -mt-0.5 text-fg" aria-label="Share" /> then <span className="text-fg">Add to Home Screen</span></>
+                        <>Add to home screen: tap <Share size={16} className="inline -mt-1 text-fg" aria-label="Share" /> then <span className="text-fg">Add to Home Screen</span></>
                     ) : (
                         <><span className="text-fg">Retro Circuit</span> on your home screen, like an app</>
                     )}
@@ -117,7 +118,7 @@ export default function InstallTip() {
                     <button
                         type="button"
                         onClick={install}
-                        className="shrink-0 h-8 px-3 bg-fg text-surface-page font-mono text-ds-caption hover:bg-fg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                        className="shrink-0 h-11 px-4 bg-buy hover:bg-buy-hover text-white text-[17px] font-bold"
                     >
                         Add
                     </button>
@@ -126,9 +127,9 @@ export default function InstallTip() {
                     type="button"
                     onClick={close}
                     aria-label="Close"
-                    className="shrink-0 p-2 text-fg-muted hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                    className="shrink-0 w-11 h-11 flex items-center justify-center text-fg-secondary hover:text-fg"
                 >
-                    <X size={16} />
+                    <X size={20} aria-hidden="true" />
                 </button>
             </div>
         </div>

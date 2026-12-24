@@ -8,7 +8,7 @@ import type { Shot } from '../../lib/consoles/page-data';
 import Photo from './Photo';
 import Mascot, { mascotColumns } from './Mascot';
 import { KINDS, type Kind } from './kind';
-import { whole } from './Section';
+import { crumb, h1, titleSize, whole } from '../look/styles';
 
 /* The coloured top of a console page: name, photo, what it is, score, awards, mascot.
  *
@@ -24,13 +24,6 @@ function leadOf(text: string, max = 205): [string, string] {
     while (k < sentences.length && lead.length + 1 + sentences[k].length <= max) lead += ` ${sentences[k++]}`;
     return [lead, sentences.slice(k).join(' ')];
 }
-
-/** Long names get smaller letters, so they stay on two or three lines. */
-const titleSize = (name: string) => (
-    name.length <= 18 ? 'text-[44px] lg:text-[62px] xl:text-[76px]'
-        : name.length <= 26 ? 'text-[40px] lg:text-[54px] xl:text-[62px]'
-            : 'text-[34px] lg:text-[44px] xl:text-[50px]'
-);
 
 function About({ text, official, product, className = '' }: { text: string | null; official: OfficialLink | null; product: string; className?: string }) {
     const [open, setOpen] = useState(false);
@@ -81,7 +74,6 @@ export default function TopArea({ title, brand, brandSlug, share, shots, about, 
     awards: AwardBadge[];
     kind: Kind | null;
 }) {
-    const crumb = 'inline-block py-[9px] text-band-soft underline underline-offset-4 decoration-1 hover:text-band-ink hover:decoration-2';
     const figure = 'block text-[40px] lg:text-[52px] leading-none font-extrabold tracking-[-0.02em] tabular-nums';
     const cells = (score !== null ? 1 : 0) + (price ? 1 : 0);
     return (
@@ -101,7 +93,7 @@ export default function TopArea({ title, brand, brandSlug, share, shots, about, 
                 </div>
 
                 <div className="mt-1.5 lg:mt-4 flex flex-col lg:grid lg:grid-cols-[auto_minmax(0,1fr)_41%] lg:grid-rows-[auto_auto_1fr_auto]">
-                    <h1 className={`font-extrabold leading-[1.02] tracking-[-0.03em] text-balance break-words lg:col-span-2 lg:row-start-1 lg:pr-14 ${titleSize(title)}`}>{whole(title)}</h1>
+                    <h1 className={`${h1} lg:col-span-2 lg:row-start-1 lg:pr-14 ${titleSize(title)}`}>{whole(title)}</h1>
 
                     <Photo shots={shots} name={title} className="my-5 lg:my-0 lg:col-start-3 lg:row-start-1 lg:row-span-3" />
 

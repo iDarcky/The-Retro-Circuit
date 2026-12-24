@@ -1,42 +1,27 @@
 import Link from '../ui/HoverPrefetchLink';
-import Image from 'next/image';
+import BrandLogo from './BrandLogo';
 
-/* A brand on the Fabricators index, on the design system: neutral card, the logo on a
- * white chip (most logos are dark and vanish on black), then name, handheld count and a
- * one-line tagline. The brand's own colour appears only as a small square key by the
- * name, the same way shape colours work in the Vault. */
+/* A brand in a listing: its logo on the page's colour (white boxes behind logos blend away),
+ * then name, a one-line tagline and how many handhelds we list. */
 
 export interface BrandCardProps {
     href: string;
     name: string;
     tagline: string | null;
     count: number;
-    color: string;
     logo: string | null;
 }
 
-export default function BrandCard({ href, name, tagline, count, color, logo }: BrandCardProps) {
+export default function BrandCard({ href, name, tagline, count, logo }: BrandCardProps) {
     return (
-        <Link
-            href={href}
-            className="group flex flex-col border border-line bg-surface-card transition duration-150 ease-out hover:border-fg-muted hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-        >
-            <span className="h-24 flex items-center justify-center bg-surface-raised px-5">
-                <span className="relative w-full max-w-[180px] h-12 bg-white px-3 py-2">
-                    {logo ? (
-                        <span className="relative block w-full h-full"><Image src={logo} alt={`${name} logo`} fill sizes="180px" className="object-contain" /></span>
-                    ) : (
-                        <span className="absolute inset-0 flex items-center justify-center font-pixel text-[9px] text-black uppercase text-center leading-tight px-2">{name}</span>
-                    )}
-                </span>
+        <Link href={href} className="group flex flex-col border border-line hover:border-fg-secondary transition-colors text-fg">
+            <span className="h-[104px] lg:h-[124px] flex items-center justify-center bg-band px-6 lg:px-9 py-6 lg:py-8">
+                <BrandLogo logo={logo} name={name} sizes="180px" />
             </span>
-            <span className="flex flex-col gap-1 px-3 py-2.5 border-t border-line">
-                <span className="flex items-center gap-2 min-w-0">
-                    <span aria-hidden className="w-2 h-2 shrink-0" style={{ background: color }} />
-                    <span className="text-ds-label font-semibold text-fg truncate">{name}</span>
-                    <span className="ml-auto shrink-0 font-mono text-ds-caption text-fg-muted tabular-nums">{count}</span>
-                </span>
-                <span className="text-ds-caption text-fg-muted leading-snug line-clamp-1 min-h-[1lh]">{tagline ?? ' '}</span>
+            <span className="flex flex-col grow px-3 lg:px-4 pt-2.5 lg:pt-3 pb-3 lg:pb-3.5 leading-[1.3]">
+                <span className="text-[18px] lg:text-[19px] font-bold break-words group-hover:underline underline-offset-4 decoration-1">{name}</span>
+                {tagline && <span className="mt-0.5 text-[16px] lg:text-[17px] text-fg-secondary">{tagline}</span>}
+                <span className="mt-auto pt-1.5 text-[17px]">{count === 1 ? '1 handheld' : `${count} handhelds`}</span>
             </span>
         </Link>
     );

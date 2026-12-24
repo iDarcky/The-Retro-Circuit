@@ -1,13 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FC, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
-import Image from 'next/image';
 import Link from './HoverPrefetchLink';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Clock, Search, X } from 'lucide-react';
 import { useSearch } from './SearchContext';
 import { logEvent, setVia } from '../../lib/analytics/events';
 import { runSearch, displayName, playsUpTo, SYSTEM_LABELS, type SearchResults, type PairHit } from '../../lib/search/engine';
+import BrandLogo from '../fabricator/BrandLogo';
+import Tile from '../look/Tile';
+import { button, READ } from '../look/styles';
+import { osLabel } from '../../lib/consoles/os-label';
+import { money } from '../../lib/utils/money';
 import { GRADE_LABELS, type SearchBrand, type SearchConsole, type SearchGuide, type SearchIndex, type SystemKey } from '../../lib/search/types';
 
 /* The site search (remade 2026-12-05, from the approved mockup).
@@ -33,12 +37,13 @@ const readRecent = (): string[] => {
     try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter((x: unknown) => typeof x === 'string').slice(0, 5); } catch { return []; }
 };
 
+// Each one wears its section's colour, like on the homepage.
 const JUMPS = [
-    { name: 'Consoles', sub: 'All handhelds', href: '/consoles', color: 'bg-[#22d3ee]' },
-    { name: 'Fabricators', sub: 'Brands', href: '/fabricators', color: 'bg-[#34d399]' },
-    { name: 'VS Mode', sub: 'Compare two', href: '/arena', color: 'bg-[#3b82f6]' },
-    { name: 'News & Guides', sub: 'Best of lists', href: '/news', color: 'bg-[#fb923c]' },
-    { name: 'Find my handheld', sub: '1-minute quiz', href: '/finder', color: 'bg-[#8b5cf6]', wide: true },
+    { name: 'Consoles', sub: 'All handhelds', href: '/consoles', tone: 'cyan' },
+    { name: 'Fabricators', sub: 'Brands', href: '/fabricators', tone: 'mint' },
+    { name: 'VS Mode', sub: 'Compare two', href: '/arena', tone: 'vs' },
+    { name: 'News & Guides', sub: 'Best of lists', href: '/news', tone: 'peach' },
+    { name: 'Find my handheld', sub: '1-minute quiz', href: '/finder', tone: 'violet', wide: true },
 ];
 const TRIES = ['ps2 under 200', 'clamshell', 'thor vs odin 3', 'snapdragon 865', 'game boy style'];
 
@@ -47,18 +52,11 @@ type Item = { id: string; href: string; c?: SearchConsole; b?: SearchBrand; p?: 
 
 const compareHref = (slug: string) => `/arena/${slug}-vs-select`;
 const gradeClass = (g: number) => (g >= 3 ? 'text-status-success' : g === 2 ? 'text-fg' : g === 1 ? 'text-status-warning' : 'text-status-error');
-const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg';
+const from = (c: SearchConsole) => (c.price ? `${c.configs > 1 ? 'From ' : ''}${money(c.price)}` : null);
+const quiet = 'text-[16px] leading-[1.35] text-fg-secondary';
 
-function Thumb({ c, size }: { c: { image: string | null; name: string }; size: 'sm' | 'lg' }) {
-    const box = size === 'sm' ? 'w-11 h-11' : 'w-full h-[120px]';
-    return (
-        <span className={`relative ${box} shrink-0 bg-surface-raised border border-line flex items-center justify-center overflow-hidden`}>
-            {c.image
-                ? <Image src={c.image} alt="" fill sizes={size === 'sm' ? '44px' : '340px'} className={`object-contain ${size === 'sm' ? 'p-1' : 'p-4'}`} />
-                : <span className="font-pixel text-ds-caption text-fg-muted">{c.name.slice(0, 1)}</span>}
-        </span>
-    );
-}
+/** Small photo at the start of a row. */
+const Thumb = ({ c }: { c: SearchConsole }) => <Tile src={c.image} kind={c.kind} sizes="56px" pad="p-1.5" className="w-14 h-14 shrink-0 [&>span]:text-[0px]" />;
 
 const GlobalSearch: FC = () => {
     const { isOpen, closeSearch } = useSearch();
@@ -220,18 +218,18 @@ const GlobalSearch: FC = () => {
     const showPreview = !!q && !!shown && total > 0;
 
     const rowClass = (id: string) =>
-        `w-full text-left flex items-center gap-3.5 px-4 md:px-5 py-2 border-l-2 transition-colors duration-100 ${focus} ${
-            selected?.id === id ? 'bg-surface-raised border-fg' : 'border-transparent hover:bg-surface-raised'
+        `w-full text-left flex items-center gap-4 px-5 md:px-6 min-h-[56px] py-2 border-l-4 transition-colors duration-100 ${
+            selected?.id === id ? 'bg-surface-raised border-link' : 'border-transparent hover:bg-surface-raised'
         }`;
     const hover = (id: string) => () => { const i = items.findIndex((x) => x.id === id); if (i >= 0) setSel(i); };
-    const label = 'font-mono text-ds-caption text-fg-muted';
+    const heading = 'text-[17px] leading-[1.3] font-bold';
     const more = (t: Tab, shown: number, n: number) =>
         tab === 'all' && n > shown ? (
-            <button type="button" onClick={() => setTab(t)} className={`font-mono text-ds-caption text-fg-secondary hover:text-fg ${focus}`}>Show all {n}</button>
+            <button type="button" onClick={() => setTab(t)} className="min-h-[44px] -my-2.5 text-[17px] text-link underline underline-offset-4 decoration-1 hover:text-fg">Show all {n}</button>
         ) : null;
     const section = (title: string, t: Tab, shown: number, n: number) => (
-        <div className="flex items-center justify-between px-4 md:px-5 pt-4 pb-1.5">
-            <span className={label}>{title}</span>
+        <div className="flex items-center justify-between px-5 md:px-6 pt-5 pb-2">
+            <span className={heading}>{title}</span>
             {more(t, shown, n)}
         </div>
     );
@@ -241,47 +239,47 @@ const GlobalSearch: FC = () => {
             const g = c.emu[sys]!;
             return <>{SYSTEM_LABELS[sys]} <span className={gradeClass(g)}>{GRADE_LABELS[g]}</span></>;
         }
-        return [c.chips[0], c.screen ? `${c.screen}"` : null].filter(Boolean).join(' · ') || c.brand;
+        return [c.chips[0], c.screen ? `${c.screen}"` : null].filter(Boolean).join(', ') || c.brand;
     };
 
-    const aside = 'hidden lg:flex w-[380px] shrink-0 p-5 flex-col gap-3.5 self-start sticky top-0';
-    const mainBtn = `h-11 flex items-center justify-center bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors ${focus}`;
+    const aside = 'hidden lg:flex w-[400px] shrink-0 p-6 flex-col gap-4 self-start sticky top-0';
+    const asideTitle = 'text-[24px] leading-[1.2] font-extrabold tracking-[-0.01em]';
 
     const pairsBlock = view && res && view.pairs.length > 0 ? (
-                                        
-                                        <>
-                                            {section('Comparisons', 'pairs', view.pairs.length, res.pairs.length)}
-                                            {view.pairs.map((p) => {
-                                                const id = `p-${p.href}`;
-                                                return (
-                                                    <Link key={id} href={p.href} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
-                                                        onClick={remember} onMouseEnter={hover(id)} className={`${rowClass(id)} !py-2.5 text-ds-body text-fg-secondary`}>
-                                                        <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                                                            <span className="flex items-center gap-2"><span className="w-2 h-2 bg-[#3b82f6]" aria-hidden="true" />{displayName(p.a)}</span>
-                                                            <span className="font-mono text-ds-caption text-fg-muted">vs</span>
-                                                            <span className="flex items-center gap-2"><span className="w-2 h-2 bg-[#ef4444]" aria-hidden="true" />{displayName(p.b)}</span>
-                                                        </span>
-                                                    </Link>
-                                                );
-                                            })}
-                                        </>
+        <>
+            {section('Comparisons', 'pairs', view.pairs.length, res.pairs.length)}
+            {view.pairs.map((p) => {
+                const id = `p-${p.href}`;
+                return (
+                    <Link key={id} href={p.href} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
+                        onClick={remember} onMouseEnter={hover(id)} className={rowClass(id)}>
+                        <span aria-hidden="true" className="shrink-0 flex">
+                            <span className="w-7 h-9 bg-p1" /><span className="w-7 h-9 bg-p2" />
+                        </span>
+                        <span className="grow min-w-0 leading-[1.35]">
+                            <span className="font-bold">{displayName(p.a)}</span> <span className="text-fg-secondary">vs</span> <span className="font-bold">{displayName(p.b)}</span>
+                        </span>
+                    </Link>
+                );
+            })}
+        </>
     ) : null;
 
     return (
-        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex justify-center md:items-start md:pt-[88px] md:px-4" onClick={closeSearch}>
+        <div data-look="page" data-tone="violet" className={`fixed inset-0 z-[100] bg-black/70 flex justify-center md:items-start md:pt-[88px] md:px-4 text-fg ${READ}`} onClick={closeSearch}>
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Search"
                 onClick={(e) => e.stopPropagation()}
                 onClickCapture={onPanelClick}
-                // Frosted like the phone nav bar (owner, 2026-12-05). One width, typing or not.
-                className="w-full h-[100dvh] md:h-auto md:max-h-[calc(100dvh-120px)] md:max-w-[960px] flex flex-col bg-[rgba(10,10,12,0.85)] md:bg-[rgba(17,17,20,0.78)] backdrop-blur-xl md:border md:border-line-strong"
+                // One width, typing or not.
+                className="w-full h-[100dvh] md:h-auto md:max-h-[calc(100dvh-120px)] md:max-w-[1040px] flex flex-col bg-surface-page md:border-2 md:border-line-strong"
             >
                 {/* Input */}
-                <div className="flex items-center gap-2 pl-4 pr-3 py-2.5 md:p-0 md:pl-5 md:pr-4 md:h-16 border-b border-line shrink-0">
-                    <div className="flex-1 min-w-0 flex items-center gap-2.5 md:gap-3.5 h-11 md:h-full px-3 md:px-0 bg-[rgba(17,17,20,0.6)] md:bg-transparent border border-line-strong md:border-0">
-                        <Search size={18} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 text-fg ${!index && !failed ? 'motion-safe:animate-pulse' : ''}`} />
+                <div className="flex items-center gap-2 pl-5 pr-3 py-2.5 md:p-0 md:pl-6 md:pr-5 md:h-[72px] border-b border-line shrink-0">
+                    <div className="flex-1 min-w-0 flex items-center gap-3 md:gap-4 h-[52px] md:h-full px-4 md:px-0 border-2 border-line focus-within:border-link md:border-0">
+                        <Search size={22} aria-hidden="true" className={`shrink-0 text-link ${!index && !failed ? 'motion-safe:animate-pulse' : ''}`} />
                         <input
                             ref={inputRef}
                             type="search"
@@ -295,45 +293,43 @@ const GlobalSearch: FC = () => {
                             data-form-type="other"
                             data-lpignore="true"
                             data-1p-ignore=""
-                            className="flex-1 min-w-0 h-full bg-transparent border-none outline-none text-ds-body md:text-ds-body-lg text-fg placeholder:text-fg-muted [&::-webkit-search-cancel-button]:hidden"
+                            className="flex-1 min-w-0 h-full bg-transparent border-none !outline-none text-[18px] md:text-[22px] text-fg placeholder:text-fg-secondary [&::-webkit-search-cancel-button]:hidden"
                             placeholder={wide ? 'Search handhelds, brands, chips, systems, guides' : 'Search handhelds, brands…'}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             onKeyDown={onKeyDown}
                         />
-                        {res?.readAs && <span className="hidden md:inline shrink-0 font-mono text-ds-caption text-fg-muted">read as “{res.readAs}”</span>}
+                        {res?.readAs && <span className={`hidden md:inline shrink-0 ${quiet}`}>read as “{res.readAs}”</span>}
                         {query && (
-                            <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label="Clear search" className={`md:hidden shrink-0 text-fg-muted hover:text-fg ${focus}`}>
-                                <X size={16} strokeWidth={1.5} aria-hidden="true" />
+                            <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label="Clear search" className="md:hidden shrink-0 -mr-2.5 w-11 h-11 flex items-center justify-center text-fg-secondary hover:text-fg">
+                                <X size={20} aria-hidden="true" />
                             </button>
                         )}
                     </div>
-                    <button type="button" onClick={closeSearch} className={`md:hidden h-11 px-2 font-mono text-ds-label text-fg-secondary hover:text-fg ${focus}`}>Cancel</button>
-                    <button type="button" onClick={closeSearch} className={`hidden md:block shrink-0 px-2 py-1 border border-line font-mono text-ds-caption text-fg-secondary hover:text-fg hover:border-fg-muted transition-colors ${focus}`}>Esc</button>
+                    <button type="button" onClick={closeSearch} className="md:hidden min-h-[44px] px-2 text-[17px] text-fg-secondary hover:text-fg">Cancel</button>
+                    <button type="button" onClick={closeSearch} className="hidden md:block shrink-0 px-3 min-h-[40px] border-2 border-line text-[16px] text-fg-secondary hover:text-fg hover:border-fg-secondary transition-colors">Esc</button>
                 </div>
 
                 {/* Filters and tabs stay put above the scrolling list */}
                 {q && res && total > 0 && view && (
                     <div className="shrink-0">
-                        {res.readAs && <p className="md:hidden px-4 pt-3 font-mono text-ds-caption text-fg-muted">Read as “{res.readAs}”</p>}
+                        {res.readAs && <p className={`md:hidden px-5 pt-3 ${quiet}`}>Read as “{res.readAs}”</p>}
 
                         {filterMode && (
-                            <div className="mx-4 md:mx-5 mt-3 md:mt-4 p-3 bg-surface-card md:bg-surface-raised border border-line">
-                                <div className={label}>Showing handhelds that</div>
-                                <div className="mt-2 flex flex-wrap gap-1.5">
-                                    {res.filters.map((f) => (
-                                        <span key={f.key} className="h-8 px-2.5 flex items-center font-mono text-ds-caption text-fg border border-fg-muted">{f.label}</span>
-                                    ))}
-                                </div>
+                            <div className="px-5 md:px-6 pt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                                <span className={quiet}>Showing handhelds that</span>
+                                {res.filters.map((f) => (
+                                    <span key={f.key} className="px-3 py-1 bg-band text-band-ink text-[17px] leading-[1.35] font-bold">{f.label}</span>
+                                ))}
                             </div>
                         )}
 
                         {counts.length > 2 && (
-                            <div role="tablist" aria-label="Result types" className="no-scrollbar flex gap-1 px-2 md:px-3 mt-2 border-b border-line overflow-x-auto">
+                            <div role="tablist" aria-label="Result types" className="flex flex-wrap gap-x-6 px-5 md:px-6 mt-1.5 border-b border-line">
                                 {counts.map((t) => (
                                     <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); inputRef.current?.focus(); }}
-                                        className={`-mb-px h-10 px-2.5 shrink-0 border-b-2 font-mono text-ds-caption transition-colors ${tab === t.key ? 'border-fg text-fg' : 'border-transparent text-fg-secondary hover:text-fg'} ${focus}`}>
-                                        {t.label} <span className="text-fg-muted">{t.n}</span>
+                                        className={`-mb-px min-h-[44px] border-b-4 text-[17px] transition-colors ${tab === t.key ? 'border-link text-fg font-bold' : 'border-transparent text-fg-secondary hover:text-fg'}`}>
+                                        {t.label} <span className="font-normal text-fg-secondary">{t.n}</span>
                                     </button>
                                 ))}
                             </div>
@@ -342,24 +338,23 @@ const GlobalSearch: FC = () => {
                     </div>
                 )}
                 <div ref={listRef} id="site-search-results" role="listbox" aria-label="Search results" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-                    {failed && <p className="px-5 py-8 text-center font-mono text-ds-caption text-status-error">Search is not working right now. Try again in a moment.</p>}
+                    {failed && <p className="px-5 py-10 text-center text-status-error">Search is not working right now. Try again in a moment.</p>}
 
                     {/* Before typing */}
                     {!q && !failed && (
-                        <div className="pb-5">
-                            <div className="px-4 md:px-5 pt-4 md:pt-5">
-                                <div className={`${label} mb-2.5`}>Jump to</div>
-                                <div className="grid grid-cols-2 md:grid-cols-5 pl-px pt-px">
+                        <div className="pb-6">
+                            <div className="px-5 md:px-6 pt-5 md:pt-6">
+                                <div className={`${heading} mb-3`}>Jump to</div>
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                                     {JUMPS.map((j) => {
                                         const id = `j-${j.href}`;
                                         const on = selected?.id === id;
                                         return (
-                                            <Link key={j.href} href={j.href} id={`ss-${id}`} data-id={id} role="option" aria-selected={on}
+                                            <Link key={j.href} href={j.href} id={`ss-${id}`} data-id={id} data-tone={j.tone} role="option" aria-selected={on}
                                                 onClick={() => closeSearch()} onMouseEnter={hover(id)}
-                                                className={`-ml-px -mt-px border border-line h-12 md:h-auto px-3 md:py-3.5 flex md:flex-col items-center md:items-start gap-2.5 transition-colors ${on ? 'bg-surface-raised' : 'hover:bg-surface-raised'} ${j.wide ? 'col-span-2 md:col-span-1' : ''} ${focus}`}>
-                                                <span className={`w-2 h-2 md:w-2.5 md:h-2.5 shrink-0 ${j.color}`} aria-hidden="true" />
-                                                <span className="text-ds-label md:text-ds-body text-fg">{j.name}</span>
-                                                <span className="hidden md:block font-mono text-ds-caption text-fg-muted">{j.sub}</span>
+                                                className={`flex flex-col justify-center min-h-[64px] md:min-h-[92px] px-3.5 py-2.5 text-band-ink border-[3px] ${on ? 'border-fg' : 'border-transparent'} ${j.tone === 'vs' ? 'bg-origin-border bg-[linear-gradient(105deg,var(--p1)_50%,var(--p2)_50%)]' : 'bg-band'} ${j.wide ? 'col-span-2 md:col-span-1' : ''}`}>
+                                                <span className="text-[18px] leading-[1.2] font-extrabold">{j.name}</span>
+                                                <span className="hidden md:block mt-1 text-[16px] leading-[1.3]">{j.sub}</span>
                                             </Link>
                                         );
                                     })}
@@ -367,22 +362,19 @@ const GlobalSearch: FC = () => {
                             </div>
 
                             {popular.length > 0 && (
-                                <div className="px-4 md:px-5 pt-5">
-                                    <div className={`${label} mb-1 md:mb-2.5`}>Popular handhelds</div>
-                                    <div className="md:grid md:grid-cols-4 md:pl-px md:pt-px">
+                                <div className="px-5 md:px-6 pt-6">
+                                    <div className={`${heading} mb-3`}>Popular handhelds</div>
+                                    <div className="border-t border-line md:border-0 md:grid md:grid-cols-4 md:gap-2">
                                         {popular.map((c) => {
                                             const id = `c-${c.slug}`;
                                             const on = selected?.id === id;
                                             return (
                                                 <Link key={c.slug} href={`/consoles/${c.slug}`} id={`ss-${id}`} data-id={id} role="option" aria-selected={on}
                                                     onClick={() => closeSearch()} onMouseEnter={hover(id)}
-                                                    className={`flex md:flex-col items-center md:items-stretch gap-3 md:gap-2.5 h-14 md:h-auto md:p-3 border-b md:border md:-ml-px md:-mt-px border-line transition-colors ${on ? 'md:bg-surface-raised' : 'md:hover:bg-surface-raised'} ${focus}`}>
-                                                    <span className="md:hidden"><Thumb c={c} size="sm" /></span>
-                                                    <span className="hidden md:flex relative h-16 bg-surface-raised items-center justify-center overflow-hidden">
-                                                        {c.image ? <Image src={c.image} alt="" fill sizes="160px" className="object-contain p-1.5" /> : null}
-                                                    </span>
-                                                    <span className="flex-1 md:flex-none min-w-0 text-ds-body text-fg truncate">{displayName(c)}</span>
-                                                    {c.price && <span className="font-mono text-ds-caption text-fg-secondary">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
+                                                    className={`flex md:flex-col items-center md:items-stretch gap-4 md:gap-0 py-2 md:py-0 border-b md:border-b-0 border-line transition-colors md:bg-surface-card ${on ? 'md:bg-surface-raised' : 'md:hover:bg-surface-raised'}`}>
+                                                    <Tile src={c.image} kind={c.kind} sizes="230px" pad="p-1.5 md:p-3" className="w-14 h-14 md:w-full md:h-[110px] shrink-0" />
+                                                    <span className="grow min-w-0 md:px-4 md:pt-3 font-bold leading-[1.3]">{displayName(c)}</span>
+                                                    {c.price && <span className={`shrink-0 md:px-4 md:pt-0.5 md:pb-3.5 ${quiet}`}>{from(c)}</span>}
                                                 </Link>
                                             );
                                         })}
@@ -390,27 +382,24 @@ const GlobalSearch: FC = () => {
                                 </div>
                             )}
 
-                            <div className="px-4 md:px-5 pt-5 grid md:grid-cols-2 gap-5 md:gap-6">
+                            <div className="px-5 md:px-6 pt-6 grid md:grid-cols-2 gap-6 md:gap-10">
                                 <div>
-                                    <div className={`${label} mb-2.5`}>Try typing</div>
-                                    <div className="flex flex-wrap gap-1.5">
+                                    <div className={`${heading} mb-3`}>Try typing</div>
+                                    <div className="flex flex-wrap gap-2">
                                         {TRIES.map((t) => (
-                                            <button key={t} type="button" onClick={() => { setQuery(t); inputRef.current?.focus(); }}
-                                                className={`h-9 md:h-8 px-2.5 font-mono text-ds-caption text-fg-secondary border border-line hover:border-fg-muted hover:text-fg transition-colors ${focus}`}>
-                                                {t}
-                                            </button>
+                                            <button key={t} type="button" onClick={() => { setQuery(t); inputRef.current?.focus(); }} className="min-h-[44px] px-3.5 border-2 border-line text-[17px] text-fg-secondary hover:border-fg-secondary hover:text-fg transition-colors">{t}</button>
                                         ))}
                                     </div>
                                 </div>
                                 {recent.length > 0 && (
                                     <div>
-                                        <div className={`${label} mb-1`}>Your recent searches</div>
+                                        <div className={`${heading} mb-1`}>Your recent searches</div>
                                         {recent.map((r) => (
-                                            <div key={r} className="flex items-center gap-2.5 text-ds-body text-fg-secondary">
-                                                <Clock size={14} strokeWidth={1.5} className="text-fg-muted shrink-0" aria-hidden="true" />
-                                                <button type="button" onClick={() => { setQuery(r); inputRef.current?.focus(); }} className={`flex-1 text-left h-11 md:h-8 hover:text-fg truncate ${focus}`}>{r}</button>
-                                                <button type="button" onClick={() => removeRecent(r)} aria-label={`Remove ${r} from recent searches`} className={`w-11 h-11 md:w-8 md:h-8 flex items-center justify-center text-fg-muted hover:text-fg ${focus}`}>
-                                                    <X size={14} strokeWidth={1.5} aria-hidden="true" />
+                                            <div key={r} className="flex items-center gap-3">
+                                                <Clock size={18} className="text-fg-secondary shrink-0" aria-hidden="true" />
+                                                <button type="button" onClick={() => { setQuery(r); inputRef.current?.focus(); }} className="grow min-w-0 min-h-[44px] text-left text-link hover:text-fg truncate">{r}</button>
+                                                <button type="button" onClick={() => removeRecent(r)} aria-label={`Remove ${r} from recent searches`} className="w-11 h-11 shrink-0 flex items-center justify-center text-fg-secondary hover:text-fg">
+                                                    <X size={18} aria-hidden="true" />
                                                 </button>
                                             </div>
                                         ))}
@@ -421,197 +410,176 @@ const GlobalSearch: FC = () => {
                     )}
 
                     {/* Typing */}
-                    {q && !failed && !index && <p className="px-5 py-8 text-center font-mono text-ds-caption text-fg-muted">Loading…</p>}
+                    {q && !failed && !index && <p className="px-5 py-10 text-center text-fg-secondary">Loading…</p>}
                     {q && res && total === 0 && (
-                        <div className="px-5 py-10 text-center">
-                            <p className="text-ds-body text-fg-secondary">Nothing matches “{q}”.</p>
-                            <p className="mt-1 font-mono text-ds-caption text-fg-muted">Try a brand, a chip, or something like “ps2 under 200”.</p>
+                        <div className="px-5 py-12 text-center">
+                            <p className="text-[20px] font-bold">Nothing matches “{q}”.</p>
+                            <p className="mt-1 text-fg-secondary">Try a brand, a chip, or something like “ps2 under 200”.</p>
                         </div>
                     )}
 
                     {q && res && total > 0 && view && (
-                        <>
-                            <div className="flex">
-                                <div className={`flex-1 min-w-0 pb-3 ${showPreview ? 'lg:border-r lg:border-line' : ''}`}>
-                                    {res.versus && pairsBlock}
-                                    {view.consoles.length > 0 && (
-                                        <>
-                                            {section('Handhelds', 'consoles', view.consoles.length, res.consoles.length)}
-                                            {view.consoles.map(({ c }) => {
-                                                const id = `c-${c.slug}`;
-                                                return (
-                                                    <Link key={id} href={`/consoles/${c.slug}`} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
-                                                        onClick={remember} onMouseEnter={hover(id)} className={rowClass(id)}>
-                                                        <Thumb c={c} size="sm" />
-                                                        <span className="flex-1 min-w-0">
-                                                            <span className={`block text-ds-body truncate ${selected?.id === id ? 'text-fg' : 'text-fg-secondary'}`}>{displayName(c)}</span>
-                                                            <span className="block mt-0.5 font-mono text-ds-caption text-fg-muted truncate">{consoleMeta(c, res.system)}</span>
-                                                        </span>
-                                                        {c.price && <span className="font-mono text-ds-caption text-fg-secondary">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
-                                                    </Link>
-                                                );
-                                            })}
-                                        </>
-                                    )}
-
-                                    {view.brands.length > 0 && (
-                                        <>
-                                            {section(view.brands.length > 1 ? 'Brands' : 'Brand', 'brands', view.brands.length, res.brands.length)}
-                                            {view.brands.map((b) => {
-                                                const id = `b-${b.slug}`;
-                                                return (
-                                                    <Link key={id} href={`/fabricators/${b.slug}`} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
-                                                        onClick={remember} onMouseEnter={hover(id)} className={rowClass(id)}>
-                                                        <span className="relative w-11 h-11 shrink-0 bg-surface-raised border border-line flex items-center justify-center overflow-hidden">
-                                                            {b.image ? <Image src={b.image} alt="" fill sizes="44px" className="object-contain p-1.5" />
-                                                                : <span className="font-pixel text-ds-caption text-[#34d399]">{b.name.slice(0, 1)}</span>}
-                                                        </span>
-                                                        <span className="flex-1 min-w-0">
-                                                            <span className="block text-ds-body text-fg-secondary truncate">{b.name}</span>
-                                                            <span className="block mt-0.5 font-mono text-ds-caption text-fg-muted">{b.count} handheld{b.count === 1 ? '' : 's'}</span>
-                                                        </span>
-                                                    </Link>
-                                                );
-                                            })}
-                                        </>
-                                    )}
-
-                                    {!res.versus && pairsBlock}
-                                    {view.guides.length > 0 && (
-                                        <>
-                                            {section('Guides', 'guides', view.guides.length, res.guides.length)}
-                                            {view.guides.map((g) => {
-                                                const id = `g-${g.href}`;
-                                                return (
-                                                    <Link key={id} href={g.href} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
-                                                        onClick={remember} onMouseEnter={hover(id)} className={`${rowClass(id)} !py-2.5 text-ds-body text-fg-secondary`}>
-                                                        <span className={`w-2 h-2 shrink-0 ${g.kind === 'best' ? 'bg-[#facc15]' : 'bg-[#fb923c]'}`} aria-hidden="true" />
-                                                        <span className="flex-1 min-w-0 truncate">{g.title}</span>
-                                                        <ArrowRight size={14} strokeWidth={1.5} className="shrink-0 text-fg-muted" aria-hidden="true" />
-                                                    </Link>
-                                                );
-                                            })}
-                                        </>
-                                    )}
-                                </div>
-
-                                {/* Preview of the highlighted row (wide screens) */}
-                                {showPreview && preview && (
-                                    <aside aria-label={`${displayName(preview)} at a glance`} className={aside}>
-                                        <Thumb c={preview} size="lg" />
-                                        <div>
-                                            <div className="font-mono text-ds-caption text-fg-muted">{[preview.brand, preview.shape?.toLowerCase()].filter(Boolean).join(' · ')}</div>
-                                            <div className="mt-1 text-ds-heading text-fg">{displayName(preview)}</div>
-                                            <div className="mt-1 font-mono text-ds-caption text-fg-secondary">
-                                                {[preview.price ? `From $${preview.price}` : null, preview.configs > 1 ? `${preview.configs} configurations` : null].filter(Boolean).join(' · ')}
-                                            </div>
-                                        </div>
-                                        <dl className="grid grid-cols-2 pl-px pt-px">
-                                            {[
-                                                // A system the search asked about comes first, with its grade.
-                                                res.system && preview.emu[res.system] !== undefined
-                                                    ? { k: SYSTEM_LABELS[res.system], v: GRADE_LABELS[preview.emu[res.system]!], g: preview.emu[res.system]! } : null,
-                                                playsUpTo(preview) ? { k: 'Plays well up to', v: playsUpTo(preview)! } : null,
-                                                preview.chips[0] ? { k: 'Chip', v: preview.chips[0] } : null,
-                                                preview.screen ? { k: 'Screen', v: `${preview.screen} inch` } : null,
-                                                preview.os ? { k: 'Software', v: preview.os } : null,
-                                            ].filter(Boolean).slice(0, 4).map((x) => (
-                                                <div key={x!.k} className="-ml-px -mt-px border border-line px-3 py-2.5">
-                                                    <dt className="font-mono text-ds-caption text-fg-muted">{x!.k}</dt>
-                                                    <dd className={`mt-0.5 text-ds-body truncate ${'g' in x! ? gradeClass((x as any).g) : 'text-fg'}`}>{x!.v}</dd>
-                                                </div>
-                                            ))}
-                                        </dl>
-                                        <div className="flex gap-2">
-                                            <Link href={`/consoles/${preview.slug}`} onClick={remember} className={`flex-1 h-11 flex items-center justify-center bg-violet-600 hover:bg-violet-500 text-white font-mono text-ds-label transition-colors ${focus}`}>
-                                                Open page
-                                            </Link>
-                                            <Link href={compareHref(preview.slug)} onClick={remember} className={`flex-1 h-11 flex items-center justify-center border border-fg-muted text-fg hover:bg-fg hover:text-surface-page font-mono text-ds-label transition-colors ${focus}`}>
-                                                Compare in VS
-                                            </Link>
-                                        </div>
-                                    </aside>
+                        <div className="flex">
+                            <div className={`flex-1 min-w-0 pb-4 ${showPreview ? 'lg:border-r lg:border-line' : ''}`}>
+                                {res.versus && pairsBlock}
+                                {view.consoles.length > 0 && (
+                                    <>
+                                        {section('Handhelds', 'consoles', view.consoles.length, res.consoles.length)}
+                                        {view.consoles.map(({ c }) => {
+                                            const id = `c-${c.slug}`;
+                                            return (
+                                                <Link key={id} href={`/consoles/${c.slug}`} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
+                                                    onClick={remember} onMouseEnter={hover(id)} className={rowClass(id)}>
+                                                    <Thumb c={c} />
+                                                    <span className="flex-1 min-w-0">
+                                                        <span className="block font-bold leading-[1.3]">{displayName(c)}</span>
+                                                        <span className={`block ${quiet}`}>{consoleMeta(c, res.system)}</span>
+                                                    </span>
+                                                    {c.price && <span className="shrink-0 text-[17px]">{from(c)}</span>}
+                                                </Link>
+                                            );
+                                        })}
+                                    </>
                                 )}
 
-                                {showPreview && shown?.b && (() => {
-                                    const b = shown.b!;
-                                    const prices = brandConsoles.map((c) => c.price).filter((x): x is number => !!x);
-                                    const lo = prices.length ? Math.min(...prices) : null;
-                                    const hi = prices.length ? Math.max(...prices) : null;
-                                    return (
-                                        <aside aria-label={`${b.name} at a glance`} className={aside}>
-                                            <span className="relative w-full h-[120px] bg-surface-raised border border-line flex items-center justify-center overflow-hidden">
-                                                {b.image ? <Image src={b.image} alt="" fill sizes="340px" className="object-contain p-6" />
-                                                    : <span className="font-pixel text-ds-title text-[#34d399]">{b.name.slice(0, 1)}</span>}
-                                            </span>
-                                            <div>
-                                                <div className="font-mono text-ds-caption text-fg-muted">Brand</div>
-                                                <div className="mt-1 text-ds-heading text-fg">{b.name}</div>
-                                                <div className="mt-1 font-mono text-ds-caption text-fg-secondary">
-                                                    {[`${b.count} handheld${b.count === 1 ? '' : 's'}`, lo === null ? null : lo === hi ? `$${lo}` : `$${lo} to $${hi}`].filter(Boolean).join(' · ')}
-                                                </div>
-                                            </div>
-                                            <div className="border border-line">
-                                                {brandConsoles.slice(0, 3).map((c) => (
-                                                    <Link key={c.slug} href={`/consoles/${c.slug}`} onClick={remember} className={`flex items-center gap-3 px-3 py-2 border-b border-line last:border-b-0 hover:bg-surface-raised transition-colors ${focus}`}>
-                                                        <Thumb c={c} size="sm" />
-                                                        <span className="flex-1 min-w-0 text-ds-body text-fg-secondary truncate">{c.name}</span>
-                                                        {c.price && <span className="font-mono text-ds-caption text-fg-muted">{c.configs > 1 ? 'From ' : ''}${c.price}</span>}
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                            <Link href={`/fabricators/${b.slug}`} onClick={remember} className={mainBtn}>Open brand page</Link>
-                                        </aside>
-                                    );
-                                })()}
-
-                                {showPreview && shown?.p && (
-                                    <aside aria-label="Comparison at a glance" className={aside}>
-                                        <div className="grid grid-cols-2 pl-px pt-px">
-                                            {[{ c: shown.p.a, line: 'bg-[#3b82f6]' }, { c: shown.p.b, line: 'bg-[#ef4444]' }].map(({ c, line }) => (
-                                                <div key={c.slug} className="-ml-px -mt-px border border-line">
-                                                    <div className={`h-0.5 ${line}`} aria-hidden="true" />
-                                                    <div className="p-3 flex flex-col gap-2">
-                                                        <span className="relative h-20 bg-surface-raised flex items-center justify-center overflow-hidden">
-                                                            {c.image ? <Image src={c.image} alt="" fill sizes="160px" className="object-contain p-1.5" /> : <span className="font-pixel text-ds-caption text-fg-muted">{c.name.slice(0, 1)}</span>}
-                                                        </span>
-                                                        <span className="text-ds-body text-fg leading-tight">{displayName(c)}</span>
-                                                        <span className="font-mono text-ds-caption text-fg-secondary">{c.price ? `From $${c.price}` : 'Price unknown'}</span>
-                                                        {playsUpTo(c) && <span className="font-mono text-ds-caption text-fg-muted">Plays up to <span className="text-fg-secondary">{playsUpTo(c)}</span></span>}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <Link href={shown.p.href} onClick={remember} className={mainBtn}>Open comparison</Link>
-                                    </aside>
+                                {view.brands.length > 0 && (
+                                    <>
+                                        {section(view.brands.length > 1 ? 'Brands' : 'Brand', 'brands', view.brands.length, res.brands.length)}
+                                        {view.brands.map((b) => {
+                                            const id = `b-${b.slug}`;
+                                            return (
+                                                <Link key={id} href={`/fabricators/${b.slug}`} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
+                                                    onClick={remember} onMouseEnter={hover(id)} className={rowClass(id)}>
+                                                    <span data-tone="mint" className="w-14 h-14 p-1.5 shrink-0 bg-band"><BrandLogo logo={b.image} name={b.name} sizes="56px" plain /></span>
+                                                    <span className="flex-1 min-w-0">
+                                                        <span className="block font-bold leading-[1.3]">{b.name}</span>
+                                                        <span className={`block ${quiet}`}>{b.count} handheld{b.count === 1 ? '' : 's'}</span>
+                                                    </span>
+                                                </Link>
+                                            );
+                                        })}
+                                    </>
                                 )}
 
-                                {showPreview && shown?.g && (
-                                    <aside aria-label={`${shown.g.title} at a glance`} className={aside}>
-                                        <span className="relative w-full h-[120px] bg-surface-raised border border-line flex items-center justify-center overflow-hidden">
-                                            {shown.g.image ? <Image src={shown.g.image} alt="" fill sizes="340px" className="object-contain p-4" />
-                                                : <span className="font-pixel text-ds-caption text-[#facc15]">Best of</span>}
-                                        </span>
-                                        <div>
-                                            <div className="font-mono text-ds-caption text-fg-muted">{shown.g.kind === 'best' ? 'Best of list' : 'Article'}</div>
-                                            <div className="mt-1 text-ds-heading text-fg leading-snug">{shown.g.title}</div>
-                                            {shown.g.blurb && <p className="mt-2 text-ds-body text-fg-secondary line-clamp-4">{shown.g.blurb}</p>}
-                                        </div>
-                                        <Link href={shown.g.href} onClick={remember} className={mainBtn}>{shown.g.kind === 'best' ? 'Open the list' : 'Read the article'}</Link>
-                                    </aside>
+                                {!res.versus && pairsBlock}
+                                {view.guides.length > 0 && (
+                                    <>
+                                        {section('Guides', 'guides', view.guides.length, res.guides.length)}
+                                        {view.guides.map((g) => {
+                                            const id = `g-${g.href}`;
+                                            return (
+                                                <Link key={id} href={g.href} id={`ss-${id}`} data-id={id} role="option" aria-selected={selected?.id === id}
+                                                    onClick={remember} onMouseEnter={hover(id)} className={rowClass(id)}>
+                                                    <span className="flex-1 min-w-0 font-bold leading-[1.3]">{g.title}</span>
+                                                    <ArrowRight size={20} className="shrink-0 text-fg-secondary" aria-hidden="true" />
+                                                </Link>
+                                            );
+                                        })}
+                                    </>
                                 )}
                             </div>
-                        </>
+
+                            {/* Preview of the highlighted row (wide screens) */}
+                            {showPreview && preview && (
+                                <aside aria-label={`${displayName(preview)} at a glance`} className={aside}>
+                                    <Tile src={preview.image} kind={preview.kind} sizes="350px" pad="p-5" className="w-full h-[170px]" />
+                                    <div>
+                                        <div className={asideTitle}>{displayName(preview)}</div>
+                                        <div className={`mt-1 ${quiet}`}>
+                                            {[preview.price ? `From ${money(preview.price)}` : null, preview.configs > 1 ? `${preview.configs} versions` : null, preview.shape?.toLowerCase()].filter(Boolean).join(', ')}
+                                        </div>
+                                    </div>
+                                    <dl className="grid grid-cols-2 border-t border-l border-line">
+                                        {[
+                                            // A system the search asked about comes first, with its grade.
+                                            res.system && preview.emu[res.system] !== undefined
+                                                ? { k: SYSTEM_LABELS[res.system], v: GRADE_LABELS[preview.emu[res.system]!], g: preview.emu[res.system]! } : null,
+                                            playsUpTo(preview) ? { k: 'Plays well up to', v: playsUpTo(preview)! } : null,
+                                            preview.chips[0] ? { k: 'Chip', v: preview.chips[0] } : null,
+                                            preview.screen ? { k: 'Screen', v: `${preview.screen} inch` } : null,
+                                            preview.os ? { k: 'Software', v: preview.os.split(' / ').map(osLabel).join(' / ') } : null,
+                                        ].filter(Boolean).slice(0, 4).map((x) => (
+                                            <div key={x!.k} className="border-r border-b border-line px-3.5 py-2.5">
+                                                <dt className={quiet}>{x!.k}</dt>
+                                                <dd className={`font-bold leading-[1.3] break-words ${'g' in x! ? gradeClass((x as any).g) : ''}`}>{x!.v}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <div className="flex flex-col gap-2.5">
+                                        <Link href={`/consoles/${preview.slug}`} onClick={remember} className={button.main}>Open page</Link>
+                                        <Link href={compareHref(preview.slug)} onClick={remember} className={button.line}>Compare in VS</Link>
+                                    </div>
+                                </aside>
+                            )}
+
+                            {showPreview && shown?.b && (() => {
+                                const b = shown.b!;
+                                const prices = brandConsoles.map((c) => c.price).filter((x): x is number => !!x);
+                                const lo = prices.length ? Math.min(...prices) : null;
+                                const hi = prices.length ? Math.max(...prices) : null;
+                                return (
+                                    <aside aria-label={`${b.name} at a glance`} className={aside}>
+                                        <span data-tone="mint" className="flex items-center justify-center w-full h-[130px] p-7 bg-band"><BrandLogo key={b.slug} logo={b.image} name={b.name} sizes="350px" /></span>
+                                        <div>
+                                            <div className={asideTitle}>{b.name}</div>
+                                            <div className={`mt-1 ${quiet}`}>
+                                                {[`${b.count} handheld${b.count === 1 ? '' : 's'}`, lo === null ? null : lo === hi ? money(lo) : `${money(lo)} to ${money(hi!)}`].filter(Boolean).join(', ')}
+                                            </div>
+                                        </div>
+                                        <div className="border-t border-line">
+                                            {brandConsoles.slice(0, 3).map((c) => (
+                                                <Link key={c.slug} href={`/consoles/${c.slug}`} onClick={remember} className="flex items-center gap-3.5 py-2 border-b border-line hover:bg-surface-raised transition-colors">
+                                                    <Thumb c={c} />
+                                                    <span className="flex-1 min-w-0 font-bold leading-[1.3]">{c.name}</span>
+                                                    {c.price && <span className="shrink-0 text-[17px]">{from(c)}</span>}
+                                                </Link>
+                                            ))}
+                                        </div>
+                                        <Link href={`/fabricators/${b.slug}`} onClick={remember} className={button.main}>Open brand page</Link>
+                                    </aside>
+                                );
+                            })()}
+
+                            {showPreview && shown?.p && (
+                                <aside aria-label="Comparison at a glance" className={aside}>
+                                    <div className="grid grid-cols-2">
+                                        {[{ c: shown.p.a, half: '!bg-p1' }, { c: shown.p.b, half: '!bg-p2' }].map(({ c, half }) => (
+                                            <div key={c.slug} className="flex flex-col bg-surface-card">
+                                                <Tile src={c.image} sizes="180px" pad="p-3" className={`w-full h-[130px] ${half}`} />
+                                                <div className="p-3.5 flex flex-col gap-1">
+                                                    <span className="font-bold leading-[1.25]">{displayName(c)}</span>
+                                                    <span className="text-[17px]">{c.price ? `From ${money(c.price)}` : 'Price unknown'}</span>
+                                                    {playsUpTo(c) && <span className={quiet}>Plays up to {playsUpTo(c)}</span>}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <Link href={shown.p.href} onClick={remember} className={button.main}>Open comparison</Link>
+                                </aside>
+                            )}
+
+                            {showPreview && shown?.g && (
+                                <aside aria-label={`${shown.g.title} at a glance`} className={aside}>
+                                    {shown.g.image && <span data-tone="peach" className="block"><Tile src={shown.g.image} sizes="350px" pad="p-5" className="w-full h-[150px]" /></span>}
+                                    <div>
+                                        <div className={quiet}>{shown.g.kind === 'best' ? 'Best of list' : 'Article'}</div>
+                                        <div className={`mt-1 ${asideTitle}`}>{shown.g.title}</div>
+                                        {shown.g.blurb && <p className="mt-2 text-[17px] leading-[1.45]">{shown.g.blurb}</p>}
+                                    </div>
+                                    <Link href={shown.g.href} onClick={remember} className={button.main}>{shown.g.kind === 'best' ? 'Open the list' : 'Read the article'}</Link>
+                                </aside>
+                            )}
+                        </div>
                     )}
                 </div>
 
                 {/* Key hints (keyboards only) */}
-                <div className="hidden md:flex shrink-0 h-10 items-center gap-4 px-5 border-t border-line font-mono text-ds-caption text-fg-muted">
-                    <span><span className="text-fg-secondary">↑ ↓</span> move</span>
-                    <span><span className="text-fg-secondary">↵</span> open</span>
-                    {q && <span><span className="text-fg-secondary">Tab</span> compare in VS</span>}
+                <div className={`hidden md:flex shrink-0 min-h-[46px] items-center gap-6 px-6 border-t border-line ${quiet}`}>
+                    <span><b className="text-fg">↑ ↓</b> move</span>
+                    <span><b className="text-fg">↵</b> open</span>
+                    {q && <span><b className="text-fg">Tab</b> compare in VS</span>}
                     <span className="flex-1" />
-                    <span><span className="text-fg-secondary">Ctrl K</span> or <span className="text-fg-secondary">/</span> opens search anywhere</span>
+                    <span><b className="text-fg">Ctrl K</b> or <b className="text-fg">/</b> opens search anywhere</span>
                 </div>
             </div>
         </div>
