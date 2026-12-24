@@ -1,4 +1,5 @@
 import { logEvent } from '../analytics/events';
+import { previousPage } from '../analytics/previous-page';
 
 /**
  * Awards page counting, in two places:
@@ -50,10 +51,13 @@ export function awardsSource(): string {
     try {
         const utm = new URLSearchParams(window.location.search).get('utm_source');
         if (utm) return utm.toLowerCase().slice(0, 40);
-        if (!document.referrer) return 'Typed or shared link';
-        const ref = new URL(document.referrer);
-        if (ref.host !== window.location.host) return ref.host.replace(/^www\./, '').slice(0, 60);
-        const p = ref.pathname;
+        let p = previousPage();
+        if (!p) {
+            if (!document.referrer) return 'Typed or shared link';
+            const ref = new URL(document.referrer);
+            if (ref.host !== window.location.host) return ref.host.replace(/^www\./, '').slice(0, 60);
+            p = ref.pathname;
+        }
         if (p === '/') return 'Homepage';
         if (p === '/news') return 'News & Guides list';
         if (p.startsWith('/news/')) return 'An article';

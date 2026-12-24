@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import ReturnVisitCounter from "@/components/analytics/ReturnVisitCounter";
+import PageMemory from "@/components/analytics/PageMemory";
 import { pressStart, geist, geistMono, shareTechMono } from "./fonts";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -136,6 +137,8 @@ export default async function RootLayout({
         <OutboundClickTracker />
         {/* New vs returning: keeps only the date of the last visit in the browser, no id. */}
         <ReturnVisitCounter />
+        {/* The last page on this site, in memory only: where awards visitors came from. */}
+        <PageMemory />
         {/* GoatCounter counts production only, so visits to preview deployments stay out. */}
         {process.env.VERCEL_ENV === 'production' && (
           <Script
