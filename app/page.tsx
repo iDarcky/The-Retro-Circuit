@@ -1,6 +1,6 @@
 export const revalidate = false;
 
-import LandingPage from '@/components/landing/LandingPage';
+import LandingPage from '@/components/landing/ideas/IdeasPage';
 
 export const metadata = {
   alternates: { canonical: '/' },
