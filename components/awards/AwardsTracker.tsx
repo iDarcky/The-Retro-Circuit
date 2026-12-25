@@ -8,8 +8,8 @@ import { awardsSource, logAwards, trackAwards } from "../../lib/awards/track";
  * - GoatCounter: one event the first time each milestone slide is mostly on screen.
  * - site_events (`awards`, read by the admin Insights "Awards page" box): one `open` with where
  *   the visitor came from, one `slide` the first time each slide is half on screen (its place,
- *   1 to the number of slides), and a `leave` when the tab is hidden or closed, with the time
- *   spent and the furthest slide reached.
+ *   1 to the number of slides), and a `leave` when the tab is hidden or closed or they go on to
+ *   another page here, with the time spent and the furthest slide reached.
  * Also opens a shared link (…/awards/2026#best-value) at its slide.
  */
 export function AwardsTracker({ milestones }: { milestones: string[] }) {
@@ -42,6 +42,7 @@ export function AwardsTracker({ milestones }: { milestones: string[] }) {
 
     if (!("IntersectionObserver" in window)) {
       return () => {
+        leave();
         document.removeEventListener("visibilitychange", onHidden);
         window.removeEventListener("pagehide", leave);
       };
@@ -67,6 +68,7 @@ export function AwardsTracker({ milestones }: { milestones: string[] }) {
     );
     slides.forEach((el) => io.observe(el));
     return () => {
+      leave();
       io.disconnect();
       document.removeEventListener("visibilitychange", onHidden);
       window.removeEventListener("pagehide", leave);
