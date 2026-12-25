@@ -3,8 +3,9 @@ import { fetchLatestConsoles } from '../../app/actions/latest';
 import { pairKey } from '../../lib/arena/indexable';
 import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
 import { photoMeta } from '../../lib/images/photo-meta';
+import { fetchHandhelds } from '../../lib/players/handhelds';
 import { type ConsoleDetails } from '../../lib/types/domain';
-import { LINEUP_SPECS, type HomeData, type HomeDevice, type LineupDevice } from './home-types';
+import { LINEUP_SPECS, type HomeData, type HomeDevice, type LineupDevice, type ShelfItem } from './home-types';
 
 /** The handhelds in the line-up at the top of the page: well known, spread over every price, and
  *  with a photo that shows on a dark page. One that loses a spec or its photo drops out. */
@@ -25,6 +26,16 @@ const HOME_PAIRS: [string, string][] = [
     ['anbernic-rg-35xxsp', 'miyoo-flip'],
     ['analogue-pocket', 'ayaneo-pocket-dmg'],
     ['asus-rog-ally', 'valve-steam-deck-oled'],
+];
+
+/** The example shelf that hints at profiles: photos with nothing behind them, in five colours and
+ *  shapes, each with a game it runs well. One that leaves the catalogue drops off. */
+const SHELF: { slug: string; label: string; beat: string; phone?: boolean }[] = [
+    { slug: 'miyoo-flip', label: 'Miyoo Flip', beat: 'Metroid Fusion', phone: true },
+    { slug: 'nintendo-3ds', label: 'Nintendo 3DS', beat: 'Ocarina of Time', phone: true },
+    { slug: 'nintendo-switch-oled', label: 'Switch OLED', beat: 'Hollow Knight', phone: true },
+    { slug: 'trimui-brick-hammer', label: 'Brick Hammer', beat: 'Pokémon Emerald' },
+    { slug: 'ayn-odin-3', label: 'Ayn Odin 3', beat: 'The Wind Waker' },
 ];
 
 const num = (v: unknown) => (typeof v === 'number' && v > 0 ? v : null);
@@ -59,6 +70,9 @@ export async function loadHomeData(): Promise<HomeData> {
         return { ...d, short, phone, meta: await photoMeta(d.image) } as LineupDevice;
     }));
 
+    const ids = new Map(all.map((c) => [c.slug, c.id]));
+    const stands = new Map((await fetchHandhelds(SHELF.flatMap(({ slug }) => ids.get(slug) ?? []))).map((h) => [h.slug, h]));
+
     const brands = new Map<string, string>();
     for (const { manufacturer: m } of all) if (m?.slug) brands.set(m.slug, m.name);
 
@@ -68,6 +82,10 @@ export async function loadHomeData(): Promise<HomeData> {
         newest: latest.map((c) => bySlug.get(c.slug) ?? toHomeDevice(c)),
         pairs: HOME_PAIRS.filter(([a, b]) => bySlug.has(a) && bySlug.has(b))
             .map(([a, b]) => ({ href: `/arena/${pairKey(a, b)}`, a: bySlug.get(a)!, b: bySlug.get(b)! })),
+        shelf: SHELF.flatMap(({ slug, label, beat, phone = false }): ShelfItem[] => {
+            const handheld = stands.get(slug);
+            return handheld?.photo ? [{ handheld, label, beat, phone }] : [];
+        }),
         guides: BEST_OF_COLLECTIONS.map((g) => ({ href: `/best/${g.slug}`, title: g.title })),
         brands: [...brands].map(([slug, name]) => ({ href: `/fabricators/${slug}`, name }))
             .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })),

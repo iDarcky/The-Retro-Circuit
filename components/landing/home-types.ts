@@ -1,4 +1,5 @@
 import type { PhotoMeta } from '../../lib/images/photo-meta';
+import type { Handheld } from '../../lib/players/types';
 
 /* Plain data shapes shared by the homepage's server loader and its client widgets. */
 
@@ -43,11 +44,21 @@ export interface HomePair {
     b: HomeDevice;
 }
 
+/** One handheld on the example shelf, with a game that was beaten on it. */
+export interface ShelfItem {
+    handheld: Handheld;
+    label: string;
+    beat: string;
+    /** Phones have room for three and the empty place. */
+    phone: boolean;
+}
+
 export interface HomeData {
     count: number;
     lineup: LineupDevice[];
     newest: HomeDevice[];
     pairs: HomePair[];
+    shelf: ShelfItem[];
     guides: { href: string; title: string }[];
     /** Brands with at least one published handheld, by name. */
     brands: { href: string; name: string }[];

@@ -24,3 +24,13 @@
 /* A row that starts on the page's column and runs off the right edge of the screen. */
 .home-rail { --edge: max(20px, calc((100% - 1360px) / 2 + 20px)); padding-inline: var(--edge); scroll-padding-inline: var(--edge); }
 @media (min-width: 1024px) { .home-rail { --edge: max(40px, calc((100% - 1360px) / 2 + 40px)); } }
+
+/* The example shelf: the profile's glass shelf (components/player/shelf.css), but all six places on
+ * one ledge on a computer. The rail's ends and screws move to the first and the last place. */
+.home-shelf a:hover .shelf-photo { transform: translateY(-8px); }
+@media (min-width: 1024px) {
+  .home-shelf.shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .home-shelf .shelf-pic { padding: 0 14px; }
+  .home-shelf > li:nth-child(n+2):nth-child(-n+5) .shelf-rail { border-left: 0; border-right: 0; }
+  .home-shelf > li:nth-child(n+2):nth-child(-n+5) .shelf-rail::before { content: none; }
+}

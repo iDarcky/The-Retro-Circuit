@@ -2,6 +2,7 @@ import Link from '../ui/HoverPrefetchLink';
 import { loadHomeData } from './home-data';
 import AwardsStrip from './AwardsStrip';
 import FinderStart from './FinderStart';
+import HomeShelf from './HomeShelf';
 import HomeVs from './HomeVs';
 import JustAdded from './JustAdded';
 import Lineup from './Lineup';
@@ -55,6 +56,8 @@ export default async function LandingPage() {
             </section>
 
             {data.pairs.length > 0 && <HomeVs pairs={data.pairs} />}
+
+            {data.shelf.length > 0 && <HomeShelf items={data.shelf} />}
 
             <div className={`${WIDE} pt-16 lg:pt-28 grid lg:grid-cols-2 gap-x-16 gap-y-14`}>
                 <section aria-labelledby="home-guides" data-tone="yellow">

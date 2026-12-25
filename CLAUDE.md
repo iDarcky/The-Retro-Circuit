@@ -80,7 +80,7 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
   band: it opens on the dark page with "Every handheld. Every spec." and the `Lineup`, handhelds standing on towers
   as tall as their price, screen, battery or weight. Which ones is `LINEUP` in `home-data.ts` (each needs all four
   specs and a photo that shows on dark). Then the newest as posters, the Finder's first question, one big VS and
-  its links, guides and brands.
+  its links, an example shelf that leads to making a profile (`HomeShelf`, items in `SHELF`), guides and brands.
 - **Consoles** keeps its filter panel on the left on computers. **VS Mode** keeps the arcade split and the
   Fight animation with its checkbox. The **Finder** keeps Bit as host and its answer colours.
 - Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand editors autosave
