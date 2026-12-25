@@ -12,7 +12,7 @@ export default function Guides({ guides }: { guides: HomeGuide[] }) {
     const [at, setAt] = useState(0);
     const item = guides[at].item ?? guides.find((g) => g.item)?.item;
     return (
-        <section aria-labelledby="home-guides" data-tone="yellow" className="cp-band bg-band text-band-ink">
+        <section aria-labelledby="home-guides" data-tone="yellow" className="cp-band hg-band bg-band text-band-ink">
             <div className={`${WIDE} hg`}>
                 <div className="hg-left">
                     <h2 id="home-guides" className="home-title">Buying guides</h2>

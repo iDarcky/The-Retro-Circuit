@@ -1,0 +1,68 @@
+.bk-switch { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 2px; padding: 6px; background: #000; }
+.bk-switch button { min-height: 44px; padding: 0 16px; font-weight: 700; color: #fff; background: #2b2a35; }
+.bk-switch button[aria-pressed="true"] { background: #fff; color: #17131f; }
+@media (max-width: 640px) { .bk-switch { grid-template-columns: 1fr 1fr; justify-content: stretch; } }
+
+/* Pixel worlds: one drawing per shelf, 480 by 270, three or four screen pixels to a pixel. */
+[data-back="world"] { --px: 3; }
+[data-back="world"] :is(.hs, .hf li, .hb-band) { background-image: var(--scene); background-repeat: repeat-x; background-position: 50% 100%; background-size: calc(480px * var(--px)) auto; image-rendering: pixelated; }
+[data-back="world"] .hs { transition: none; }
+[data-back="world"] :is([data-shelf="mix"], .hf li:nth-child(4)) { --scene: url(/home/meadow.png); background-color: #a5d8f7; }
+[data-back="world"] :is([data-shelf="new"], .hf li:nth-child(2), .hb-band) { --scene: url(/home/clouds.png); background-color: #b4dff2; --band-line: #a9c4d3; }
+[data-back="world"] :is([data-shelf="cheap"], .hf li:nth-child(5)) { --scene: url(/home/beach.png); background-color: #ffdf9a; }
+[data-back="world"] :is([data-shelf="originals"], .hf li:nth-child(1)) { --scene: url(/home/dots.png); background-color: #dfe8a3; }
+[data-back="world"] :is([data-shelf="power"], .hf li:nth-child(3)) { --scene: url(/home/city.png); background-color: #cdbcf5; }
+[data-back="world"] .home-chip { background: rgba(255, 255, 255, .6); }
+[data-back="world"] .home-chip[aria-pressed="true"] { background: var(--band-ink); }
+[data-back="world"] .hf li { --px: 2; }
+[data-back="world"] .hg-band { background: var(--surface-page); --band-ink: #f1eff6; --band-line: var(--line); }
+[data-back="world"] .hg-small { background: #b7e1fa; align-items: center; height: 58px; width: 84px; }
+[data-back="world"] .hb-band { --px: 2; background-position-y: calc(100% + 60px); background-color: #b4dff2; }
+[data-back="world"] .hb-band > div { padding-bottom: 240px; }
+@media (max-width: 1023px) {
+  [data-back="world"] .hf li { background-image: linear-gradient(90deg, rgba(255, 255, 255, .7) 45%, rgba(255, 255, 255, 0) 80%), var(--scene); background-size: auto, 960px auto; background-position: 0 0, 40% calc(100% + 40px); }
+}
+@media (min-width: 1024px) {
+  [data-back="world"] { --px: 4; }
+  [data-back="world"] .hf li, [data-back="world"] .hb-band { --px: 3; }
+  [data-back="world"] .hf li:nth-child(1) { background-position-x: 12%; }
+  [data-back="world"] .hf li:nth-child(5) { background-position-x: -20px; }
+  [data-back="world"] .hg-photo { margin-top: 28px; background: url(/home/meadow.png) 30% 100% / 1440px auto; image-rendering: pixelated; }
+  [data-back="world"] .hg-photo { align-items: flex-end; padding-bottom: 44px; }
+  [data-back="world"] .hb-band { background-position-y: calc(100% + 90px); }
+  [data-back="world"] .hb-band > div { padding-bottom: 420px; }
+}
+
+/* Studio light: the same colour, lit from the middle like a product photo. */
+[data-back="light"] .cp-band:not(.hv) { background-image: radial-gradient(70% 78% at 50% 56%, rgba(255, 255, 255, .92), rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, 0) 100%); }
+[data-back="light"] .hs { background-image: linear-gradient(rgba(255, 255, 255, 0) calc(100% - 90px), rgba(23, 19, 31, .07) calc(100% - 90px), rgba(23, 19, 31, 0)), radial-gradient(62% 74% at 50% 66%, #fff, rgba(255, 255, 255, .62) 42%, rgba(255, 255, 255, 0) 100%); }
+[data-back="light"] .hf li { background-image: radial-gradient(90% 46% at 50% 76%, #fff, rgba(255, 255, 255, 0) 100%); }
+[data-back="light"] .vs-half { background-image: radial-gradient(70% 70% at 50% 45%, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 100%); }
+[data-back="light"] .home-chip { background: rgba(255, 255, 255, .7); }
+[data-back="light"] .home-chip[aria-pressed="true"] { background: var(--band-ink); }
+
+/* Dark: the page stays dark, and the colour is light behind the handhelds. */
+[data-back="dark"] .cp-band:not(.hv) { background-color: #141318; color: #f1eff6; --lit: color-mix(in srgb, var(--glow) 62%, #fff), var(--glow) 30%, color-mix(in srgb, var(--glow) 45%, #141318) 62%, #141318 100%; }
+[data-back="dark"] .cp-band:not(.hv) > * { --band-ink: #f1eff6; }
+[data-back="dark"] [data-tone="violet"] { --glow: #8b5cf6; }
+[data-back="dark"] [data-tone="cyan"] { --glow: #16b8cc; }
+[data-back="dark"] [data-tone="yellow"] { --glow: #e8b20a; }
+[data-back="dark"] [data-tone="green"] { --glow: #8fb81e; }
+[data-back="dark"] [data-tone="mint"] { --glow: #1fb980; }
+[data-back="dark"] [data-tone="peach"] { --glow: #f58a34; }
+[data-back="dark"] [data-tone="blue"] { --glow: #3b93f5; }
+[data-back="dark"] .hs { background-image: radial-gradient(64% 50% at 50% 78%, var(--lit)); }
+[data-back="dark"] .hs-glass { background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.14) 62%, rgba(255,255,255,.66) 64%, rgba(255,255,255,.34)); }
+[data-back="dark"] .hs-ledge::before { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--under) - 38px); background: #141318; }
+[data-back="dark"] .hs-plus path { fill: #fff; }
+[data-back="dark"] .home-chip { background: #2b2a35; color: #fff; }
+[data-back="dark"] .home-chip[aria-pressed="true"] { background: #fff; color: #17131f; }
+[data-back="dark"] .hf li { background-image: radial-gradient(100% 46% at 50% 82%, var(--lit)); }
+[data-back="dark"] .hg-band { background-image: radial-gradient(34% 52% at 25% 62%, var(--lit)); }
+[data-back="dark"] .hb-band a { color: var(--band); }
+@media (max-width: 1023px) {
+  [data-back="dark"] .hf li { background-image: radial-gradient(46% 105% at 82% 50%, var(--lit)); }
+  [data-back="dark"] .hg-band { background-image: none; }
+  [data-back="dark"] .hg-small { background: var(--band); align-items: center; height: 58px; width: 84px; }
+  [data-back="light"] .hf li { background-image: radial-gradient(48% 110% at 80% 50%, #fff, rgba(255, 255, 255, 0) 100%); }
+}

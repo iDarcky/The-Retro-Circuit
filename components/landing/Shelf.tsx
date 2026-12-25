@@ -16,7 +16,7 @@ export default function Shelf({ shelves, count }: { shelves: ShelfSet[]; count: 
     const rail = useRef<HTMLDivElement>(null);
     const shelf = shelves[at];
     return (
-        <header data-tone={shelf.tone} className="cp-band hs bg-band text-band-ink">
+        <header data-shelf={shelf.id} data-tone={shelf.tone} className="cp-band hs bg-band text-band-ink">
             <div className={`${WIDE} pt-7 lg:pt-12`}>
                 <h1 className="font-extrabold tracking-[-0.045em] leading-[.95] text-[clamp(40px,13.4vw,72px)] lg:text-[clamp(68px,6.9vw,100px)]">Every handheld. <br className="lg:hidden" />Every spec.</h1>
                 <div className="mt-4 lg:mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-x-10 gap-y-5">
