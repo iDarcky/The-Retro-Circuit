@@ -11,7 +11,12 @@
  * sharp is imported lazily and every failure returns null, so a slow or odd file only costs
  * the page these extras (see lib/og/assets.ts for why). */
 
+import cutouts from './cutouts.json';
+
 export interface PhotoMeta {
+    /** Our own copy with the white background cut out (public/cutouts), shown in place of the photo.
+     *  Listed by photo address in cutouts.json, so a newly uploaded photo is simply used as it is. */
+    src?: string;
     /** Width divided by height of the part that is shown. */
     ratio: number;
     crop: { x: number; y: number; w: number; h: number };
@@ -28,6 +33,8 @@ const seen = new Map<string, Promise<PhotoMeta | null>>();
 /** Reads one photo. The answer is kept for the length of the build or function. */
 export function photoMeta(url: string | null | undefined): Promise<PhotoMeta | null> {
     if (!url || !/^https:\/\//.test(url)) return Promise.resolve(null);
+    const cut = (cutouts as Record<string, { src: string; width: number; height: number }>)[url];
+    if (cut) return Promise.resolve({ src: cut.src, ratio: cut.width / cut.height, crop: WHOLE, backdrop: 'clear', width: cut.width });
     let hit = seen.get(url);
     if (!hit) {
         hit = read(url).catch(() => null);

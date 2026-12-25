@@ -86,7 +86,8 @@ export async function ogPhoto(url: string | null | undefined, box: { width: numb
 /** A handheld's real photo for the profile card, cut to the handheld itself. Only see-through
  *  photos: a white square or a whole scene looks wrong standing on the ledge, so those are left out. */
 export async function ogShelfPhoto(photo: { url: string; meta: PhotoMeta | null } | null, box: { width: number; height: number }): Promise<OgImage | null> {
-    if (!photo?.meta || photo.meta.backdrop !== 'clear') return null;
+    // `src` is a file of the site itself, which the card can't read: the photo at `url` still has its background.
+    if (!photo?.meta || photo.meta.backdrop !== 'clear' || photo.meta.src) return null;
     try {
         const res = await fetch(photo.url, { signal: AbortSignal.timeout(8000) });
         if (!res.ok) return null;

@@ -18,7 +18,7 @@ export function CroppedPhoto({ url, meta, alt, eager = false }: { url: string; m
     return (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
-            src={url}
+            src={meta?.src ?? url}
             alt={alt}
             fetchPriority={eager ? 'high' : undefined}
             loading={eager ? undefined : 'lazy'}

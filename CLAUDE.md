@@ -75,6 +75,7 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
   to open); what goes in which box is `lib/consoles/spec-sheet.ts`, and every filled spec must stay reachable.
   Version cards list what differs (`lib/consoles/versions.ts`). `lib/images/photo-meta.ts` measures the photo at
   build time. Transparent PNG or WebP looks best; a scene keeps its own background.
+  Photos saved on white have a cut-out copy in `public/cutouts`, listed by photo address in `lib/images/cutouts.json`.
 - **Homepage** (`components/landing`, rebuilt 24 Dec 2026: "ugly, modernise it, you can change anything") has no
   band: it opens on the dark page with "Every handheld. Every spec." and the `Lineup`, handhelds standing on towers
   as tall as their price, screen, battery or weight. Which ones is `LINEUP` in `home-data.ts` (each needs all four
