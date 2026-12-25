@@ -1,32 +1,41 @@
 'use client';
 
 import Link from '../ui/HoverPrefetchLink';
+import Bit from '../brand/Bit';
+import { WIDE } from '../look/styles';
 import { logEvent } from '../../lib/analytics/events';
 import { QUESTIONS } from '../../lib/finder/questions';
-import { ANSWER_COLORS } from '../finder-v2/answer-colors';
+import type { HomeData } from './home-types';
+import Pic from './Pic';
 
 const FIRST = QUESTIONS[0];
+const TONES = ['violet', 'cyan', 'yellow', 'mint', 'peach'];
 
-/** The Finder's first question. An answer opens the Finder on question two, the same way its own
- *  first screen does (`answer` in FinderV2). */
-export default function FinderStart() {
+/** The Finder's first question, one coloured column per answer. An answer opens the Finder on question
+ *  two, the same way its own first screen does (`answer` in FinderV2). */
+export default function FinderStart({ photos }: { photos: HomeData['answers'] }) {
     return (
-        <ul className="grid gap-2">
-            {FIRST.options.map((o, i) => (
-                <li key={o.id}>
-                    <Link
-                        href={`/finder?profile=${o.id}${o.id === 'gift' ? '&tone_mode=gift' : ''}&step=q2`}
-                        onClick={() => logEvent('finder_answer', { step: 1, question: FIRST.id, answer: o.id })}
-                        className="group flex items-stretch min-h-[68px] bg-surface-raised hover:bg-line transition-colors"
-                    >
-                        <span aria-hidden="true" className={`shrink-0 w-14 lg:w-[68px] flex items-center justify-center font-pixel text-[18px] lg:text-[20px] leading-none text-black ${ANSWER_COLORS[i].bg}`}>{'ABCDEF'[i]}</span>
-                        <span className="self-center px-4 lg:px-5 py-2.5 leading-[1.3]">
-                            <span className="block text-[19px] lg:text-[21px] font-bold">{o.label}</span>
-                            <span className="block text-[17px] text-fg-secondary">{o.description}</span>
-                        </span>
-                    </Link>
-                </li>
-            ))}
-        </ul>
+        <section aria-labelledby="home-finder">
+            <div className={`${WIDE} pt-12 lg:pt-20 pb-8 lg:pb-12 flex items-end justify-between gap-6`}>
+                <div>
+                    <h2 id="home-finder" className="home-title">What best describes you?</h2>
+                    <p className="mt-3 lg:mt-5 text-[19px] lg:text-[22px] leading-[1.4] text-fg-secondary">Pick one. Seven more questions, and Bit finds three handhelds that fit.</p>
+                </div>
+                <span className="hidden lg:block shrink-0 -my-6"><Bit size={190} /></span>
+            </div>
+            <ul className="hf">
+                {FIRST.options.map((o, i) => {
+                    const photo = photos[o.id];
+                    return (
+                        <li key={o.id} data-tone={TONES[i]} className="cp-band bg-band text-band-ink">
+                            <Link href={`/finder?profile=${o.id}${o.id === 'gift' ? '&tone_mode=gift' : ''}&step=q2`} onClick={() => logEvent('finder_answer', { step: 1, question: FIRST.id, answer: o.id })} className="hf-answer">
+                                <span className="hf-words"><b>{o.label}</b><span>{o.description}</span></span>
+                                {photo && <span className="hf-photo"><Pic item={photo} /></span>}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
     );
 }

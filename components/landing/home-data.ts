@@ -1,92 +1,123 @@
 import { fetchAllConsoles } from '../../app/actions/consoles';
-import { fetchLatestConsoles } from '../../app/actions/latest';
 import { pairKey } from '../../lib/arena/indexable';
-import { BEST_OF_COLLECTIONS } from '../../lib/bestof/collections';
-import { photoMeta } from '../../lib/images/photo-meta';
+import { BEST_OF_COLLECTIONS, selectForCollection } from '../../lib/bestof/collections';
 import { fetchHandhelds } from '../../lib/players/handhelds';
 import { type ConsoleDetails } from '../../lib/types/domain';
-import { LINEUP_SPECS, type HomeData, type HomeDevice, type LineupDevice, type ShelfItem } from './home-types';
+import type { HomeData, HomeItem, ShelfSet } from './home-types';
 
-/** The handhelds in the line-up at the top of the page: well known, spread over every price, and
- *  with a photo that shows on a dark page. One that loses a spec or its photo drops out. */
-const LINEUP: { slug: string; short: string; phone?: boolean }[] = [
-    { slug: 'anbernic-rg-35xxsp', short: 'RG35XX SP', phone: true },
-    { slug: 'retroid-pocket-classic', short: 'Pocket Classic' },
-    { slug: 'sony-playstation-vita-pch-2000', short: 'PS Vita' },
-    { slug: 'nintendo-switch', short: 'Switch', phone: true },
-    { slug: 'ayn-thor', short: 'Thor', phone: true },
-    { slug: 'valve-steam-deck', short: 'Steam Deck', phone: true },
-];
+/* Every photo on the homepage is shown big on a colour, so only cut-out photos are used (owner,
+ * 25 Dec 2026: the small pixel pictures blown up looked "meh"). A handheld that is named here and
+ * loses its photo, or no longer fits its shelf, simply drops out. */
 
-/** The matchups of the VS block: the owner's pick leads, then the ones buyers weigh up most. All are
- *  in the sitemap's list (lib/arena/indexable.ts), so these links point at indexed pages. */
-const HOME_PAIRS: [string, string][] = [
-    ['ayn-thor', 'retroid-pocket-duo'],
-    ['retroid-pocket-5', 'retroid-pocket-6'],
-    ['anbernic-rg-35xxsp', 'miyoo-flip'],
-    ['analogue-pocket', 'ayaneo-pocket-dmg'],
-    ['asus-rog-ally', 'valve-steam-deck-oled'],
-];
-
-/** The example shelf that hints at profiles: photos with nothing behind them, in five colours and
- *  shapes, each with a game it runs well. One that leaves the catalogue drops off. */
-const SHELF: { slug: string; label: string; beat: string; phone?: boolean }[] = [
-    { slug: 'miyoo-flip', label: 'Miyoo Flip', beat: 'Metroid Fusion', phone: true },
-    { slug: 'nintendo-3ds', label: 'Nintendo 3DS', beat: 'Ocarina of Time', phone: true },
-    { slug: 'nintendo-switch-oled', label: 'Switch OLED', beat: 'Hollow Knight', phone: true },
-    { slug: 'trimui-brick-hammer', label: 'Brick Hammer', beat: 'Pokémon Emerald' },
-    { slug: 'ayn-odin-3', label: 'Ayn Odin 3', beat: 'The Wind Waker' },
-];
-
+const specsOf = (c: ConsoleDetails): any => c.specs || {};
 const num = (v: unknown) => (typeof v === 'number' && v > 0 ? v : null);
+/** No handheld sells for under $20; a smaller number is a data-entry slip. */
+const priceOf = (c: ConsoleDetails) => { const p = num(specsOf(c).price_launch_usd); return p && p >= 20 ? Math.round(p) : null; };
+const ON_A_SHELF = 5;
 
-const fullName = (brand: string, name: string) =>
-    !brand || name.toLowerCase().startsWith(brand.toLowerCase()) ? name : `${brand} ${name}`;
+/** Pictures that do not work big: pixel art saved large, or the same handheld from several sides. */
+const NOT_BIG = new Set(['nintendo-ds', 'retroid-pocket-duo-lite-plus', 'rg47g1', 'batlexp-g350', 'miyoo-mini-plus', 'kinhank-k59', 'one-netbook-onexplayer-3']);
 
-function toHomeDevice(c: ConsoleDetails): HomeDevice {
-    const s: any = c.specs || {};
-    const price = num(s.price_launch_usd);
-    return {
-        slug: c.slug,
-        label: fullName(c.manufacturer?.name ?? '', c.name),
-        image: c.image_url ?? null,
-        kind: (c as any).device_category ?? null,
-        // No handheld sells for under $20; a smaller number is a data-entry slip.
-        price: price && price >= 20 ? Math.round(price) : null,
-        screenIn: num(s.screen_size_inch),
-        batteryMah: num(s.battery_capacity_mah),
-        weightG: num(s.weight_g),
-    };
-}
+/** The shelves at the top. Tall and wide ones take turns, so a row never looks the same twice. */
+const SHELVES: { id: string; label: string; tone: string; slugs: string[]; fits?: (c: ConsoleDetails) => boolean }[] = [
+    { id: 'mix', label: 'All sorts', tone: 'violet', slugs: ['analogue-pocket', 'retroid-pocket-6', 'nintendo-3ds', 'ayn-odin-3', 'miyoo-flip'] },
+    {
+        id: 'cheap', label: 'Under $100', tone: 'yellow', slugs: ['game-console-r36s', 'konkr-pocket-advance', 'miyoo-mini', 'mangmi-air-x', 'mangmi-air-y'],
+        fits: (c) => { const p = priceOf(c); return p !== null && p < 100; },
+    },
+    {
+        id: 'originals', label: 'Originals', tone: 'green', slugs: ['nintendo-ds-lite', 'nintendo-switch-oled', 'sony-playstation-vita-pch-2000', 'nintendo-dsi-xl', 'sony-psp-2000'],
+        fits: (c) => (c as any).device_category === 'legacy',
+    },
+    {
+        id: 'power', label: 'Powerful', tone: 'blue', slugs: ['msi-claw-8-ex-ai-plus', 'ayaneo-pocket-dmg', 'ayn-odin-3', 'one-netbook-onexfly-apex'],
+        fits: (c) => ['S', 'A'].includes(specsOf(c).chip?.tier),
+    },
+];
 
-/** Everything the homepage draws, from one read of the published catalogue. */
+/** What stands beside each answer of the Finder's first question. */
+const ANSWERS: Record<string, string> = {
+    nostalgia: 'nintendo-ds-lite',
+    completionist: 'ayn-odin-2-mini',
+    performance: 'msi-claw-8-ex-ai-plus',
+    onthego: 'miyoo-mini',
+    gift: 'trimui-brick-hammer',
+};
+
+/** The matchups of the VS block. All are in the sitemap's list (lib/arena/indexable.ts), so these
+ *  links point at indexed pages. */
+const PAIRS: [string, string][] = [
+    ['analogue-pocket', 'ayaneo-pocket-dmg'],
+    ['retroid-pocket-6', 'ayn-odin-3'],
+    ['miyoo-flip', 'miyoo-mini-flip'],
+    ['mangmi-air-y', 'trimui-brick-pro'],
+];
+
+/** Names that are too long to stand under a photo, or say too little without the brand. */
+const LABELS: Record<string, string> = {
+    'analogue-pocket': 'Analogue Pocket',
+    'miyoo-flip': 'Miyoo Flip',
+    'miyoo-mini': 'Miyoo Mini',
+    'sony-playstation-vita-pch-2000': 'PS Vita',
+    'sony-psp-2000': 'PSP',
+    'msi-claw-8-ex-ai-plus': 'Claw 8',
+    'one-netbook-onexfly-apex': 'OneXFly Apex',
+    'asus-rog-xbox-ally-x20': 'ROG Xbox Ally',
+};
+
+/** Everything the homepage draws, from one read of the published catalogue and its photos. */
 export async function loadHomeData(): Promise<HomeData> {
-    const [all, latest] = await Promise.all([fetchAllConsoles(), fetchLatestConsoles(10)]);
-    const bySlug = new Map(all.map((c) => [c.slug, toHomeDevice(c)]));
+    const [all, handhelds] = await Promise.all([fetchAllConsoles(), fetchHandhelds()]);
+    const consoles = new Map(all.map((c) => [c.slug, c]));
 
-    const lineup = await Promise.all(LINEUP.map(async ({ slug, short, phone = false }) => {
-        const d = bySlug.get(slug);
-        if (!d?.image || LINEUP_SPECS.some(({ key }) => !d[key])) return null;
-        return { ...d, short, phone, meta: await photoMeta(d.image) } as LineupDevice;
-    }));
+    const items = new Map<string, HomeItem>();
+    for (const { slug, name, short, photo } of handhelds) {
+        const c = consoles.get(slug);
+        if (!c || NOT_BIG.has(slug) || photo?.meta?.backdrop !== 'clear' || photo.meta.width < 400) continue;
+        const s = specsOf(c);
+        items.set(slug, {
+            slug, name, photo, label: LABELS[slug] ?? short, price: priceOf(c),
+            screenIn: num(s.screen_size_inch), batteryMah: num(s.battery_capacity_mah), weightG: num(s.weight_g),
+        });
+    }
+    const pick = (slugs: string[], fits: (c: ConsoleDetails) => boolean = () => true) =>
+        slugs.flatMap((slug) => (items.has(slug) && fits(consoles.get(slug)!) ? [items.get(slug)!] : []));
 
-    const ids = new Map(all.map((c) => [c.slug, c.id]));
-    const stands = new Map((await fetchHandhelds(SHELF.flatMap(({ slug }) => ids.get(slug) ?? []))).map((h) => [h.slug, h]));
+    // The newest ones that are out and fit next to each other. A place is as wide as the photo or the
+    // name under it, counted in photo sizes (`Pic`); a narrow one takes about 0.8.
+    const today = new Date().toISOString().slice(0, 10);
+    const released = (i: HomeItem) => String(specsOf(consoles.get(i.slug)!).release_date ?? '').slice(0, 10);
+    const newest: HomeItem[] = [];
+    let room = 5.8;
+    for (const i of [...items.values()].filter((i) => released(i) && released(i) <= today).sort((a, b) => released(b).localeCompare(released(a)))) {
+        const takes = Math.max(Math.sqrt(i.photo.meta!.ratio), i.label.length * 0.063);
+        const left = ON_A_SHELF - newest.length - 1;
+        if (left < 0) break;
+        if (takes + left * 0.8 > room) continue;
+        newest.push(i);
+        room -= takes;
+    }
+
+    const shelves: ShelfSet[] = SHELVES.map(({ slugs, fits, ...s }) => ({ ...s, items: pick(slugs, fits) }));
+    shelves.splice(1, 0, { id: 'new', label: 'New', tone: 'cyan', items: newest });
+
+    // Each guide shows the highest one on its list that no guide above it shows already.
+    const shown = new Set<string>();
+    const guides = BEST_OF_COLLECTIONS.map((g) => {
+        const top = selectForCollection(g, all).map((r) => items.get(r.slug)).find((i) => i && !shown.has(i.slug)) ?? null;
+        if (top) shown.add(top.slug);
+        return { href: `/best/${g.slug}`, title: g.title, item: top };
+    });
 
     const brands = new Map<string, string>();
     for (const { manufacturer: m } of all) if (m?.slug) brands.set(m.slug, m.name);
 
     return {
         count: all.length,
-        lineup: lineup.filter((d): d is LineupDevice => d !== null),
-        newest: latest.map((c) => bySlug.get(c.slug) ?? toHomeDevice(c)),
-        pairs: HOME_PAIRS.filter(([a, b]) => bySlug.has(a) && bySlug.has(b))
-            .map(([a, b]) => ({ href: `/arena/${pairKey(a, b)}`, a: bySlug.get(a)!, b: bySlug.get(b)! })),
-        shelf: SHELF.flatMap(({ slug, label, beat, phone = false }): ShelfItem[] => {
-            const handheld = stands.get(slug);
-            return handheld?.photo ? [{ handheld, label, beat, phone }] : [];
-        }),
-        guides: BEST_OF_COLLECTIONS.map((g) => ({ href: `/best/${g.slug}`, title: g.title })),
+        shelves: shelves.filter((s) => s.items.length > 2),
+        answers: Object.fromEntries(Object.entries(ANSWERS).map(([id, slug]) => [id, items.get(slug)])),
+        pairs: PAIRS.flatMap(([a, b]) => (items.has(a) && items.has(b) ? [{ href: `/arena/${pairKey(a, b)}`, a: items.get(a)!, b: items.get(b)! }] : [])),
+        guides,
         brands: [...brands].map(([slug, name]) => ({ href: `/fabricators/${slug}`, name }))
             .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })),
     };

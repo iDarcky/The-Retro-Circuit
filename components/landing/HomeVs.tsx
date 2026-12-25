@@ -1,50 +1,66 @@
+'use client';
+
+import { useState } from 'react';
 import Link from '../ui/HoverPrefetchLink';
 import '../arena-v2/vs.css';
-import { button, inlineLink, whole, WIDE } from '../look/styles';
+import { button, whole, WIDE } from '../look/styles';
 import { money } from '../../lib/utils/money';
-import type { HomeDevice, HomePair } from './home-types';
+import type { HomeItem, HomePair } from './home-types';
+import Pic from './Pic';
 
-function Side({ d, side }: { d: HomeDevice; side: 'a' | 'b' }) {
-    return (
-        <div data-side={side} className={`relative text-band-ink flex flex-col ${side === 'b' ? 'items-end text-right' : ''}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {d.image && <img src={d.image} alt="" loading="lazy" decoding="async" className="mx-auto w-[82%] max-w-[330px] aspect-square object-contain" />}
-            <p className="mt-3 lg:mt-5 text-[24px] md:text-[38px] xl:text-[50px] leading-[1.05] font-extrabold tracking-[-0.03em]">{whole(d.label)}</p>
-            <p className="mt-1.5 text-[17px] lg:text-[20px]">{[d.screenIn ? `${d.screenIn}" screen` : null, d.price ? money(d.price) : null].filter(Boolean).join(', ')}</p>
-        </div>
-    );
-}
+const FACTS: { label: string; get: (d: HomeItem) => number | null; show: (n: number) => string; less?: boolean }[] = [
+    { label: 'Price', get: (d) => d.price, show: money, less: true },
+    { label: 'Screen', get: (d) => d.screenIn, show: (n) => `${n}"` },
+    { label: 'Battery', get: (d) => d.batteryMah, show: (n) => `${n.toLocaleString('en-US')} mAh` },
+    { label: 'Weight', get: (d) => d.weightG, show: (n) => `${Math.round(n)} g`, less: true },
+];
 
-/** VS Mode, full width: one matchup big, the next ones as links. */
-export default function HomeVs({ pairs: [first, ...rest] }: { pairs: HomePair[] }) {
+/** VS Mode, full width: two handhelds, the numbers that differ with the better one marked, and a few
+ *  other matchups to flip to. A number one of them lacks is left out. */
+export default function HomeVs({ pairs }: { pairs: HomePair[] }) {
+    const [at, setAt] = useState(0);
+    const { a, b, href } = pairs[at];
+    const facts = FACTS.flatMap((f) => {
+        const x = f.get(a), y = f.get(b);
+        return x && y ? [{ ...f, x, y, best: x === y ? null : (x < y) === !!f.less ? 'a' : 'b' }] : [];
+    });
     return (
-        <section aria-labelledby="home-vs" className="pt-16 lg:pt-28">
-            <h2 id="home-vs" className="sr-only">VS Mode</h2>
-            <div className="cp-band vs-wide relative overflow-hidden bg-p2">
+        <section aria-labelledby="home-vs">
+            <div className={`${WIDE} pt-14 lg:pt-24 pb-8 lg:pb-12 flex flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
+                <h2 id="home-vs" className="home-title">Put two side by side</h2>
+                <Link href="/arena" className={button.line}>Pick your own two</Link>
+            </div>
+            <div className="cp-band vs-wide hv">
                 <span data-side="a" className="absolute inset-y-0 left-0 w-1/2"><span className="vs-half vs-half-a" /></span>
                 <span data-side="b" className="absolute inset-y-0 right-0 w-1/2"><span className="vs-half vs-half-b" /></span>
-                <div className={`${WIDE} relative py-8 lg:py-14`}>
-                    <div className="grid grid-cols-2 gap-x-10 lg:gap-x-40">
-                        <Side d={first.a} side="a" />
-                        <Side d={first.b} side="b" />
-                    </div>
-                    <span aria-hidden="true" className="absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2 bg-[#17131f] text-white font-pixel text-[20px] lg:text-[38px] leading-none px-3 py-3 lg:px-6 lg:py-6">VS</span>
+                <div className={`${WIDE} hv-grid`} key={href}>
+                    {([['a', a], ['b', b]] as const).map(([side, d]) => (
+                        <Link key={side} href={`/consoles/${d.slug}`} data-side={side} className={`hv-side hv-${side}`}>
+                            <span className="hv-photo"><Pic item={d} /></span>
+                            <span className="hv-name">{whole(d.name)}</span>
+                        </Link>
+                    ))}
+                    <span aria-hidden="true" className="hv-badge font-pixel">VS</span>
+                    <table className="hv-facts">
+                        <caption className="sr-only">{a.name} and {b.name}, the better number marked</caption>
+                        <thead className="sr-only"><tr><th scope="col">{a.name}</th><th scope="col">Spec</th><th scope="col">{b.name}</th></tr></thead>
+                        <tbody>
+                            {facts.map((f) => (
+                                <tr key={f.label}>
+                                    <td data-best={f.best === 'a' || undefined}><span>{f.show(f.x)}{f.best === 'a' && <span className="sr-only">, better</span>}</span></td>
+                                    <th scope="row">{f.label}</th>
+                                    <td data-best={f.best === 'b' || undefined}><span>{f.show(f.y)}{f.best === 'b' && <span className="sr-only">, better</span>}</span></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <Link href={href} className={`${button.main} hv-go`}>See every spec</Link>
                 </div>
             </div>
-            <div className={`${WIDE} pt-5 lg:pt-7 flex flex-col lg:flex-row lg:items-center gap-x-10 gap-y-3`}>
-                <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-                    <Link href={first.href} className={button.main}>Compare these two</Link>
-                    <Link href="/arena" className={button.line}>Pick your own</Link>
-                </div>
-                <p className="leading-[1.5]">
-                    Or see{' '}
-                    {rest.map((p, i) => (
-                        <span key={p.href}>
-                            {i > 0 && (i === rest.length - 1 ? ' or ' : ', ')}
-                            <Link href={p.href} className={`${inlineLink} inline-block py-2`}>{whole(p.a.label)} vs {whole(p.b.label)}</Link>
-                        </span>
-                    ))}.
-                </p>
+            <div role="group" aria-label="Other matchups" className="hv-more">
+                {pairs.map((p, i) => (
+                    <button key={p.href} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{whole(p.a.label)} <span className="hv-v">vs</span> {whole(p.b.label)}</button>
+                ))}
             </div>
         </section>
     );

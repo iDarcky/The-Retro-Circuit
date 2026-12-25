@@ -1,36 +1,135 @@
-/* The line-up at the top of the homepage: every handheld stands on a tower of slabs as tall as its
- * price, screen, battery or weight. A tower is always full height and is pushed down behind the
- * ground line (`--rise` times what is missing), so everything that moves is a transform. `--slab` is
- * the height of one slab, set per tower so that it always shows whole ones. */
-.lu { --photo: 88px; --rise: 172px; --gap: 3px; }
-@media (min-width: 768px) { .lu { --photo: 96px; --rise: 260px; --gap: 4px; } }
-@media (min-width: 1024px) {
-  .lu { --gap: 5px; --photo: 116px; --rise: clamp(230px, calc(100svh / var(--zoom, 1) - 438px), 470px); }
+/* The homepage. Big cut-out photos on flat colour; the only see-through thing is the glass of the
+ * shelf at the top (components/player/shelf.css has its smaller sister on a player's page). */
+
+.home-title { font-weight: 800; font-size: clamp(38px, 11vw, 52px); line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
+.home-pic { position: relative; display: block; flex-shrink: 0; overflow: hidden; filter: drop-shadow(0 8px 10px rgba(23, 19, 31, .3)); }
+.home-chip { min-height: 48px; padding: 0 16px; font-weight: 700; white-space: nowrap; background: rgba(255, 255, 255, .45); transition: background-color .15s; }
+.home-chip:hover { background: rgba(255, 255, 255, .8); }
+.home-chip[aria-pressed="true"] { background: var(--band-ink); color: var(--band); }
+
+/* The shelf. */
+.hs { transition: background-color .35s; overflow: hidden; }
+.hs-ledge { --size: 146px; --h: 196px; --under: 112px; position: relative; width: max-content; min-width: 100%; padding-top: 26px; }
+.hs-row { display: flex; justify-content: space-between; gap: 26px; }
+.hs-slot { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hs-stand { display: flex; align-items: flex-end; justify-content: center; height: var(--h); }
+.hs-name { position: relative; height: var(--under); padding-top: 50px; line-height: 1.3; white-space: nowrap; }
+.hs-name > * { display: block; }
+.hs-name b { font-size: 19px; }
+.hs-row > li:last-child { min-width: 120px; }
+.hs-plus { margin-bottom: 70px; }
+.hs-glass {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--under) - 34px); height: 62px; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.28) 62%, rgba(255,255,255,.74) 64%, rgba(255,255,255,.5));
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border-top: 2px solid #fff; border-bottom: 2px solid var(--band-line);
 }
-@media (min-width: 1280px) { .lu { --photo: 148px; --rise: clamp(230px, calc(100svh / var(--zoom, 1) - 462px), 470px); } }
+.hs-glass::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; height: 18px; background: linear-gradient(rgba(23,19,31,.18), rgba(23,19,31,0)); }
 
-/* Only the ground cuts a tower off; a wide handheld may lean over its neighbours. */
-.lu-shaft { height: calc(var(--photo) + var(--rise)); clip-path: inset(-40px -40px 0 -40px); }
-.lu-photo { width: min(100%, calc(var(--photo) * var(--ratio))); aspect-ratio: var(--ratio); }
-.lu-slabs { background: repeating-linear-gradient(to bottom, var(--band) 0 calc(var(--slab) - var(--gap)), transparent calc(var(--slab) - var(--gap)) var(--slab)); }
+/* The Finder's answers: lines on a phone, columns on a computer. */
+.hf-answer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 124px; padding: 12px 20px; overflow: hidden; }
+.hf-words { line-height: 1.3; }
+.hf-words > * { display: block; }
+.hf-words b { font-size: 24px; line-height: 1.12; letter-spacing: -.025em; font-weight: 800; margin-bottom: 4px; }
+.hf-photo { --size: 82px; display: flex; justify-content: center; width: 128px; flex-shrink: 0; }
 
+/* VS: names under the photos, the numbers in between. */
+.hv { position: relative; overflow: hidden; background: var(--p2); }
+.hv-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; padding-block: 34px 26px; }
+.hv-side { display: flex; flex-direction: column; color: var(--band-ink); }
+.hv-b { align-items: flex-end; text-align: right; }
+.hv-photo { --size: 32vw; display: flex; align-items: center; justify-content: center; align-self: stretch; height: 45vw; }
+.hv-photo .home-pic { max-width: 100%; }
+.hv-name { margin-top: 14px; font-size: clamp(23px, 6.6vw, 34px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
+.hv-badge { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: #17131f; color: #fff; font-size: 20px; line-height: 1; padding: 12px; }
+.hv-facts { grid-column: 1 / -1; width: 100%; margin-top: 22px; table-layout: fixed; color: #17131f; }
+.hv-facts td { width: 38%; padding: 5px 0; font-size: 18px; font-weight: 700; white-space: nowrap; }
+.hv-facts td:last-child { text-align: right; }
+.hv-facts th { font-weight: 400; text-align: center; font-size: 17px; }
+.hv-facts td > span { display: inline-block; padding: 3px 0; }
+.hv-facts td[data-best] > span { background: #17131f; color: #fff; padding: 3px 8px; }
+.hv-go { grid-column: 1 / -1; margin-top: 20px; }
+.hv-more { display: grid; }
+.hv-more button { min-height: 54px; padding: 10px 20px; font-weight: 700; text-align: left; line-height: 1.25; border-bottom: 1px solid var(--line); }
+.hv-more button:hover { background: var(--surface-raised); }
+.hv-more button[aria-pressed="true"] { background: #fff; color: #17131f; }
+.hv-v { font-weight: 400; }
+
+/* Guides. */
+.hg { padding-block: 48px 40px; }
+.hg-photo { display: none; }
+.hg-list { margin-top: 18px; border-top: 2px solid var(--band-ink); }
+.hg-list a { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 84px; padding: 8px 0; border-bottom: 1px solid var(--band-line); font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
+.hg-small { --size: 46px; display: flex; justify-content: center; width: 76px; flex-shrink: 0; }
+.hg-small .home-pic { filter: none; }
+
+/* Brands, set as one big text. */
+.hb { display: flex; flex-wrap: wrap; column-gap: 22px; }
+.hb a { display: block; padding: 5px 0; font-size: 26px; line-height: 1.3; font-weight: 800; letter-spacing: -.03em; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.hb a:hover { text-decoration-line: underline; }
+
+@media (min-width: 640px) {
+  .hv-photo { height: 38vw; }
+  .hv-facts td { font-size: 21px; }
+  .hv-go { justify-self: center; }
+  .hv-more { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1024px) {
+  .home-title { font-size: clamp(56px, 5.6vw, 80px); }
+  .home-chip { padding: 0 20px; }
+
+  .hs-ledge { --size: clamp(118px, 12.7vw, 200px); --h: clamp(160px, 17.2vw, 272px); --under: 126px; padding-top: 30px; }
+  .hs-row { gap: 20px; }
+  .hs-row > li:last-child { min-width: 0; }
+  .hs-name { padding-top: 58px; }
+  .hs-name b { font-size: 21px; }
+  .hs-glass { height: 70px; bottom: calc(var(--under) - 40px); }
+
+  .hf { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .hf-answer { flex-direction: column; align-items: stretch; height: 100%; min-height: clamp(380px, 33vw, 500px); padding: 28px clamp(16px, 1.8vw, 32px) 34px; }
+  .hf-words b { font-size: clamp(24px, 2.15vw, 34px); }
+  .hf-words { font-size: 19px; }
+  .hf-photo { --size: clamp(116px, 12vw, 190px); width: auto; align-items: flex-end; }
+
+  .hv-grid { grid-template-columns: minmax(0, 1fr) clamp(310px, 25vw, 360px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 24px; padding-block: 56px 60px; }
+  .hv-side { grid-row: 1 / 4; }
+  .hv-a { grid-column: 1; }
+  .hv-b { grid-column: 3; }
+  .hv-photo { --size: clamp(230px, 22vw, 330px); height: clamp(300px, 29vw, 430px); }
+  .hv-photo .home-pic { max-width: 94%; }
+  .hv-name { margin-top: 26px; font-size: clamp(36px, 3.9vw, 58px); }
+  .hv-badge { position: static; transform: none; grid-column: 2; grid-row: 1; justify-self: center; font-size: 44px; padding: 26px 24px 24px 28px; }
+  .hv-facts { grid-column: 2; grid-row: 2; margin-top: 34px; }
+  .hv-facts td { font-size: clamp(18px, 1.5vw, 21px); padding: 7px 0; text-align: center; }
+  .hv-facts td:last-child { text-align: center; }
+  .hv-facts td > span, .hv-facts td[data-best] > span { padding: 4px 9px; }
+  .hv-go { grid-column: 2; grid-row: 3; justify-self: center; align-self: end; margin-top: 28px; }
+  .hv-more { grid-template-columns: repeat(4, 1fr); }
+  .hv-more button { min-height: 68px; text-align: center; border: 0; }
+  .hv-more button + button { border-left: 1px solid var(--line); }
+
+  .hg { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 72px; padding-block: 92px 96px; }
+  .hg-left { display: flex; flex-direction: column; }
+  .hg-photo { --size: clamp(230px, 23vw, 340px); display: flex; flex: 1; align-items: center; justify-content: center; min-height: 380px; }
+  .hg-list { margin-top: 0; border-top: 0; }
+  .hg-list a { min-height: 76px; font-size: clamp(24px, 2.1vw, 31px); }
+  .hg-list a[data-on] { border-bottom-color: var(--band-ink); box-shadow: inset 0 -3px var(--band-ink); }
+  .hg-small { display: none; }
+
+  .hb { column-gap: 38px; }
+  .hb a { padding: 3px 0; font-size: clamp(34px, 3.7vw, 54px); line-height: 1.25; }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .hs-ledge { --size: 116px; --h: 160px; }
+  .hs-row { gap: 10px; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .lu-up { animation: lu-up .7s steps(14) backwards; }
-  .group:is(:hover, :focus-visible) .lu-photo { animation: lu-hop .36s steps(4); }
+  .hs-row .hs-stand { animation: hs-drop .42s steps(9) backwards; animation-delay: calc(var(--i) * 55ms); }
+  .hs-slot .home-pic, .hf-answer .home-pic { transition: transform .18s steps(4); }
+  .hs-slot:hover .home-pic, .hf-answer:hover .home-pic { transform: translateY(-12px); }
+  .hv-a .hv-photo { animation: hv-in .3s steps(7) backwards; --from: -70px; }
+  .hv-b .hv-photo { animation: hv-in .3s steps(7) backwards; --from: 70px; }
+  .hg-photo .home-pic { animation: hs-drop .3s steps(7) backwards; }
 }
-@keyframes lu-up { from { transform: translateY(calc(var(--photo) + var(--rise))); } }
-@keyframes lu-hop { 50% { transform: translateY(-14px); } }
-
-/* A row that starts on the page's column and runs off the right edge of the screen. */
-.home-rail { --edge: max(20px, calc((100% - 1360px) / 2 + 20px)); padding-inline: var(--edge); scroll-padding-inline: var(--edge); }
-@media (min-width: 1024px) { .home-rail { --edge: max(40px, calc((100% - 1360px) / 2 + 40px)); } }
-
-/* The example shelf: the profile's glass shelf (components/player/shelf.css), but all six places on
- * one ledge on a computer. The rail's ends and screws move to the first and the last place. */
-.home-shelf a:hover .shelf-photo { transform: translateY(-8px); }
-@media (min-width: 1024px) {
-  .home-shelf.shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .home-shelf .shelf-pic { padding: 0 14px; }
-  .home-shelf > li:nth-child(n+2):nth-child(-n+5) .shelf-rail { border-left: 0; border-right: 0; }
-  .home-shelf > li:nth-child(n+2):nth-child(-n+5) .shelf-rail::before { content: none; }
-}
+@keyframes hs-drop { from { transform: translateY(-70px); opacity: 0; } 70% { transform: translateY(6px); opacity: 1; } }
+@keyframes hv-in { from { transform: translateX(var(--from)); opacity: 0; } }

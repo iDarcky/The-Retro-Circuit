@@ -1,65 +1,35 @@
-import type { PhotoMeta } from '../../lib/images/photo-meta';
 import type { Handheld } from '../../lib/players/types';
 
 /* Plain data shapes shared by the homepage's server loader and its client widgets. */
 
-export interface HomeDevice {
+/** A handheld with a real photo that has nothing behind it, so it can stand on a colour. */
+export interface HomeItem {
     slug: string;
-    /** Brand plus model, e.g. "Retroid Pocket 6", unless the name already starts with the brand. */
+    /** Brand plus model: "Retroid Pocket 6". */
+    name: string;
+    /** Short enough to stand under a photo. */
     label: string;
-    image: string | null;
-    /** `consoles.device_category`: picks the colour behind the photo. */
-    kind: string | null;
+    photo: NonNullable<Handheld['photo']>;
     price: number | null;
     screenIn: number | null;
     batteryMah: number | null;
     weightG: number | null;
 }
 
-/** The specs the handhelds at the top of the page can be lined up by. */
-export const LINEUP_SPECS = [
-    { key: 'price', label: 'Price' },
-    { key: 'screenIn', label: 'Screen' },
-    { key: 'batteryMah', label: 'Battery' },
-    { key: 'weightG', label: 'Weight' },
-] as const;
-export type LineupSpec = (typeof LINEUP_SPECS)[number]['key'];
+/** One shelf: what its button says, the colour the page takes, and what stands on it. */
+export interface ShelfSet { id: string; label: string; tone: string; items: HomeItem[] }
 
-/** One handheld in the line-up: every spec is known, so it has a place whatever you pick. */
-export interface LineupDevice extends Record<LineupSpec, number> {
-    slug: string;
-    label: string;
-    /** Model only, short enough for a narrow column. */
-    short: string;
-    image: string;
-    meta: PhotoMeta | null;
-    kind: string | null;
-    /** Phones have room for four. */
-    phone: boolean;
-}
+export interface HomePair { href: string; a: HomeItem; b: HomeItem }
 
-export interface HomePair {
-    href: string;
-    a: HomeDevice;
-    b: HomeDevice;
-}
-
-/** One handheld on the example shelf, with a game that was beaten on it. */
-export interface ShelfItem {
-    handheld: Handheld;
-    label: string;
-    beat: string;
-    /** Phones have room for three and the empty place. */
-    phone: boolean;
-}
+export interface HomeGuide { href: string; title: string; item: HomeItem | null }
 
 export interface HomeData {
     count: number;
-    lineup: LineupDevice[];
-    newest: HomeDevice[];
+    shelves: ShelfSet[];
+    /** The photo beside each answer of the Finder's first question, by answer. */
+    answers: Record<string, HomeItem | undefined>;
     pairs: HomePair[];
-    shelf: ShelfItem[];
-    guides: { href: string; title: string }[];
+    guides: HomeGuide[];
     /** Brands with at least one published handheld, by name. */
     brands: { href: string; name: string }[];
 }

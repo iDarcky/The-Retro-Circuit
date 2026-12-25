@@ -8,7 +8,7 @@ import { button, COLUMN, field, h2, WIDE } from '../look/styles';
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 /* The newsletter sign-up. Uses the existing subscribers action.
- * The homepage uses it `wide`; guides use `inline` inside the article column, with
+ * The homepage uses it `wide`, without a box; guides use `inline` inside the article column, with
  * their own source so sign-ups can be told apart. */
 type Props = { source?: string; inline?: boolean; wide?: boolean; title?: string; blurb?: string };
 
@@ -36,11 +36,11 @@ export default function Newsletter({
     }
 
     return (
-        <section className={inline ? 'mt-12' : `${wide ? `${WIDE} pt-16 lg:pt-28` : `${COLUMN} pt-8 lg:pt-12`}`} aria-labelledby={headingId}>
-            <div className={`bg-surface-card px-5 lg:px-8 py-7 lg:py-8 flex flex-col gap-5 ${inline ? '' : 'lg:flex-row lg:items-center lg:gap-14'}`}>
+        <section className={inline ? 'mt-12' : wide ? `${WIDE} py-12 lg:py-24` : `${COLUMN} pt-8 lg:pt-12`} aria-labelledby={headingId}>
+            <div className={`${wide ? '' : 'bg-surface-card px-5 lg:px-8 py-7 lg:py-8'} flex flex-col gap-5 ${inline ? '' : 'lg:flex-row lg:items-center lg:gap-14'}`}>
                 <div className="flex-1">
-                    <h2 id={headingId} className={`${h2} !mt-0`}>{title}</h2>
-                    <p className="mt-2 max-w-[52ch]">{blurb}</p>
+                    <h2 id={headingId} className={wide ? 'home-title' : `${h2} !mt-0`}>{title}</h2>
+                    <p className={wide ? 'mt-3 lg:mt-5 max-w-[52ch] text-[19px] lg:text-[22px] leading-[1.4] text-fg-secondary' : 'mt-2 max-w-[52ch]'}>{blurb}</p>
                 </div>
                 {status === 'success' ? (
                     <p className="text-[19px] font-bold text-status-success" role="status">{message}</p>

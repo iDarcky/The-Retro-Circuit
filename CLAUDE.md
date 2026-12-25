@@ -76,11 +76,12 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
   Version cards list what differs (`lib/consoles/versions.ts`). `lib/images/photo-meta.ts` measures the photo at
   build time. Transparent PNG or WebP looks best; a scene keeps its own background.
   Photos saved on white have a cut-out copy in `public/cutouts`, listed by photo address in `lib/images/cutouts.json`.
-- **Homepage** (`components/landing`, rebuilt 24 Dec 2026: "ugly, modernise it, you can change anything") has no
-  band: it opens on the dark page with "Every handheld. Every spec." and the `Lineup`, handhelds standing on towers
-  as tall as their price, screen, battery or weight. Which ones is `LINEUP` in `home-data.ts` (each needs all four
-  specs and a photo that shows on dark). Then the newest as posters, the Finder's first question, one big VS and
-  its links, an example shelf that leads to making a profile (`HomeShelf`, items in `SHELF`), guides and brands.
+- **Homepage** (`components/landing`, third version, 25 Dec 2026) opens on one glass shelf from edge to edge (`Shelf`,
+  the owner's pick). Its buttons swap the handhelds and the page colour, and the last place, "Add yours", leads to making a
+  profile. Under it every block is full width and has its own shape: the Finder's first question as five coloured
+  columns, a VS with the better numbers marked and three more matchups to flip to, guides on yellow, brand names on
+  mint, the newsletter. The two before it were "ugly" and "meh", so no rows of photo cards here. What stands where is
+  in `home-data.ts`: only big cut-out photos, never the small pixel pictures.
 - **Consoles** keeps its filter panel on the left on computers. **VS Mode** keeps the arcade split and the
   Fight animation with its checkbox. The **Finder** keeps Bit as host and its answer colours.
 - Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand editors autosave
