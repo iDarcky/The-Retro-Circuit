@@ -128,7 +128,7 @@ export default function ProfileView({ player, games: all, shelf, handhelds: give
                                             {!loading && (
                                                 <span className="shelf-stand" style={{ width: standWidth(s.handheld) }}>
                                                     <HandheldPhoto handheld={s.handheld} className="shelf-photo" />
-                                                    {tools && <button type="button" className="shelf-x" aria-label={`Take the ${s.label} off my shelf`} onClick={() => tools.onRemoveHandheld(s)}><span><X size={16} strokeWidth={3} aria-hidden="true" /></span></button>}
+                                                    {tools && chosen === s.key && <button type="button" className="shelf-x" aria-label={`Take the ${s.label} off my shelf`} onClick={() => tools.onRemoveHandheld(s)}><span><X size={16} strokeWidth={3} aria-hidden="true" /></span></button>}
                                                 </span>
                                             )}
                                         </span>
