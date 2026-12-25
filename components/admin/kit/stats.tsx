@@ -1,39 +1,35 @@
 import Link from '../shell/AdminLink';
 import type { ReactNode } from 'react';
+import { num } from '../../../lib/admin/stats';
 
-/** Week-on-week change, or nothing when there is no earlier week to compare with. */
-export function Change({ now, before }: { now: number; before: number }) {
-    if (!before) return null;
-    const pct = Math.round(((now - before) / before) * 100);
-    if (pct === 0) return <span className="text-ds-caption text-fg-muted">same as the week before</span>;
+/** "▲ 20% on the 7 days before", or a quiet note when there is nothing to compare with. */
+export function Delta({ now, before, what }: { now: number; before: number | null; what: string }) {
+    const quiet = (t: string) => <span className="text-ds-caption text-fg-muted">{t}</span>;
+    if (before == null) return quiet('Nothing earlier to compare yet');
+    if (!before) return quiet(now ? `None ${what}` : 'None then either');
+    const p = Math.round(((now - before) / before) * 100);
+    if (p === 0) return quiet(`Same as ${what}`);
     return (
-        <span className={`text-ds-caption tabular-nums ${pct > 0 ? 'text-status-success' : 'text-status-error'}`}>
-            {pct > 0 ? '▲' : '▼'} {Math.abs(pct)}% on the week before
+        <span className={`text-ds-caption tabular-nums ${p > 0 ? 'text-status-success' : 'text-status-error'}`}>
+            {p > 0 ? '▲' : '▼'} {num(Math.abs(p))}% on {what}
         </span>
     );
 }
 
-/** A row of small bars, one per value, for a trend at a glance. */
-export function Spark({ values, colour = 'var(--page)', label }: { values: number[]; colour?: string; label?: string }) {
-    const max = Math.max(1, ...values);
-    return (
-        <div className="flex items-end gap-[2px] h-8" role="img" aria-label={label ?? 'Trend'}>
-            {values.map((v, i) => (
-                <span key={i} className="flex-1" style={{ height: v ? `${Math.max(8, (v / max) * 100)}%` : '1px', background: v ? colour : 'var(--line-strong)' }} />
-            ))}
-        </div>
-    );
-}
+const COLS = {
+    2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 xl:grid-cols-4',
+    5: 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5', 6: 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+};
 
 /** Tiles in a shared-border grid. */
-export function StatRow({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
-    const c = cols === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : cols === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
-    return <div className={`grid grid-cols-1 ${c} pl-px pt-px`}>{children}</div>;
+export function StatRow({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 | 5 | 6 }) {
+    return <div className={`grid grid-cols-2 ${COLS[cols]} pl-px pt-px`}>{children}</div>;
 }
 
-/** One number with its label, an optional note and trend, and a link to the list behind it. */
-export function StatTile({ label, value, sub, foot, href, tone }: {
+/** One number with its label, an optional note and trend. A link when it leads somewhere, a button when it filters the list under it. */
+export function StatTile({ label, value, sub, foot, href, tone, onClick, on }: {
     label: string; value: ReactNode; sub?: ReactNode; foot?: ReactNode; href?: string; tone?: 'warning' | 'success' | 'muted';
+    onClick?: () => void; on?: boolean;
 }) {
     const colour = tone === 'warning' ? 'text-status-warning' : tone === 'success' ? 'text-status-success' : tone === 'muted' ? 'text-fg-muted' : 'text-fg';
     const body = (
@@ -42,27 +38,66 @@ export function StatTile({ label, value, sub, foot, href, tone }: {
                 {label}
                 {href && <span className="text-fg-muted group-hover:text-fg" aria-hidden="true">→</span>}
             </span>
-            <span className={`block mt-2 text-[32px] leading-none font-semibold tabular-nums ${colour}`}>{value}</span>
-            {sub && <span className="block mt-2 min-h-[18px]">{sub}</span>}
-            {foot && <span className="block mt-3">{foot}</span>}
+            <span className={`block mt-2 text-[26px] sm:text-[32px] leading-none font-semibold tabular-nums ${colour}`}>{value}</span>
+            {sub && <span className="block mt-2 min-h-[18px] text-ds-caption text-fg-muted">{sub}</span>}
+            {foot && <span className="block mt-auto pt-3">{foot}</span>}
         </>
     );
-    const cls = '-ml-px -mt-px border border-line bg-surface-card p-5 flex flex-col';
-    return href
-        ? <Link href={href} className={`${cls} group hover:bg-surface-raised`}>{body}</Link>
-        : <div className={cls}>{body}</div>;
+    const cls = `relative -ml-px -mt-px border bg-surface-card p-4 sm:p-5 flex flex-col text-left max-sm:last:odd:col-span-2 ${on ? 'border-page z-[1]' : 'border-line'}`;
+    if (href) return <Link href={href} className={`${cls} group hover:bg-surface-raised`}>{body}</Link>;
+    if (onClick) return <button type="button" onClick={onClick} aria-pressed={on} className={`${cls} hover:bg-surface-raised`}>{body}</button>;
+    return <div className={cls}>{body}</div>;
 }
 
-/** A titled box for a dashboard grid. */
-export function Panel({ title, action, children, className = '', id }: { title: string; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
+/** A titled box for a dashboard grid. `note` says what to do with it; `flush` lets a table run edge to edge. */
+export function Panel({ title, action, note, flush = false, children, className = '', id }: {
+    title: ReactNode; action?: ReactNode; note?: ReactNode; flush?: boolean; children: ReactNode; className?: string; id?: string;
+}) {
     return (
-        <section id={id} className={`border border-line bg-surface-card scroll-mt-24 ${className}`}>
-            <div className="flex items-center justify-between gap-3 px-5 h-12 border-b border-line">
+        <section id={id} className={`min-w-0 border border-line bg-surface-card scroll-mt-24 ${className}`}>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 min-h-[53px] border-b border-line">
                 <h2 className="text-ds-body font-semibold text-fg">{title}</h2>
                 {action && <span className="text-ds-caption text-fg-secondary">{action}</span>}
             </div>
-            <div className="p-5">{children}</div>
+            <div className={flush ? '' : 'p-5'}>
+                {note && <p className={`text-ds-caption text-fg-muted ${flush ? 'px-5 pt-4' : 'mb-4'}`}>{note}</p>}
+                {children}
+            </div>
         </section>
+    );
+}
+
+/** The "All consoles →" link in a box's corner. */
+export const PanelLink = ({ href, children }: { href: string; children: ReactNode }) =>
+    <Link href={href} className="text-fg-secondary hover:text-fg">{children} <span aria-hidden="true">→</span></Link>;
+
+export const Quiet = ({ children }: { children: ReactNode }) => <p className="text-ds-label font-normal text-fg-muted">{children}</p>;
+
+/** A labelled bar list: label and number, then its bar, with an optional line under it. */
+export function BarList({ rows, empty, colourOf, note, href }: {
+    rows: [string, number][]; empty: string; colourOf?: (l: string) => string; note?: (l: string) => ReactNode; href?: (l: string) => string | null | undefined;
+}) {
+    if (!rows.length) return <Quiet>{empty}</Quiet>;
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return (
+        <ul className="flex flex-col gap-3.5">
+            {rows.map(([l, n]) => {
+                const to = href?.(l);
+                return (
+                    <li key={l}>
+                        <span className="flex items-baseline justify-between gap-3 text-ds-label font-normal">
+                            {to ? <Link href={to} className="min-w-0 truncate text-fg-secondary hover:text-fg" title={l}>{l}</Link>
+                                : <span className="min-w-0 truncate text-fg-secondary" title={l}>{l}</span>}
+                            <span className="font-mono text-ds-caption text-fg tabular-nums">{num(n)}</span>
+                        </span>
+                        <span className="block h-1.5 mt-1.5 bg-surface-raised" aria-hidden="true">
+                            <span className="block h-full" style={{ width: `${(n / max) * 100}%`, background: colourOf?.(l) ?? 'var(--page)' }} />
+                        </span>
+                        {note?.(l)}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 

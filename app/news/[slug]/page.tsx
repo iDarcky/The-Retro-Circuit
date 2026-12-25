@@ -9,6 +9,7 @@ import PageHeader, { ARTICLE_GRID } from '../../../components/articles/PageHeade
 import ArticleToc from '../../../components/articles/ArticleToc';
 import { AwardsRow } from '../../../components/articles/AwardsCard';
 import ArticleBody, { hasQuickPicks } from '../../../components/articles/ArticleBody';
+import { ReadingTracker } from '../../../components/analytics/ReadingTracker';
 import { formatArticleDate } from '../../../components/articles/date';
 import { openAwards } from '../../../lib/awards/badges';
 import AffiliateDisclosure from '../../../components/console/swiss/AffiliateDisclosure';
@@ -169,6 +170,7 @@ export default async function ArticlePage(props: Props) {
             <div className={`max-w-[1064px] mx-auto px-4 md:px-8 pt-8 lg:pt-10 pb-20 ${ARTICLE_GRID}`}>
                 <article className="min-w-0">
                     <ArticleBody article={article} consoles={consoles} />
+                    <ReadingTracker />
 
                     {listed.length > 0 && <AffiliateDisclosure className="mt-10" />}
 

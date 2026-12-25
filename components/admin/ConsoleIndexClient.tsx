@@ -1,428 +1,253 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Search } from 'lucide-react';
 import { bulkSetConsoleStatus } from '../../app/actions/dashboard';
+import { deleteConsole } from '@/app/actions';
+import type { Manufacturer } from '@/lib/types';
 import Link from './shell/AdminLink';
-import { useRouter } from 'next/navigation';
-import { timeAgo } from '@/lib/utils/date-formatter';
 import NewConsoleDialog from './NewConsoleDialog';
 import { AdminPage, AdminTitle, Crumbs, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
 import { SelectControl, noAutofill } from './kit/fields';
-import { ShowMore } from './kit/layout';
-import { Manufacturer } from '@/lib/types';
-import { deleteConsole } from '@/app/actions';
+import { StatRow, StatTile, chipClass } from './kit/stats';
+import { Meter } from './kit/charts';
+import { Gaps, MoreRows, ROW, SortTh, TD, TDN, TableBox, Th, Thumb } from './kit/table';
+import TrafficNote from './kit/traffic';
+import { NO_NUMBERS, fullName, inBacklog, missingFor, num, readyToPublish, type CatalogueRow, type Numbers } from '../../lib/admin/stats';
 
-interface AdminConsoleRow {
-    name: string;
-    slug: string;
-    id: string;
-    status?: string;
-    updated_at?: string;
-    checked_at?: string | null;
-    image_url?: string | null;
-    device_category?: string | null;
-    release_status?: string | null;
-    manufacturer?: { name: string } | null;
-    variants?: { id: string; price_launch_usd?: number | null; image_url?: string | null; cpu_model?: string | null; soc_name?: string | null; release_date?: string | null }[] | null;
-}
+const STATUSES = [['ALL', 'All'], ['PUBLISHED', 'Published'], ['DRAFT', 'Drafts'], ['REVIEW', 'Review'], ['ARCHIVED', 'Archived']] as const;
+type Status = typeof STATUSES[number][0];
+const GAPS = [
+    ['ALL', 'Any'], ['READY', 'Ready to publish'], ['NO_IMAGE', 'No photo'], ['NO_PRICE', 'No price'], ['NO_VARIANT', 'No variant'], ['UNCHECKED', 'Not checked'], ['CHECKED', 'Checked'],
+] as const;
+type Gap = typeof GAPS[number][0];
+const SORTS = [['VISITORS', 'Most visited'], ['CLICKS', 'Most buy clicks'], ['NAME', 'Name A to Z'], ['UPDATED', 'Recently edited'], ['BRAND', 'Brand'], ['READINESS', 'Least complete'], ['YEAR', 'Newest first']] as const;
+type Sort = typeof SORTS[number][0];
+const RELEASES = [['ALL', 'Any release state'], ['released', 'Released'], ['upcoming', 'Upcoming'], ['rumoured', 'Rumoured'], ['discontinued', 'Discontinued']] as const;
 
-interface ConsoleIndexClientProps {
-    initialConsoles: AdminConsoleRow[];
-    initialManufacturers: Manufacturer[];
-}
+const statusOf = (c: CatalogueRow) => c.status.toUpperCase() as Status;
+/* The photo is what blocks publishing, so archived consoles never count towards these. */
+const hasGap: Record<Gap, (c: CatalogueRow) => boolean> = {
+    ALL: () => true,
+    READY: readyToPublish,
+    NO_IMAGE: c => c.status !== 'archived' && !c.hasPhoto,
+    NO_PRICE: c => c.status !== 'archived' && c.hasVariant && !c.hasPrice,
+    NO_VARIANT: c => c.status !== 'archived' && !c.hasVariant,
+    UNCHECKED: c => !c.checkedAt,
+    CHECKED: c => !!c.checkedAt,
+};
+const oneOf = <T extends string>(list: readonly (readonly [T, string])[], v: string | null, fallback: T): T => list.find(([k]) => k.toUpperCase() === (v ?? '').toUpperCase())?.[0] ?? fallback;
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Bucharest' }) : '·');
 
-type SortKey = 'NAME' | 'UPDATED' | 'BRAND' | 'READINESS' | 'YEAR';
-type GapKey = 'ALL' | 'NO_IMAGE' | 'NO_VARIANT' | 'NO_PRICE' | 'READY' | 'CHECKED' | 'UNCHECKED';
-
-/**
- * What still blocks this console from being published.
- * An image is required to publish (the console editor checks this); a console with no
- * variant has no specs at all; price drives the Best-Of guides and the finder.
- */
-/* "Ready" means ready *to publish*, so an already-published console is not ready — it
- * is done. Without this the chip counted every console with no gaps, and since a
- * published console has an image, a variant and a price by definition, all 77 of them
- * landed in a queue labelled "ready to publish" beside the 2 drafts that actually were.
- * The hub's dashboard has always drawn this line; the index did not. */
-const isReadyToPublish = (c: AdminConsoleRow): boolean =>
-    (c.status || 'draft').toLowerCase() !== 'published' && getGaps(c).length === 0;
-
-function getGaps(c: AdminConsoleRow): string[] {
-    const gaps: string[] = [];
-    const variants = c.variants || [];
-    const hasImage = Boolean(c.image_url) || variants.some((v) => v.image_url);
-    if (!hasImage) gaps.push('IMAGE');
-    if (variants.length === 0) gaps.push('VARIANT');
-    else if (!variants.some((v) => (v.price_launch_usd ?? 0) > 0)) gaps.push('PRICE');
-    return gaps;
-}
-
-/* Five publish conditions, in the order they usually get filled in. The index shows
- * them as a meter so you can tell "one field away" from "nothing entered" without
- * opening the record. */
-function completeness(c: AdminConsoleRow): { done: number; total: number } {
-    const variants = c.variants || [];
-    const v = variants[0] as any;
-    const checks = [
-        Boolean(c.name && c.slug),
-        variants.length > 0,
-        Boolean(v?.cpu_model || v?.soc_name),
-        (v?.price_launch_usd ?? 0) > 0,
-        Boolean(c.image_url) || variants.some((x) => x.image_url),
-    ];
-    return { done: checks.filter(Boolean).length, total: checks.length };
-}
-
-/** Earliest dated variant. The console itself carries no date. */
-function releaseYear(c: AdminConsoleRow): string | null {
-    const dates = (c.variants || []).map(v => v.release_date).filter(Boolean) as string[];
-    if (dates.length === 0) return null;
-    return dates.sort()[0].slice(0, 4);
-}
-
-
-export default function ConsoleIndexClient({ initialConsoles, initialManufacturers }: ConsoleIndexClientProps) {
+/** Every console, live or not, with what it lacks and how many people visit it. */
+export default function ConsoleIndexClient({ consoles, numbers, manufacturers }: { consoles: CatalogueRow[]; numbers: Numbers; manufacturers: Manufacturer[] }) {
     const router = useRouter();
-    // The admin hub links straight to a gap: /admin/consoles?status=DRAFT&gap=NO_IMAGE.
+    // The hub links straight to a gap: /admin/consoles?gap=NO_IMAGE.
     const params = useSearchParams();
-    const statusParam = (params.get('status') || '').toUpperCase();
-    const gapParam = (params.get('gap') || '').toUpperCase();
-    const initialStatus = (['ALL', 'DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'] as const)
-        .find(v => v === statusParam) ?? 'ALL';
-    const initialGap = (['ALL', 'NO_IMAGE', 'NO_VARIANT', 'NO_PRICE', 'READY', 'CHECKED', 'UNCHECKED'] as const)
-        .find(v => v === gapParam) ?? 'ALL';
-
-    const [consoles, setConsoles] = useState(initialConsoles);
-    const [filter, setFilter] = useState<'ALL' | 'DRAFT' | 'REVIEW' | 'PUBLISHED' | 'ARCHIVED'>(initialStatus);
-    const [search, setSearch] = useState(params.get('q') || '');
-    const [brand, setBrand] = useState(params.get('brand') || 'ALL');
-    const [gap, setGap] = useState<GapKey>(initialGap);
-    const [sort, setSort] = useState<SortKey>(
-        (['NAME', 'UPDATED', 'BRAND', 'READINESS', 'YEAR'] as const).find(v => v === (params.get('sort') || '').toUpperCase()) ?? 'NAME'
-    );
-    const [release, setRelease] = useState<string>((params.get('release') || 'ALL').toLowerCase() === 'all' ? 'ALL' : (params.get('release') || 'ALL').toLowerCase());
-
-    // SwissModal State
+    const [f, setF] = useState(() => ({
+        status: oneOf(STATUSES, params.get('status'), 'ALL'), gap: oneOf(GAPS, params.get('gap'), 'ALL'), sort: oneOf(SORTS, params.get('sort'), 'VISITORS'),
+        release: oneOf(RELEASES, params.get('release'), 'ALL') as string, brand: params.get('brand') || 'ALL', q: params.get('q') || '',
+    }));
+    const [limit, setLimit] = useState(25);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkBusy, setBulkBusy] = useState(false);
-    const [limit, setLimit] = useState(10);
-    // Back to the first 10 whenever a filter changes (set while rendering, not in an effect).
-    const filterKey = [filter, search, brand, gap, sort, release].join('|');
-    const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
-    if (filterKey !== seenFilterKey) { setSeenFilterKey(filterKey); setLimit(10); }
     // ?new=1 (from the hub's "New console") opens the dialog straight away.
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(params.get('new') === '1');
+    const [creating, setCreating] = useState(params.get('new') === '1');
 
-    // Sync state with props if they change (e.g. after router.refresh)
-    const [seenInitial, setSeenInitial] = useState(initialConsoles);
-    if (initialConsoles !== seenInitial) { setSeenInitial(initialConsoles); setConsoles(initialConsoles); }
-
-    /* Mirror the filters into the URL.
-     *
-     * They used to live only in component state, so opening a console and pressing Back
-     * dropped you at the unfiltered top of 462 rows and you had to re-find your place.
-     * replace() rather than push() keeps one history entry per filter change instead of
-     * one per keystroke, and the reader above seeds state from the same params. */
-    useEffect(() => {
-        const q = new URLSearchParams();
-        if (filter !== 'ALL') q.set('status', filter);
-        if (gap !== 'ALL') q.set('gap', gap);
-        if (brand !== 'ALL') q.set('brand', brand);
-        if (release !== 'ALL') q.set('release', release);
-        if (sort !== 'NAME') q.set('sort', sort);
-        if (search.trim()) q.set('q', search.trim());
-        const qs = q.toString();
-        router.replace(qs ? `/admin/consoles?${qs}` : '/admin/consoles', { scroll: false });
-    }, [filter, gap, brand, release, sort, search, router]);
-
-    // Every count on the chips follows the chosen brand, so picking Anbernic shows
-    // how many Anbernic drafts lack a photo, not the whole catalogue's number.
-    const inBrand = brand === 'ALL' ? consoles : consoles.filter(c => c.manufacturer?.name === brand);
-    const counts = {
-        ALL: inBrand.length,
-        DRAFT: inBrand.filter(c => c.status === 'draft' || !c.status).length,
-        REVIEW: inBrand.filter(c => c.status === 'review').length,
-        PUBLISHED: inBrand.filter(c => c.status === 'published').length,
-        ARCHIVED: inBrand.filter(c => c.status === 'archived').length,
+    /* The filters live in the address, so opening a console and pressing Back lands you where you
+     * were. replaceState rather than the router: nothing needs loading again for a filter. */
+    const set = (patch: Partial<typeof f>) => {
+        const next = { ...f, ...patch };
+        setF(next);
+        setLimit(25);
+        const url = new URL(window.location.href);
+        const put = (k: string, v: string, none: string) => (v && v !== none ? url.searchParams.set(k, v) : url.searchParams.delete(k));
+        put('status', next.status, 'ALL'); put('gap', next.gap, 'ALL'); put('brand', next.brand, 'ALL'); put('release', next.release, 'ALL');
+        put('sort', next.sort, 'VISITORS'); put('q', next.q.trim(), ''); url.searchParams.delete('new');
+        window.history.replaceState(null, '', url);
     };
 
-    // Brands present in the data, so the dropdown never lists an empty option.
-    const brands = Array.from(
-        new Set(consoles.map(c => c.manufacturer?.name).filter(Boolean) as string[])
-    ).sort((a, b) => a.localeCompare(b));
-
-    // Gap counts respect the active status tab — "12 drafts missing an image" is the
-    // useful number, not 12 across the whole catalogue.
-    const inStatus = inBrand.filter(c => {
-        const currentStatus = c.status ? c.status.toUpperCase() : 'DRAFT';
-        return filter === 'ALL' || currentStatus === filter;
-    });
-    const gapCounts = {
-        ALL: inStatus.length,
-        NO_IMAGE: inStatus.filter(c => getGaps(c).includes('IMAGE')).length,
-        NO_VARIANT: inStatus.filter(c => getGaps(c).includes('VARIANT')).length,
-        NO_PRICE: inStatus.filter(c => getGaps(c).includes('PRICE')).length,
-        READY: inStatus.filter(isReadyToPublish).length,
-        CHECKED: inStatus.filter(c => c.checked_at).length,
-        UNCHECKED: inStatus.filter(c => !c.checked_at).length,
-    };
-
-    const filteredConsoles = consoles.filter(c => {
-        const q = search.toLowerCase();
-        const nameMatch = c.name ? c.name.toLowerCase().includes(q) : false;
-        const slugMatch = c.slug ? c.slug.toLowerCase().includes(q) : false;
-        const brandMatch = c.manufacturer?.name ? c.manufacturer.name.toLowerCase().includes(q) : false;
-        const matchesSearch = !search || nameMatch || slugMatch || brandMatch;
-
-        const currentStatus = c.status ? c.status.toUpperCase() : 'DRAFT';
-        const matchesFilter = filter === 'ALL' || currentStatus === filter;
-
-        const matchesBrand = brand === 'ALL' || c.manufacturer?.name === brand;
-
-        const gaps = getGaps(c);
-        const matchesGap =
-            gap === 'ALL' ? true :
-            gap === 'READY' ? isReadyToPublish(c) :
-            gap === 'CHECKED' ? Boolean(c.checked_at) :
-            gap === 'UNCHECKED' ? !c.checked_at :
-            gap === 'NO_IMAGE' ? gaps.includes('IMAGE') :
-            gap === 'NO_VARIANT' ? gaps.includes('VARIANT') :
-            gaps.includes('PRICE');
-
-        const matchesRelease = release === 'ALL' || (c.release_status || 'released') === release;
-
-        return matchesSearch && matchesFilter && matchesBrand && matchesGap && matchesRelease;
-    }).sort((a, b) => {
-        switch (sort) {
-            case 'UPDATED':
-                return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime();
-            case 'BRAND':
-                return (a.manufacturer?.name || '').localeCompare(b.manufacturer?.name || '')
-                    || a.name.localeCompare(b.name);
-            case 'READINESS':
-                // Most incomplete first — that is the work queue.
-                return getGaps(b).length - getGaps(a).length || a.name.localeCompare(b.name);
-            case 'YEAR': {
-                // Newest first; undated sinks rather than sorting as year zero.
-                const ya = releaseYear(a), yb = releaseYear(b);
-                if (!ya && !yb) return a.name.localeCompare(b.name);
-                if (!ya) return 1;
-                if (!yb) return -1;
-                return yb.localeCompare(ya) || a.name.localeCompare(b.name);
+    const of = (c: CatalogueRow) => numbers.bySlug[c.slug] ?? NO_NUMBERS;
+    // Chip counts follow the chosen brand, and the gap chips the status too: "12 drafts without
+    // a photo" is the useful number, not 12 across the whole catalogue.
+    const inBrand = f.brand === 'ALL' ? consoles : consoles.filter(c => c.brand === f.brand);
+    const inStatus = f.status === 'ALL' ? inBrand : inBrand.filter(c => statusOf(c) === f.status);
+    const brands = useMemo(() => Array.from(new Set(consoles.map(c => c.brand).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b)), [consoles]);
+    const s = f.q.trim().toLowerCase();
+    const list = inStatus
+        .filter(c => hasGap[f.gap](c) && (f.release === 'ALL' || c.release === f.release) && (!s || fullName(c).toLowerCase().includes(s) || c.slug.includes(s)))
+        .sort((a, b) => {
+            const byName = a.name.localeCompare(b.name);
+            const byYear = (b.firstRelease ?? '').localeCompare(a.firstRelease ?? '');
+            switch (f.sort) {
+                case 'VISITORS': return of(b).v30 - of(a).v30 || of(b).all - of(a).all || byYear || byName;
+                case 'CLICKS': return of(b).clicks - of(a).clicks || of(b).v30 - of(a).v30 || byName;
+                case 'UPDATED': return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
+                case 'BRAND': return (a.brand ?? '').localeCompare(b.brand ?? '') || byName;
+                case 'READINESS': return missingFor(b).length - missingFor(a).length || byName;
+                case 'YEAR': return byYear || byName;
+                default: return byName;
             }
-            default:
-                return a.name.localeCompare(b.name);
-        }
-    });
+        });
+    const rows = list.slice(0, limit);
+    const max = Math.max(1, ...consoles.map(c => of(c).v30));
 
-
-    // Selection follows the visible rows: "select all" means all of this filter, not
-    // all 462, and changing the filter drops anything no longer on screen.
-    const visibleIds = filteredConsoles.slice(0, limit).map(c => c.id);
-    const selectedVisible = visibleIds.filter(id => selected.has(id));
-    const allVisibleSelected = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
-
-    const toggleRow = (id: string) => setSelected(prev => {
+    // Selection only ever means rows on screen: changing the filter drops the rest.
+    const picked = rows.filter(c => selected.has(c.id)).map(c => c.id);
+    const allPicked = rows.length > 0 && picked.length === rows.length;
+    const toggle = (ids: string[], on: boolean) => setSelected(prev => {
         const next = new Set(prev);
-        if (next.has(id)) next.delete(id); else next.add(id);
-        return next;
-    });
-    const toggleAllVisible = () => setSelected(prev => {
-        const next = new Set(prev);
-        if (allVisibleSelected) visibleIds.forEach(id => next.delete(id));
-        else visibleIds.forEach(id => next.add(id));
+        for (const id of ids) if (on) next.add(id); else next.delete(id);
         return next;
     });
 
-    const runBulk = async (status: 'draft' | 'review' | 'published' | 'archived') => {
-        const ids = selectedVisible;
-        if (ids.length === 0) return;
-        if (status === 'published' || status === 'archived') {
-            const verb = status === 'published' ? 'Publish' : 'Archive';
-            if (!confirm(`${verb} ${ids.length} console${ids.length > 1 ? 's' : ''}?`)) return;
-        }
+    const runBulk = async (status: 'draft' | 'published' | 'archived') => {
+        if (!picked.length) return;
+        if (status !== 'draft' && !confirm(`${status === 'published' ? 'Publish' : 'Archive'} ${picked.length} console${picked.length > 1 ? 's' : ''}?`)) return;
         setBulkBusy(true);
-        const res = await bulkSetConsoleStatus(ids, status);
+        const res = await bulkSetConsoleStatus(picked, status);
         setBulkBusy(false);
         if (!res.success && res.message) alert(res.message);
         else if (res.failed.length > 0) alert(`${res.updated} updated, ${res.failed.length} failed.`);
         setSelected(new Set());
         router.refresh();
     };
-
-    const handleDelete = async (id: string, name: string) => {
-        if (confirm(`Delete the draft "${name}" and its variants? This cannot be undone.`)) {
-            const result = await deleteConsole(id);
-            if (result.success) {
-                router.refresh();
-            } else {
-                alert(`Could not delete: ${result.message}`);
-            }
-        }
+    const remove = async (c: CatalogueRow) => {
+        if (!confirm(`Delete the draft "${c.name}" and its variants? This cannot be undone.`)) return;
+        const res = await deleteConsole(c.id);
+        if (res.success) router.refresh(); else alert(`Could not delete: ${res.message}`);
     };
 
-    const chip = (on: boolean) =>
-        `h-8 px-3 border text-ds-label font-normal whitespace-nowrap ${on ? 'bg-fg text-surface-page border-fg' : 'border-line-strong text-fg-secondary hover:border-fg-muted hover:text-fg'}`;
-    const STATUS_LABEL: Record<string, string> = { ALL: 'All', DRAFT: 'Drafts', REVIEW: 'Review', PUBLISHED: 'Published', ARCHIVED: 'Archived' };
+    const total = (test: (c: CatalogueRow) => boolean) => consoles.filter(test).length;
+    const noPhoto = total(c => inBacklog(c) && !c.hasPhoto);
+    /** A tile shows its list; pressing it again shows everything. */
+    const tile = (status: Status, gap: Gap) => {
+        const on = f.status === status && f.gap === gap;
+        return { on, onClick: () => set(on ? { status: 'ALL', gap: 'ALL' } : { status, gap }) };
+    };
+    const sortBy = (k: Sort) => set({ sort: k });
+    const filtered = f.brand !== 'ALL' || f.gap !== 'ALL' || f.release !== 'ALL' || f.status !== 'ALL' || !!s;
 
     return (
         <AdminPage>
             <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Consoles' }]} />
-            <AdminTitle
-                sub={`${counts.PUBLISHED} published, ${counts.DRAFT} drafts, ${counts.ALL} in all`}
-                actions={<button type="button" className={mainBtn} onClick={() => setIsCreateModalOpen(true)}>+ New console</button>}
-            >
-                Consoles
-            </AdminTitle>
+            <AdminTitle sub="Everything in the catalogue, live or not." actions={<button type="button" className={mainBtn} onClick={() => setCreating(true)}>New console</button>}>Consoles</AdminTitle>
 
-            {/* Status and search */}
-            <div className="flex flex-col md:flex-row gap-3 mb-3 justify-between">
-                <div className="flex flex-wrap gap-1.5">
-                    {(['ALL', 'DRAFT', 'REVIEW', 'PUBLISHED', 'ARCHIVED'] as const).map((f) => (
-                        <button key={f} type="button" onClick={() => setFilter(f)} className={chip(filter === f)} aria-pressed={filter === f}>
-                            {STATUS_LABEL[f]} <span className="tabular-nums opacity-70">{counts[f]}</span>
+            <StatRow cols={5}>
+                <StatTile label="Published" value={num(total(c => c.status === 'published'))} sub="On the site" {...tile('PUBLISHED', 'ALL')} />
+                <StatTile label="Drafts" value={num(total(c => c.status === 'draft'))} sub="Not on the site yet" {...tile('DRAFT', 'ALL')} />
+                <StatTile label="Ready to publish" value={num(total(readyToPublish))} tone={total(readyToPublish) ? 'success' : 'muted'} sub="Drafts with nothing missing" {...tile('ALL', 'READY')} />
+                <StatTile label="No photo" value={num(noPhoto)} tone={noPhoto ? 'warning' : 'success'} sub="Blocks publishing" {...tile('ALL', 'NO_IMAGE')} />
+                <StatTile label="Not checked" value={num(total(c => c.status === 'published' && !c.checkedAt))} sub="Published ones" {...tile('PUBLISHED', 'UNCHECKED')} />
+            </StatRow>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <label className="relative block w-full sm:w-80">
+                    <span className="sr-only">Find a console or brand</span>
+                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-3 text-fg-muted pointer-events-none" aria-hidden="true" />
+                    <input type="search" {...noAutofill} value={f.q} placeholder="Find a console or brand" onChange={e => set({ q: e.target.value })} className={`${adminInputClass} h-10 pl-9`} />
+                </label>
+                <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:grid max-sm:grid-cols-1">
+                    <SelectControl ariaLabel="Brand" className="sm:min-w-[150px]" clearable={false} value={f.brand} onCommit={v => set({ brand: v || 'ALL' })}
+                        options={[{ value: 'ALL', label: 'All brands' }, ...brands.map(b => ({ value: b, label: b }))]} />
+                    <SelectControl ariaLabel="Release state" className="sm:min-w-[170px]" clearable={false} value={f.release} onCommit={v => set({ release: v || 'ALL' })}
+                        options={RELEASES.map(([value, label]) => ({ value, label }))} />
+                    <SelectControl ariaLabel="Order" className="sm:min-w-[170px]" clearable={false} value={f.sort} onCommit={v => set({ sort: (v || 'VISITORS') as Sort })}
+                        options={SORTS.map(([value, label]) => ({ value, label }))} />
+                </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Status">
+                    {STATUSES.map(([k, l]) => (
+                        <button key={k} type="button" aria-pressed={f.status === k} onClick={() => set({ status: k })} className={chipClass(f.status === k)}>
+                            {l} <span className="ml-1 tabular-nums opacity-70">{k === 'ALL' ? inBrand.length : inBrand.filter(c => statusOf(c) === k).length}</span>
                         </button>
                     ))}
                 </div>
-                <input
-                    type="search"
-                    {...noAutofill}
-                    placeholder="Search name, address or brand"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className={`${adminInputClass} md:w-72`}
-                    aria-label="Search consoles"
-                />
-            </div>
-
-            {/* What needs doing, then brand, release and sort */}
-            <div className="flex flex-col lg:flex-row gap-3 mb-3 justify-between lg:items-center">
-                <div className="flex flex-wrap gap-1.5">
-                    {([
-                        ['ALL', 'Any'],
-                        ['READY', 'Ready to publish'],
-                        ['NO_IMAGE', 'No photo'],
-                        ['NO_VARIANT', 'No variant'],
-                        ['NO_PRICE', 'No price'],
-                        ['UNCHECKED', 'Not checked'],
-                        ['CHECKED', 'Checked'],
-                    ] as [GapKey, string][]).map(([key, label]) => (
-                        <button key={key} type="button" onClick={() => setGap(key)} className={chip(gap === key)} aria-pressed={gap === key}>
-                            {label} <span className="tabular-nums opacity-70">{gapCounts[key]}</span>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="What is missing">
+                    {GAPS.map(([k, l]) => (
+                        <button key={k} type="button" aria-pressed={f.gap === k} onClick={() => set({ gap: k })} className={chipClass(f.gap === k)}>
+                            {l} <span className="ml-1 tabular-nums opacity-70">{inStatus.filter(hasGap[k]).length}</span>
                         </button>
                     ))}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                    <SelectControl ariaLabel="Filter by brand" className="min-w-[160px]" clearable={false} value={brand} onCommit={(v) => setBrand(v || 'ALL')}
-                        options={[{ value: 'ALL', label: 'All brands' }, ...brands.map((b) => ({ value: b, label: b }))]} />
-                    <SelectControl ariaLabel="Filter by release status" className="min-w-[170px]" clearable={false} value={release} onCommit={(v) => setRelease(v || 'ALL')}
-                        options={[{ value: 'ALL', label: 'Any release state' }, { value: 'released', label: 'Released' }, { value: 'upcoming', label: 'Upcoming' }, { value: 'rumoured', label: 'Rumoured' }, { value: 'discontinued', label: 'Discontinued' }]} />
-                    <SelectControl ariaLabel="Sort order" className="min-w-[160px]" clearable={false} value={sort} onCommit={(v) => setSort((v || 'NAME') as SortKey)}
-                        options={[{ value: 'NAME', label: 'Name A to Z' }, { value: 'UPDATED', label: 'Recently edited' }, { value: 'BRAND', label: 'Brand' }, { value: 'READINESS', label: 'Least complete' }, { value: 'YEAR', label: 'Newest first' }]} />
-                </div>
             </div>
 
-            <p className="text-ds-caption text-fg-muted mb-3">
-                Showing {filteredConsoles.length} of {consoles.length}
-                {(brand !== 'ALL' || gap !== 'ALL' || release !== 'ALL' || search) && (
-                    <button type="button" onClick={() => { setBrand('ALL'); setGap('ALL'); setRelease('ALL'); setSearch(''); }}
-                        className="ml-3 underline underline-offset-2 hover:text-fg">
-                        Clear filters
-                    </button>
+            <div className="mt-3 border border-line bg-surface-card">
+                {picked.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 px-5 py-2.5 border-b border-line bg-surface-raised text-ds-label">
+                        <span className="font-semibold text-fg mr-2">{picked.length} selected</span>
+                        <button type="button" disabled={bulkBusy} onClick={() => runBulk('published')} className={`${mainBtn} h-8`}>{bulkBusy ? 'Working…' : 'Publish'}</button>
+                        <button type="button" disabled={bulkBusy} onClick={() => runBulk('draft')} className={`${outlineBtn} h-8`}>Back to draft</button>
+                        <button type="button" disabled={bulkBusy} onClick={() => runBulk('archived')} className={`${outlineBtn} h-8`}>Archive</button>
+                        <button type="button" onClick={() => setSelected(new Set())} className="ml-auto font-normal text-fg-secondary hover:text-fg">Clear</button>
+                    </div>
                 )}
-            </p>
-
-            {selectedVisible.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 px-3 py-2 mb-2 border border-fg bg-surface-raised text-ds-label">
-                    <span className="font-semibold text-fg mr-2">{selectedVisible.length} selected</span>
-                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('published')} className={`${mainBtn} h-8`}>{bulkBusy ? 'Working…' : 'Publish'}</button>
-                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('draft')} className={`${outlineBtn} h-8`}>Back to draft</button>
-                    <button type="button" disabled={bulkBusy} onClick={() => runBulk('archived')} className={`${outlineBtn} h-8`}>Archive</button>
-                    <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-fg-secondary hover:text-fg">Clear</button>
-                </div>
-            )}
-
-            <div className="border border-line bg-surface-card overflow-x-auto">
-                <table className="w-full text-left text-ds-label font-normal">
+                <TableBox minWidth={1060}>
                     <thead>
-                        <tr className="border-b border-line text-fg-muted text-ds-caption">
-                            <th className="px-3 py-2.5 w-10">
-                                <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible}
-                                    aria-label="Select all visible consoles" className="w-4 h-4 accent-violet-500 cursor-pointer align-middle" />
-                            </th>
-                            <th className="px-3 py-2.5 font-normal">Console</th>
-                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Brand</th>
-                            <th className="px-3 py-2.5 font-normal">Status</th>
-                            <th className="px-3 py-2.5 font-normal hidden lg:table-cell">Release</th>
-                            <th className="px-3 py-2.5 font-normal hidden lg:table-cell w-16">Year</th>
-                            <th className="px-3 py-2.5 font-normal">Missing</th>
-                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Edited</th>
-                            <th className="px-3 py-2.5 font-normal text-right"><span className="sr-only">Actions</span></th>
+                        <tr>
+                            <Th className="w-10"><input type="checkbox" checked={allPicked} onChange={() => toggle(rows.map(c => c.id), !allPicked)} aria-label="Select every console shown" className="w-4 h-4 accent-violet-500 cursor-pointer align-middle" /></Th>
+                            <SortTh k="NAME" sort={f.sort} onSort={sortBy} up>Console</SortTh>
+                            <Th>Status</Th>
+                            <SortTh k="READINESS" sort={f.sort} onSort={sortBy}>Missing</SortTh>
+                            <SortTh k="YEAR" sort={f.sort} onSort={sortBy} right>Year</SortTh>
+                            <SortTh k="VISITORS" sort={f.sort} onSort={sortBy} right className="w-32">30 days</SortTh>
+                            <SortTh k="CLICKS" sort={f.sort} onSort={sortBy} right>Buy clicks</SortTh>
+                            <Th right>Checked</Th>
+                            <SortTh k="UPDATED" sort={f.sort} onSort={sortBy} right>Edited</SortTh>
+                            <Th right><span className="sr-only">Open</span></Th>
                         </tr>
                     </thead>
                     <tbody>
-                        {filteredConsoles.slice(0, limit).map((c) => {
-                            const gaps = getGaps(c);
-                            const { done, total } = completeness(c);
+                        {rows.map(c => {
+                            const n = of(c), live = c.status === 'published';
                             return (
-                                <tr key={c.id} onClick={() => router.push(`/admin/consoles/${c.slug}`)}
-                                    className="border-b border-line last:border-b-0 hover:bg-surface-raised cursor-pointer group">
-                                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                                        <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggleRow(c.id)}
-                                            aria-label={`Select ${c.name}`} className="w-4 h-4 accent-violet-500 cursor-pointer align-middle" />
+                                <tr key={c.id} className={`${ROW} cursor-pointer`} onClick={() => router.push(`/admin/consoles/${c.slug}`)}>
+                                    <td className={TD} onClick={e => e.stopPropagation()}>
+                                        <input type="checkbox" checked={selected.has(c.id)} onChange={e => toggle([c.id], e.target.checked)} aria-label={`Select ${c.name}`} className="w-4 h-4 accent-violet-500 cursor-pointer align-middle" />
                                     </td>
-                                    <td className="px-3 py-2.5">
-                                        <Link href={`/admin/consoles/${c.slug}`} onClick={(e) => e.stopPropagation()} className="text-ds-body font-semibold text-fg group-hover:text-page">
-                                            {c.name}
-                                        </Link>
-                                        {c.checked_at && (
-                                            <span className="ml-2 text-status-success" title={`Checked ${new Date(c.checked_at).toLocaleDateString()}`} aria-label="Checked">✓</span>
-                                        )}
-                                        <span className="block font-mono text-ds-caption text-fg-muted">{c.slug}</span>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-fg-secondary hidden md:table-cell">{c.manufacturer?.name || '-'}</td>
-                                    <td className="px-3 py-2.5"><StatusChip status={c.status} /></td>
-                                    <td className="px-3 py-2.5 text-fg-secondary hidden lg:table-cell capitalize">{c.release_status || 'released'}</td>
-                                    <td className="px-3 py-2.5 text-fg-secondary tabular-nums hidden lg:table-cell">{releaseYear(c) || <span className="text-fg-muted">-</span>}</td>
-                                    <td className="px-3 py-2.5">
-                                        {gaps.length === 0 ? (
-                                            <span className="text-ds-caption text-fg-muted" title={`${done} of ${total} basics in place`}>Nothing</span>
-                                        ) : (
-                                            <span className="flex flex-wrap gap-1">
-                                                {gaps.map((g) => (
-                                                    <span key={g} className="text-ds-caption px-1.5 border border-amber-400/40 text-status-warning">
-                                                        {g === 'IMAGE' ? 'Photo' : g === 'VARIANT' ? 'Variant' : 'Price'}
-                                                    </span>
-                                                ))}
+                                    <td className={TD}>
+                                        <span className="flex items-center gap-3">
+                                            <Thumb src={c.image} />
+                                            <span>
+                                                <Link href={`/admin/consoles/${c.slug}`} onClick={e => e.stopPropagation()} className="block text-ds-body text-fg hover:text-page-2">{c.name}</Link>
+                                                <span className="block text-ds-caption text-fg-muted">{c.brand ?? 'No brand'}</span>
                                             </span>
-                                        )}
+                                        </span>
                                     </td>
-                                    <td className="px-3 py-2.5 text-ds-caption text-fg-muted hidden md:table-cell whitespace-nowrap">{timeAgo(c.updated_at)}</td>
-                                    <td className="px-3 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                                        <a href={c.status === 'published' ? `/consoles/${c.slug}` : `/admin/preview/consoles/${c.slug}`} target="_blank" rel="noreferrer"
-                                            className="text-ds-caption text-fg-secondary hover:text-fg">
-                                            {c.status === 'published' ? 'View ↗' : 'Preview ↗'}
-                                        </a>
-                                        {c.status === 'draft' && (
-                                            <button type="button" onClick={() => handleDelete(c.id, c.name)}
-                                                className="ml-3 text-ds-caption text-fg-muted hover:text-status-error">Delete</button>
-                                        )}
+                                    <td className={TD}>
+                                        <StatusChip status={c.status} />
+                                        {c.release !== 'released' && <span className="block mt-1 text-ds-caption text-fg-muted capitalize">{c.release}</span>}
+                                    </td>
+                                    <td className={TD}><Gaps list={missingFor(c)} /></td>
+                                    <td className={`${TDN} text-fg-secondary`}>{c.firstRelease?.slice(0, 4) ?? '·'}</td>
+                                    <td className={`${TDN} text-fg`}>{live ? <>{num(n.v30)}<Meter share={(n.v30 / max) * 100} className="h-1 mt-1.5" /></> : '·'}</td>
+                                    <td className={`${TDN} text-fg-secondary`}>{n.clicks ? num(n.clicks) : '·'}</td>
+                                    <td className={TDN}>{c.checkedAt ? <span className="text-status-success" title={`Checked ${day(c.checkedAt)}`} aria-label="Checked by hand">✓</span> : <span className="text-fg-muted">·</span>}</td>
+                                    <td className={`${TDN} text-fg-muted whitespace-nowrap`}>{day(c.updatedAt)}</td>
+                                    <td className={`${TD} text-right whitespace-nowrap text-ds-caption`} onClick={e => e.stopPropagation()}>
+                                        {c.status === 'draft' && <button type="button" onClick={() => remove(c)} className="mr-3 text-fg-muted hover:text-status-error">Delete</button>}
+                                        <a href={live ? `/consoles/${c.slug}` : `/admin/preview/consoles/${c.slug}`} target="_blank" rel="noreferrer" className="text-fg-secondary hover:text-fg">{live ? 'View ↗' : 'Preview ↗'}</a>
                                     </td>
                                 </tr>
                             );
                         })}
-                        {filteredConsoles.length === 0 && (
-                            <tr><td colSpan={9} className="p-8 text-center text-fg-muted">No consoles match these filters.</td></tr>
+                        {!rows.length && (
+                            <tr>
+                                <td colSpan={10} className="px-5 py-10 text-center text-fg-muted">
+                                    No consoles match.{' '}
+                                    {filtered && <button type="button" onClick={() => set({ status: 'ALL', gap: 'ALL', brand: 'ALL', release: 'ALL', q: '' })} className="underline underline-offset-2 text-fg-secondary hover:text-fg">Clear the filters</button>}
+                                </td>
+                            </tr>
                         )}
                     </tbody>
-                </table>
+                </TableBox>
+                <MoreRows shown={limit} total={list.length} onMore={() => setLimit(l => l + 25)} />
             </div>
-            <ShowMore shown={Math.min(limit, filteredConsoles.length)} total={filteredConsoles.length}
-                onMore={() => setLimit(l => l + 10)} onAll={() => setLimit(Infinity)} />
+            <TrafficNote traffic={numbers.freshness} className="mt-6" />
 
-            {isCreateModalOpen && <NewConsoleDialog manufacturers={initialManufacturers} onClose={() => setIsCreateModalOpen(false)} />}
+            {creating && <NewConsoleDialog manufacturers={manufacturers} onClose={() => setCreating(false)} />}
         </AdminPage>
     );
 }

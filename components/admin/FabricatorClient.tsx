@@ -1,124 +1,155 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from './shell/AdminLink';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Manufacturer } from '@/lib/types';
+import { Search } from 'lucide-react';
 import { addManufacturer } from '@/app/actions';
+import Link from './shell/AdminLink';
 import {
     AdminPage, AdminTitle, Crumbs, adminInputClass, adminLabelClass, adminNoteClass, adminErrorClass, mainBtn, outlineBtn,
 } from './shell/ui';
 import { noAutofill } from './kit/fields';
-import { ShowMore } from './kit/layout';
+import { StatRow, StatTile, chipClass } from './kit/stats';
+import { Meter } from './kit/charts';
+import { Gaps, MoreRows, ROW, SortTh, TD, TDN, TableBox, Th } from './kit/table';
+import TrafficNote from './kit/traffic';
+import { num, type Freshness } from '../../lib/admin/stats';
 
-interface FabricatorClientProps {
-    initialManufacturers: Manufacturer[];
-    /** consoles per brand, keyed by manufacturer id. */
-    counts?: Record<string, { total: number; published: number }>;
+export interface BrandRow {
+    id: string; name: string; slug: string; logo: string | null; country: string | null; checked: boolean; missing: string[];
+    /** Consoles in the catalogue, the live ones, and those pages' visitors (30 days) and buy clicks. */
+    total: number; live: number; visitors: number; clicks: number;
 }
+
+const FILTERS = [['live', 'With a public page'], ['gaps', 'Public page with gaps'], ['drafts', 'All drafts'], ['unchecked', 'Not checked'], ['checked', 'Checked'], ['all', 'All']] as const;
+type Filter = typeof FILTERS[number][0];
+const matches: Record<Filter, (b: BrandRow) => boolean> = {
+    live: b => b.live > 0,
+    gaps: b => b.live > 0 && b.missing.length > 0,
+    drafts: b => b.live === 0,
+    unchecked: b => !b.checked,
+    checked: b => b.checked,
+    all: () => true,
+};
+type Key = 'name' | 'live' | 'visitors' | 'clicks';
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
-/** Brands list. Each row opens the brand editor; "New brand" asks only for a name. */
-export default function FabricatorClient({ initialManufacturers, counts = {} }: FabricatorClientProps) {
+/** Every maker, with its live consoles and how many people visit them. */
+export default function FabricatorClient({ brands, freshness }: { brands: BrandRow[]; freshness: Freshness | null }) {
     const router = useRouter();
     const params = useSearchParams();
-    const [search, setSearch] = useState('');
-    const [checkFilter, setCheckFilter] = useState<'ALL' | 'CHECKED' | 'UNCHECKED'>('ALL');
-    const [limit, setLimit] = useState(10);
-    // Back to the first 10 whenever the search or filter changes (set while rendering).
-    const filterKey = `${search}|${checkFilter}`;
-    const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
-    if (filterKey !== seenFilterKey) { setSeenFilterKey(filterKey); setLimit(10); }
+    const [filter, setFilter] = useState<Filter>(() => FILTERS.find(([k]) => k === params.get('show'))?.[0] ?? 'live');
+    const [q, setQ] = useState('');
+    const [sort, setSort] = useState<Key>('visitors');
+    const [limit, setLimit] = useState(25);
     const [creating, setCreating] = useState(params.get('new') === '1');
 
     // Old deep links (?edit_id=) go to the brand's own editor now.
     useEffect(() => {
-        const editId = params.get('edit_id');
-        const target = editId && initialManufacturers.find(m => m.id === editId);
+        const target = brands.find(b => b.id === params.get('edit_id'));
         if (target) router.replace(`/admin/fabricators/${target.slug}`);
-    }, [params, initialManufacturers, router]);
+    }, [params, brands, router]);
 
-    const isChecked = (m: Manufacturer) => Boolean((m as any).checked_at);
-    const q = search.toLowerCase();
-    const rows = initialManufacturers.filter(m =>
-        (m.name.toLowerCase().includes(q) || (m.country || '').toLowerCase().includes(q)) &&
-        (checkFilter === 'ALL' || (checkFilter === 'CHECKED') === isChecked(m)));
-
-    const chip = (on: boolean) =>
-        `h-8 px-3 border text-ds-label font-normal ${on ? 'bg-fg text-surface-page border-fg' : 'border-line-strong text-fg-secondary hover:border-fg-muted hover:text-fg'}`;
-    const live = initialManufacturers.filter(m => (counts[m.id]?.published ?? 0) > 0).length;
+    const pick = (f: Filter) => {
+        setFilter(f);
+        setLimit(25);
+        const url = new URL(window.location.href);
+        if (f === 'live') url.searchParams.delete('show'); else url.searchParams.set('show', f);
+        url.searchParams.delete('new');
+        window.history.replaceState(null, '', url);
+    };
+    const count = (f: Filter) => brands.filter(matches[f]).length;
+    const s = q.trim().toLowerCase();
+    // A search looks through every brand, whichever chip is on.
+    const list = brands.filter(b => (s ? b.name.toLowerCase().includes(s) || (b.country ?? '').toLowerCase().includes(s) : matches[filter](b)))
+        .sort((a, b) => (sort === 'name' ? 0 : b[sort] - a[sort]) || (sort === 'name' ? 0 : b.live - a.live || b.total - a.total) || a.name.localeCompare(b.name));
+    const max = Math.max(1, ...brands.map(b => b.visitors));
+    const tile = (f: Filter) => ({ on: !s && filter === f, onClick: () => { setQ(''); pick(f); } });
+    const sortBy = (k: Key) => { setSort(k); setLimit(25); };
 
     return (
         <AdminPage>
             <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Brands' }]} />
-            <AdminTitle
-                sub={`${initialManufacturers.length} brands, ${live} with a public page`}
-                actions={<button type="button" className={mainBtn} onClick={() => setCreating(true)}>+ New brand</button>}
-            >
-                Brands
-            </AdminTitle>
+            <AdminTitle sub="Every maker, with how many people visit its consoles." actions={<button type="button" className={mainBtn} onClick={() => setCreating(true)}>New brand</button>}>Brands</AdminTitle>
 
-            <div className="flex flex-col md:flex-row md:justify-between gap-3 mb-3">
-                <div className="flex flex-wrap gap-1.5">
-                    {([['ALL', 'All'], ['UNCHECKED', 'Not checked'], ['CHECKED', 'Checked']] as const).map(([key, label]) => (
-                        <button key={key} type="button" onClick={() => setCheckFilter(key)} className={chip(checkFilter === key)} aria-pressed={checkFilter === key}>
-                            {label}{' '}
-                            <span className="tabular-nums opacity-70">
-                                {key === 'ALL' ? initialManufacturers.length : initialManufacturers.filter(m => (key === 'CHECKED') === isChecked(m)).length}
-                            </span>
-                        </button>
-                    ))}
-                </div>
-                <input type="search" {...noAutofill} aria-label="Search brands" placeholder="Search name or country" value={search}
-                    onChange={(e) => setSearch(e.target.value)} className={`${adminInputClass} md:w-64`} />
+            <StatRow>
+                <StatTile label="Brands" value={num(brands.length)} sub="In the database" {...tile('all')} />
+                <StatTile label="With a public page" value={num(count('live'))} sub="At least one live console" {...tile('live')} />
+                <StatTile label="Public page with gaps" value={num(count('gaps'))} tone={count('gaps') ? 'warning' : 'success'} sub="No logo, description or country" {...tile('gaps')} />
+                <StatTile label="Checked by hand" value={num(count('checked'))} sub={`Of ${num(brands.length)}`} {...tile('checked')} />
+            </StatRow>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+                <label className="relative block w-full sm:w-72">
+                    <span className="sr-only">Find a brand</span>
+                    <Search size={16} strokeWidth={1.5} className="absolute left-3 top-2.5 text-fg-muted pointer-events-none" aria-hidden="true" />
+                    <input type="search" {...noAutofill} value={q} placeholder="Find a brand or country" onChange={e => { setQ(e.target.value); setLimit(25); }} className={`${adminInputClass} h-9 pl-9`} />
+                </label>
+                {FILTERS.map(([k, l]) => (
+                    <button key={k} type="button" aria-pressed={!s && filter === k} onClick={() => { setQ(''); pick(k); }} className={chipClass(!s && filter === k)}>
+                        {l} <span className="ml-1 tabular-nums opacity-70">{count(k)}</span>
+                    </button>
+                ))}
             </div>
 
-            <div className="border border-line bg-surface-card overflow-x-auto">
-                <table className="w-full text-left text-ds-label font-normal">
+            <div className="mt-3 border border-line bg-surface-card">
+                <TableBox minWidth={820}>
                     <thead>
-                        <tr className="border-b border-line text-fg-muted text-ds-caption">
-                            <th className="px-3 py-2.5 font-normal">Brand</th>
-                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Country</th>
-                            <th className="px-3 py-2.5 font-normal">Consoles</th>
-                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Public page</th>
+                        <tr>
+                            <SortTh k="name" sort={sort} onSort={sortBy} up>Brand</SortTh>
+                            <Th>Country</Th>
+                            <SortTh k="live" sort={sort} onSort={sortBy} className="w-48">Live consoles</SortTh>
+                            <SortTh k="visitors" sort={sort} onSort={sortBy} right className="w-40">Visitors, 30 days</SortTh>
+                            <SortTh k="clicks" sort={sort} onSort={sortBy} right>Buy clicks</SortTh>
+                            <Th>Missing</Th>
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.slice(0, limit).map(m => {
-                            const c = counts[m.id] || { total: 0, published: 0 };
-                            return (
-                                <tr key={m.id} onClick={() => router.push(`/admin/fabricators/${m.slug}`)}
-                                    className="border-b border-line last:border-b-0 hover:bg-surface-raised cursor-pointer group">
-                                    <td className="px-3 py-2.5">
-                                        <span className="flex items-center gap-3">
-                                            {m.image_url
-                                                // eslint-disable-next-line @next/next/no-img-element -- 24px admin logo, no need to spend image-optimisation quota
-                                                ? <img src={m.image_url} alt="" className="w-6 h-6 object-contain shrink-0" />
-                                                : <span className="w-6 h-6 shrink-0 border border-line" aria-hidden="true" />}
-                                            <Link href={`/admin/fabricators/${m.slug}`} onClick={(e) => e.stopPropagation()}
-                                                className="text-ds-body font-semibold text-fg group-hover:text-page">{m.name}</Link>
-                                            {isChecked(m) && <span className="text-status-success" aria-label="Checked">✓</span>}
-                                        </span>
-                                    </td>
-                                    <td className="px-3 py-2.5 text-fg-secondary hidden md:table-cell">{m.country || '-'}</td>
-                                    <td className="px-3 py-2.5 text-fg-secondary tabular-nums">{c.total} <span className="text-fg-muted">({c.published} live)</span></td>
-                                    <td className="px-3 py-2.5 hidden md:table-cell">
-                                        {c.published > 0
-                                            ? <span className="text-status-success">Yes</span>
-                                            : <span className="text-fg-muted" title="Brands with no published console have no public page.">{c.total ? 'No, all drafts' : 'No consoles'}</span>}
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                        {rows.length === 0 && <tr><td colSpan={4} className="p-8 text-center text-fg-muted">No brands match.</td></tr>}
+                        {list.slice(0, limit).map(b => (
+                            <tr key={b.id} className={`${ROW} cursor-pointer`} onClick={() => router.push(`/admin/fabricators/${b.slug}`)}>
+                                <td className={TD}>
+                                    <span className="flex items-center gap-3">
+                                        <BrandMark name={b.name} logo={b.logo} />
+                                        <Link href={`/admin/fabricators/${b.slug}`} onClick={e => e.stopPropagation()} className="text-ds-body text-fg hover:text-page-2">{b.name}</Link>
+                                        {b.checked && <span className="text-status-success" aria-label="Checked by hand">✓</span>}
+                                    </span>
+                                </td>
+                                <td className={`${TD} text-fg-secondary`}>{b.country ?? <span className="text-fg-muted">·</span>}</td>
+                                <td className={TD}>
+                                    <span className="font-mono text-ds-caption tabular-nums text-fg">{b.live} <span className="text-fg-muted">of {b.total}</span></span>
+                                    <Meter share={b.total ? (b.live / b.total) * 100 : 0} colour="var(--status-success)" className="h-1 mt-1.5" />
+                                </td>
+                                <td className={`${TDN} text-fg`}>{b.live ? <>{num(b.visitors)}<Meter share={(b.visitors / max) * 100} className="h-1 mt-1.5" /></> : '·'}</td>
+                                <td className={`${TDN} text-fg-secondary`}>{b.clicks ? num(b.clicks) : '·'}</td>
+                                <td className={TD}><Gaps list={b.missing} /></td>
+                            </tr>
+                        ))}
+                        {!list.length && <tr><td colSpan={6} className="px-5 py-10 text-center text-fg-muted">No brands match.</td></tr>}
                     </tbody>
-                </table>
+                </TableBox>
+                <MoreRows shown={limit} total={list.length} onMore={() => setLimit(l => l + 25)} />
             </div>
-            <ShowMore shown={Math.min(limit, rows.length)} total={rows.length} onMore={() => setLimit(l => l + 10)} onAll={() => setLimit(Infinity)} />
+            <TrafficNote traffic={freshness} className="mt-6" />
 
             {creating && <NewBrandDialog onClose={() => setCreating(false)} />}
         </AdminPage>
+    );
+}
+
+/** The logo in a square, or the name's first two letters when there is none or its file is broken. */
+export function BrandMark({ name, logo, size = 36 }: { name: string; logo: string | null; size?: number }) {
+    const [broken, setBroken] = useState<string | null>(null);
+    return (
+        <span className="shrink-0 grid place-items-center bg-surface-raised font-mono text-ds-caption text-fg-muted overflow-hidden" style={{ width: size, height: size }} aria-hidden="true">
+            {logo && logo !== broken
+                // eslint-disable-next-line @next/next/no-img-element -- small admin logo, no need to spend image-optimisation quota
+                ? <img src={logo} alt="" loading="lazy" onError={() => setBroken(logo)}
+                    // A file that failed before React took over never fires onError.
+                    ref={el => { if (el?.complete && el.currentSrc && !el.naturalWidth && !/\.svg/i.test(logo)) setBroken(logo); }}
+                    className="w-full h-full object-contain p-1" />
+                : name.slice(0, 2).toUpperCase()}
+        </span>
     );
 }
 

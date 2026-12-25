@@ -33,6 +33,15 @@ The live reference is the `/design` page. Tokens live in `app/globals.css` and
 `components/admin/shell` (`AdminShell` sidebar + focus mode, `ui.tsx` inputs, sections, save bar).
 Reviews, News, Signals and Broadcast were removed in Dec 2026 (nothing public showed their data; the tables stay).
 
+**Admin dashboards (Dec 2026).** Every admin page reads the same numbers, so they agree everywhere:
+- `lib/admin/stats.ts` holds the shapes and all the counting (pure functions: gaps, popularity, goals), `app/actions/admin-stats.ts` loads the rows once, and the pages count in the browser when dates change.
+- Parts live in `components/admin/kit`: `stats` (panels, tiles, meters, gaps), `charts` (Recharts, **admin only**, never import it into a public page), `table`, `range` (7 days, 30 days, all time, pick dates, one clicked day), `traffic`.
+- Visitor numbers come from **our own copy of GoatCounter** (`traffic_pages`, `traffic_days`), never from its API during a page load. There is no cron: an open admin page refreshes the copy when it is over an hour old (`lib/admin/traffic-sync.ts`). Needs `GOATCOUNTER_API_TOKEN`.
+- Romania (the owner) can only be taken out of the site totals, not out of single pages.
+- Article reading is the `read` event in `site_events`, sent by `components/analytics/ReadingTracker.tsx` on `/news/[slug]` and `/best/[slug]`. Finished = 95% down, halfway = 50%. Awards reading comes from the `awards` events.
+- The Google tab shows the newest `google_reports` row. It is filled by hand: when the owner asks for a Google report, insert one more row in the same shape as the first (see `20261225170958_admin_dashboards.sql`).
+- "Done" on the Console report needs a photo, a price, a buy link (or "not sold there") and the owner's hand check. Never count the check as done for them.
+
 ### Working rules (from the owner)
 - **Change only what was asked.** No unrequested redesigns or "while I was there" tweaks.
   The header nav bar and sidebar stay exactly as they are unless the owner names them.
@@ -173,7 +182,7 @@ editors autosave (about a second after a change) and only send changed fields.
 
 ## Known Issues / Active TODOs
 - 14 legacy input columns on `console_variants` (`dpad_mechanism`, `thumbstick_*`, `trigger_mechanism`, `gyro`, …) are superseded by `variant_input_profile` and read by nothing. The drop is staged in `supabase/migrations/*.sql.pending` — back up first, then rename to `.sql`. `haptics` was pulled out of that drop: it held 226 real rows and became `has_rumble`.
-- **370 of 372 drafts lack an image**, which blocks publishing — only 2 drafts are currently publishable. This is the single biggest bottleneck; specs, buttons and emulation grades are already filled in. `/admin` counts the gaps and links into the filtered index (`?status=DRAFT&gap=NO_IMAGE`).
+- **370 of 372 drafts lack an image**, which blocks publishing — only 2 drafts are currently publishable. This is the single biggest bottleneck; specs, buttons and emulation grades are already filled in. `/admin` counts the gaps and links into the filtered index (`?gap=NO_IMAGE`).
 - 50 of 519 variants have an `amazon_asin`, and **41 of the 85 published consoles still have no buy path at all** (no ASIN, no approved vendor link; discontinued devices are excluded, as they need none). Amazon is not the main channel for these devices — see the playbook's channel table before assuming ASINs are the fix.
 - **Nothing imported is publicly visible until approved.** 0 of 1,332 `console_links` rows are approved, so no console currently renders a "Reviews and retail" section. 24 of those rows sit on published consoles, which is the short list worth triaging first.
 - `release_status` is flipped by hand from the `/admin` "Release date passed" panel, not automatically: public pages are `revalidate = false`, so a silent status change would not reach the site until a rebuild.

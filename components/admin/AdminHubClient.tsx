@@ -1,238 +1,177 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import Link from './shell/AdminLink';
-import { useRouter } from 'next/navigation';
-import { markConsoleReleased, type AdminDashboard } from '../../app/actions/dashboard';
-import type { HubExtras } from '../../app/actions/admin-hub';
-import { DailyClicks, ShopLegend } from './HubClicks';
-import { StatRow, StatTile, Change as Delta, Spark, Panel } from './kit/stats';
-import { AdminPage, AdminTitle, StatusChip, adminInputClass, mainBtn, outlineBtn } from './shell/ui';
+import type { HubLists } from '../../app/actions/admin-hub';
+import { AdminPage, AdminTitle, mainBtn, outlineBtn } from './shell/ui';
+import { BarList, Delta, Panel, PanelLink, Quiet, StatRow, StatTile, chipClass } from './kit/stats';
+import { DayChart, Goal, TrendLine, type DayRow } from './kit/charts';
+import { RangeChips, RangeNote, counted, useDates, type RangeStart } from './kit/range';
+import TrafficNote from './kit/traffic';
+import JumpBox, { type JumpItem } from './hub/JumpBox';
+import ToDo from './hub/ToDo';
+import PopularConsoles from './PopularConsoles';
+import { CLICKS_SINCE, shopColour } from './insights/shared';
+import { COUNTING_SINCE, addDays, makeRange, monthName, rangeBefore, shortDay } from '../../lib/admin/ranges';
+import {
+    DEVICE, GOALS, chartDays, fullName, inRange, minutes, num, openedPerDay, pageTitles, pct, popularConsoles, siteVisits, sourcesIn, topOf, usd, writtenRows,
+    type AdminStats, type CatalogueRow, type Click,
+} from '../../lib/admin/stats';
+
+type Line = 'visitors' | 'clicks' | 'opened';
+const LINES: [Line, string][] = [['visitors', 'Visitors'], ['clicks', 'Buy clicks'], ['opened', 'Article opens']];
+
+/** "09:18" today, "Thu 22:55" this week, "12 Dec" before that. In Bucharest time. */
+function when(iso: string, today: string): string {
+    const at = (o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-GB', { ...o, timeZone: 'Europe/Bucharest' });
+    const time = at({ hour: '2-digit', minute: '2-digit' }), day = iso.slice(0, 10);
+    return day === today ? time : day >= addDays(today, -6) ? `${at({ weekday: 'short' })} ${time}` : at({ day: 'numeric', month: 'short' });
+}
+
+/** "Phone, from its console page". */
+function cameFrom(c: Click, titles: Map<string, string>): string {
+    const page = c.from.split('?')[0];
+    const from = c.via === 'finder' || page.startsWith('/finder') ? 'after the Finder'
+        : page === `/consoles/${c.slug}` ? 'from its console page'
+            : page.startsWith('/arena') ? 'from VS'
+                : `from ${titles.get(page) ?? page}`;
+    return `${c.device ? `${DEVICE[c.device] ?? c.device}, ` : ''}${from}`;
+}
 
 /**
- * The admin home, laid out as a dashboard: four headline numbers, the 30-day buy click
- * chart beside the to-do list, then recent work, top consoles, traffic and releases.
- *
- * Every number is a link into the list it counts, already filtered.
+ * The admin home (owner, 2026-12-25): the to-do list first, then how the site is doing. Every
+ * number leads to the page that explains it.
  */
+export default function AdminHubClient({ stats, consoles, lists, date, start }: {
+    stats: AdminStats; consoles: CatalogueRow[]; lists: HubLists; date: string; start: RangeStart;
+}) {
+    const dates = useDates(stats.today, start);
+    const { range, shown, before, what, words, day, today, pickDay } = dates;
+    const { traffic, google } = stats;
+    const [line, setLine] = useState<Line>('visitors');
 
-type JumpItem = { kind: 'console' | 'brand'; name: string; slug: string; status?: string | null };
+    const jump = useMemo<JumpItem[]>(() => [
+        ...consoles.map(c => ({ kind: 'console' as const, name: fullName(c), slug: c.slug, note: c.status === 'published' ? 'Live' : c.status === 'review' ? 'In review' : c.status === 'archived' ? 'Archived' : 'Draft' })),
+        ...lists.brands.map(b => ({ kind: 'brand' as const, name: b.name, slug: b.slug, note: 'Brand' })),
+    ], [consoles, lists.brands]);
+    const popular = useMemo(() => popularConsoles(consoles, stats, shown), [consoles, stats, shown]);
+    const titles = useMemo(() => pageTitles(stats, consoles), [stats, consoles]);
+    const cmp = counted(before, COUNTING_SINCE);
+    const written = useMemo(() => writtenRows(stats, shown, cmp), [stats, shown, cmp]);
 
-function TodoRow({ n, title, sub, href }: { n: number; title: string; sub: string; href: string }) {
-    return (
-        <Link href={href} className="group flex items-center gap-4 py-3 border-t border-line first:border-t-0">
-            <span className={`w-16 shrink-0 text-right text-[26px] font-bold tabular-nums ${n > 0 ? 'text-fg' : 'text-fg-muted'}`}>{n}</span>
-            <span className="min-w-0">
-                <span className="block text-ds-body font-medium text-fg group-hover:text-page-2">{title}</span>
-                <span className="block text-ds-caption text-fg-muted">{sub}</span>
-            </span>
-            <span className="ml-auto text-fg-muted group-hover:text-fg" aria-hidden="true">→</span>
-        </Link>
-    );
-}
+    /* One row a day for the tiles' little lines and the big chart. */
+    const daily = useMemo(() => {
+        const visits = new Map((traffic?.days ?? []).map(d => [d.day, d.visits]));
+        const clicks = new Map<string, number>();
+        for (const c of stats.clicks) clicks.set(c.day, (clicks.get(c.day) ?? 0) + 1);
+        const of = (days: string[]) => openedPerDay(stats, days).map(o => ({ ...o, visitors: visits.get(o.day) ?? 0, clicks: clicks.get(o.day) ?? 0 }));
+        const earlier = rangeBefore(range);
+        return { now: of(chartDays(range)), before: counted(earlier, COUNTING_SINCE) && earlier ? of(chartDays(earlier)) : null };
+    }, [traffic, stats, range]);
+    const canCompare = daily.before && (line !== 'clicks' || (rangeBefore(range)?.from ?? '') >= CLICKS_SINCE);
+    const chart: DayRow[] = daily.now.map((d, i) => ({ day: d.day, [line]: d[line], before: canCompare ? daily.before![i]?.[line] ?? null : null }));
 
-function Bars({ rows, color }: { rows: { label: string; count: number }[]; color: string }) {
-    const max = Math.max(1, ...rows.map(r => r.count));
-    return (
-        <ul className="mt-2">
-            {rows.map(r => (
-                <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_44px] gap-3 items-center py-1.5">
-                    <span className="min-w-0">
-                        <span className="block truncate font-mono text-ds-caption text-fg-secondary" title={r.label}>{r.label}</span>
-                        <span className="block h-1.5 mt-1 bg-surface-raised">
-                            <span className="block h-full" style={{ width: `${(r.count / max) * 100}%`, background: color }} />
-                        </span>
-                    </span>
-                    <span className="text-right font-mono text-ds-caption text-fg tabular-nums">{r.count}</span>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-export default function AdminHubClient({ data, extras, jump }: { data: AdminDashboard; extras: HubExtras; jump: JumpItem[] }) {
-    const router = useRouter();
-    const { totals, gaps, releasePassed } = data;
-    const [pending, start] = useTransition();
-    const [busyId, setBusyId] = useState<string | null>(null);
-
-    const release = (id: string) => {
-        setBusyId(id);
-        start(async () => {
-            await markConsoleReleased(id);
-            router.refresh();
-        });
-    };
-
-    /* Jump to any console or brand. ⌘K / Ctrl+K focuses it. */
-    const [q, setQ] = useState('');
-    const [active, setActive] = useState(0);
-    const inputRef = useRef<HTMLInputElement>(null);
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); inputRef.current?.focus(); }
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, []);
-    const results = useMemo(() => {
-        const s = q.trim().toLowerCase().replace(/\s+/g, '');
-        if (!s) return [];
-        return jump.filter(j => j.name.toLowerCase().replace(/\s+/g, '').includes(s) || j.slug.includes(s)).slice(0, 8);
-    }, [q, jump]);
-    const hrefOf = (j: JumpItem) => (j.kind === 'console' ? `/admin/consoles/${j.slug}` : `/admin/fabricators/${j.slug}`);
-
-    const clicks = extras.clicks;
-    const traffic = extras.traffic;
-    const perDay = clicks ? clicks.daily.map(d => Object.values(d.byShop).reduce((a, b) => a + b, 0)) : [];
-    const todoTotal = extras.newReports + extras.uncheckedPublished + gaps.READY + gaps.RELEASE_PASSED;
+    const visitors = siteVisits(traffic, shown), clicks = inRange(stats.clicks, shown).length;
+    const opened = written.reduce((a, w) => a + w.opened, 0), openedBefore = written.reduce((a, w) => a + w.openedBefore, 0);
+    const days = daily.now.filter(d => d.day >= shown.from && d.day <= shown.to);
+    const done = days.reduce((a, d) => a + d.done, 0), followed = written.reduce((a, w) => a + w.opens, 0);
+    const readSince = stats.reading.find(r => r.opens)?.day;
+    const month = today.slice(0, 7);
+    const earned = (shop: string) => stats.earnings.find(e => e.month === month && e.shop === shop)?.amount;
+    const amazon = earned('amazon'), ali = earned('aliexpress');
+    const live = consoles.filter(c => c.status === 'published');
+    const spark = (k: 'visitors' | 'clicks' | 'opened' | 'done', label: string) =>
+        <TrendLine values={daily.now.map(d => d[k])} label={label} fill className="h-7 w-full" />;
+    const picked = day || range.kind === 'pick' ? words : null;
+    const hasVisitors = !!traffic?.pages.length;
 
     return (
         <AdminPage>
-            <AdminTitle sub="What needs you, what earned and who visited.">Hub</AdminTitle>
+            <AdminTitle sub={date} actions={
+                <>
+                    <JumpBox items={jump} />
+                    <Link href="/admin/consoles?new=1" className={mainBtn}>New console</Link>
+                    <Link href="/admin/fabricators?new=1" className={outlineBtn}>New brand</Link>
+                </>
+            }>Hub</AdminTitle>
 
-            <div className="flex flex-wrap gap-3 items-start">
-                <div className="relative flex-1 min-w-[260px]">
-                    <label htmlFor="hub-jump" className="sr-only">Jump to a console or brand</label>
-                    <input
-                        id="hub-jump"
-                        ref={inputRef}
-                        value={q}
-                        onChange={e => { setQ(e.target.value); setActive(0); }}
-                        onKeyDown={e => {
-                            if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => Math.min(a + 1, results.length - 1)); }
-                            if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => Math.max(a - 1, 0)); }
-                            if (e.key === 'Enter' && results[active]) router.push(hrefOf(results[active]));
-                            if (e.key === 'Escape') setQ('');
-                        }}
-                        placeholder="Jump to any console or brand…  (⌘K)"
-                        className={`${adminInputClass} h-11`}
-                        autoComplete="off"
-                    />
-                    {results.length > 0 && (
-                        <ul className="absolute z-30 left-0 right-0 top-full border border-line-strong border-t-0 bg-surface-raised" role="listbox">
-                            {results.map((r, i) => (
-                                <li key={r.kind + r.slug} role="option" aria-selected={i === active}>
-                                    <Link href={hrefOf(r)} className={`flex items-center gap-3 px-3 h-10 ${i === active ? 'bg-surface-card text-fg' : 'text-fg-secondary'} hover:bg-surface-card hover:text-fg`}>
-                                        <span className="truncate">{r.name}</span>
-                                        <span className="ml-auto text-ds-caption text-fg-muted">{r.kind === 'brand' ? 'Brand' : (r.status || 'draft')}</span>
-                                    </Link>
+            <ToDo consoles={consoles} popular={popular} newReports={lists.newReports} today={today} hasVisitors={hasVisitors} />
+
+            <div className="mt-10 mb-3 flex flex-wrap items-center justify-between gap-4">
+                <h2 className="font-pixel text-ds-title text-fg">How the site is doing</h2>
+                <RangeChips dates={dates} />
+            </div>
+            <RangeNote dates={dates} />
+            <StatRow cols={6}>
+                <StatTile label="Visitors" href="/admin/insights" value={traffic ? num(visitors) : '–'}
+                    sub={traffic && <Delta now={visitors} before={cmp ? siteVisits(traffic, cmp) : null} what={what} />} foot={spark('visitors', 'Visitors per day')} />
+                <StatTile label="Buy clicks" href="/admin/insights?tab=money" value={num(clicks)}
+                    sub={<Delta now={clicks} before={counted(before, CLICKS_SINCE) ? inRange(stats.clicks, before).length : null} what={what} />} foot={spark('clicks', 'Buy clicks per day')} />
+                <StatTile label="Article opens" href="/admin/insights?tab=articles" value={num(opened)}
+                    sub={<Delta now={opened} before={cmp ? openedBefore : null} what={what} />} foot={spark('opened', 'Article opens per day')} />
+                <StatTile label="Read to the end" href="/admin/insights?tab=articles" value={readSince ? num(done) : '–'}
+                    sub={readSince ? `${pct(done, followed)}% of readers. Counted since ${shortDay(readSince)}.` : 'Counting starts when this goes live'} foot={readSince && spark('done', 'Finished readings per day')} />
+                <StatTile label={`Earned in ${monthName(month)}`} href="/admin/insights?tab=money" value={usd((amazon ?? 0) + (ali ?? 0))}
+                    sub={`${amazon == null ? 'Amazon not typed in yet' : `Amazon ${usd(amazon)}`}, ${ali == null ? 'AliExpress not typed in yet' : `AliExpress ${usd(ali)}`}`} />
+                <StatTile label="Clicks from Google" href="/admin/insights?tab=google" value={google ? num(google.clicks) : '–'}
+                    sub={google ? `4 weeks, ${shortDay(google.from)} to ${shortDay(google.to)}. Goal: ${num(GOALS.googleClicks)}` : 'No Google report yet'} />
+            </StatRow>
+
+            <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <Panel title="Day by day" className="lg:col-span-2" action={
+                    <span className="flex flex-wrap gap-1.5" role="group" aria-label="What the chart shows">
+                        {LINES.map(([k, l]) => <button key={k} type="button" aria-pressed={line === k} onClick={() => setLine(k)} className={chipClass(line === k)}>{l}</button>)}
+                    </span>
+                }>
+                    <DayChart key={line} rows={chart} series={[{ key: line, name: LINES.find(x => x[0] === line)![1], colour: 'var(--page)' }]} selected={day} onPick={pickDay} today={today}
+                        label={`${LINES.find(x => x[0] === line)![1]} per day`} height={250} />
+                    {canCompare && <p className="mt-3 text-ds-caption text-fg-muted">The grey line is {what === 'the day before' ? 'the period before' : what}.</p>}
+                </Panel>
+                <Panel title="Goals">
+                    <ul className="flex flex-col gap-6">
+                        <Goal label="Visitors a month" now={traffic ? siteVisits(traffic, makeRange('30', today)) : null} target={GOALS.visitorsAMonth} note="Last 30 days" />
+                        <Goal label="Consoles live" now={live.length} target={GOALS.consolesLive} />
+                        <Goal label="Consoles checked by hand" now={live.filter(c => c.checkedAt).length} target={GOALS.consolesChecked} />
+                        <Goal label="Clicks from Google, 4 weeks" now={google?.clicks ?? null} target={GOALS.googleClicks} />
+                    </ul>
+                </Panel>
+
+                <Panel title="Most popular consoles" className="lg:col-span-2" flush action={<PanelLink href="/admin/insights?tab=consoles">All consoles</PanelLink>}>
+                    <PopularConsoles rows={popular} first={range.kind === '30' ? 'v30' : range.kind === 'all' ? 'all' : 'v7'} picked={picked} hasVisitors={hasVisitors} />
+                </Panel>
+                <Panel title="Latest buy clicks" flush action={<PanelLink href="/admin/insights?tab=money">Money</PanelLink>}>
+                    {stats.clicks.length ? (
+                        <ul>
+                            {stats.clicks.slice(0, 9).map((c, i) => (
+                                <li key={`${c.at}${i}`} className="px-5 py-2.5 border-t border-line first:border-t-0">
+                                    <span className="flex items-baseline justify-between gap-3">
+                                        {c.slug ? <Link href={`/admin/consoles/${c.slug}`} className="min-w-0 truncate text-ds-body text-fg hover:text-page-2">{c.name}</Link> : <span className="min-w-0 truncate text-ds-body text-fg-secondary">{c.name}</span>}
+                                        <span className="shrink-0 text-ds-caption tabular-nums text-fg-muted">{when(c.at, today)}</span>
+                                    </span>
+                                    <span className="flex items-center gap-2 text-ds-caption text-fg-muted">
+                                        <span className="shrink-0 w-2 h-2" style={{ background: shopColour(c.shop) }} aria-hidden="true" />
+                                        <span className="truncate">{c.shop}. {cameFrom(c, titles)}</span>
+                                    </span>
                                 </li>
                             ))}
                         </ul>
-                    )}
-                </div>
-                <Link href="/admin/consoles?new=1" className={mainBtn}>+ New console</Link>
-                <Link href="/admin/fabricators?new=1" className={outlineBtn}>+ New brand</Link>
-            </div>
-
-            {/* The numbers that matter, at a glance. */}
-            <div className="mt-5">
-                <StatRow>
-                    <StatTile label="Buy clicks, 7 days" href="/admin/insights"
-                        value={clicks ? clicks.week : '-'}
-                        sub={clicks ? <Delta now={clicks.week} before={clicks.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Counter unavailable</span>}
-                        foot={clicks && <Spark values={perDay.slice(-14)} label="Buy clicks per day, last 14 days" />} />
-                    <StatTile label="Visits, 7 days" href={traffic ? undefined : '#traffic'}
-                        value={traffic ? traffic.week.toLocaleString('en-US') : '-'}
-                        tone={traffic ? undefined : 'muted'}
-                        sub={traffic ? <Delta now={traffic.week} before={traffic.previousWeek} /> : <span className="text-ds-caption text-fg-muted">Needs the GoatCounter key</span>}
-                        foot={traffic && traffic.daily.length > 0 && <Spark values={traffic.daily.map(d => d.count)} colour="#22d3ee" label="Visits per day" />} />
-                    <StatTile label="Published consoles" href="/admin/report" value={totals.published}
-                        sub={<span className="text-ds-caption text-fg-muted">{totals.draft} drafts, {extras.brands} brands</span>}
-                        foot={<span className="block h-1.5 bg-surface-raised"><span className="block h-full bg-status-success" style={{ width: `${(totals.published / Math.max(1, totals.published + totals.draft)) * 100}%` }} /></span>} />
-                    <StatTile label="Waiting on you" href="#todo"
-                        value={todoTotal} tone={todoTotal > 0 ? 'warning' : 'success'}
-                        sub={<span className="text-ds-caption text-fg-muted">{extras.newReports} report{extras.newReports === 1 ? '' : 's'}, {extras.uncheckedPublished} to check, {gaps.READY} ready to publish</span>} />
-                </StatRow>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-                <Panel title="Buy clicks, last 30 days" className="lg:col-span-2"
-                    action={<Link href="/admin/insights" className="hover:text-fg">All buy clicks →</Link>}>
-                    {clicks === null ? (
-                        <p className="text-ds-label font-normal text-fg-muted">Couldn’t read the click counter right now.</p>
-                    ) : (
-                        <>
-                            <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
-                                <span className="text-ds-label font-normal text-fg-secondary"><span className="text-fg font-semibold tabular-nums">{clicks.monthTotal}</span> clicks to shops</span>
-                                <ShopLegend clicks={clicks} />
-                            </div>
-                            <DailyClicks clicks={clicks} height="h-56" hrefFor={d => `/admin/insights?day=${d}`} />
-                        </>
-                    )}
-                </Panel>
-
-                <Panel title="To do" id="todo">
-                    <TodoRow n={extras.newReports} title="New visitor reports" sub="From the “Suggest a fix” form" href="/admin/reports" />
-                    <TodoRow n={extras.uncheckedPublished} title="Consoles to check" sub="Published, never marked as checked" href="/admin/consoles?status=PUBLISHED&gap=UNCHECKED" />
-                    <TodoRow n={gaps.READY} title="Ready to publish" sub="Drafts with photo, variant and price" href="/admin/consoles?status=DRAFT&gap=READY" />
-                    <TodoRow n={gaps.NO_IMAGE} title="Drafts missing a photo" sub="The main thing blocking publishing" href="/admin/consoles?status=DRAFT&gap=NO_IMAGE" />
-                    <TodoRow n={gaps.RELEASE_PASSED} title="Release date passed" sub="Still marked upcoming" href="#release-passed" />
+                    ) : <div className="p-5"><Quiet>No buy clicks yet.</Quiet></div>}
                 </Panel>
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-                <Panel title="Pick up where you left off" className="lg:col-span-2"
-                    action={<Link href="/admin/consoles?sort=UPDATED" className="hover:text-fg">All consoles →</Link>}>
-                    <div className="-my-2.5">
-                        {extras.recent.map(r => (
-                            <Link key={r.id} href={`/admin/consoles/${r.slug}`} className="group flex items-center gap-3 py-2.5 border-t border-line first:border-t-0">
-                                <span className="w-10 h-10 shrink-0 border border-line bg-surface-raised overflow-hidden">
-                                    {/* eslint-disable-next-line @next/next/no-img-element -- 40px admin thumbnail, no need to spend image-optimisation quota */}
-                                    {r.image_url && <img src={r.image_url} alt="" className="w-full h-full object-contain" loading="lazy" />}
-                                </span>
-                                <span className="min-w-0">
-                                    <span className="block truncate text-ds-body text-fg group-hover:text-page-2">{r.name}</span>
-                                    <span className="block text-ds-caption text-fg-muted">
-                                        {r.updated_at ? `Edited ${new Date(r.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Never edited'}
-                                        {r.checked_at ? ' · checked' : ''}
-                                    </span>
-                                </span>
-                                <span className="ml-auto"><StatusChip status={r.status} /></span>
-                            </Link>
-                        ))}
-                    </div>
+            <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Panel title="Most opened articles" action={<PanelLink href="/admin/insights?tab=articles">All articles</PanelLink>}>
+                    <BarList rows={written.filter(w => w.opened).slice(0, 6).map(w => [w.title, w.opened])} empty="No article opened in these dates."
+                        href={t => { const w = written.find(x => x.title === t); return w && `/admin/insights?tab=articles&page=${encodeURIComponent(w.path)}`; }}
+                        note={t => {
+                            const w = written.find(x => x.title === t);
+                            return w?.opens ? <span className="block mt-1.5 text-ds-caption text-fg-muted">{pct(w.done, w.opens)}% finished it{w.timed ? `, ${minutes(w.secs / w.timed)} on average` : ''}</span> : null;
+                        }} />
                 </Panel>
-
-                <Panel title="Most clicked consoles" action={<Link href="/admin/insights" className="hover:text-fg">Details →</Link>}>
-                    {!clicks || clicks.byConsole.length === 0 ? (
-                        <p className="text-ds-label font-normal text-fg-muted">No clicks in the last 30 days.</p>
-                    ) : (
-                        <Bars rows={clicks.byConsole.slice(0, 6).map(c => ({ label: c.name, count: c.total }))} color="var(--page)" />
-                    )}
+                <Panel title="Where visitors come from" action={words}>
+                    <BarList rows={topOf(sourcesIn(traffic, shown), 6)} empty="No visitor numbers in these dates." />
                 </Panel>
             </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-                <Panel title="Traffic" id="traffic" className="lg:col-span-2"
-                    action={<a href="https://theretrocircuit.goatcounter.com" target="_blank" rel="noreferrer" className="hover:text-fg">GoatCounter ↗</a>}>
-                    {traffic === null ? (
-                        <p className="text-ds-label font-normal text-fg-muted max-w-[70ch]">
-                            Visitor numbers need a GoatCounter API key. Create one in GoatCounter (Settings, then API, read only)
-                            and add it in Vercel as <code className="font-mono text-fg-secondary">GOATCOUNTER_API_TOKEN</code>.
-                        </p>
-                    ) : (
-                        <>
-                            <p className="text-ds-caption text-fg-muted">Top pages, last 7 days{traffic.excluded ? `, ${traffic.excluded} visits from Romania left out` : ''}</p>
-                            <Bars rows={traffic.topPages.map(p => ({ label: p.path, count: p.count }))} color="#22d3ee" />
-                        </>
-                    )}
-                </Panel>
-
-                <Panel title="Release date passed" id="release-passed">
-                    {releasePassed.length === 0 ? (
-                        <p className="text-ds-label font-normal text-fg-muted">No console marked upcoming has shipped yet.</p>
-                    ) : releasePassed.map(r => (
-                        <div key={r.id} className="flex items-center gap-3 py-2 border-t border-line first:border-t-0">
-                            <Link href={`/admin/consoles/${r.slug}`} className="min-w-0 truncate text-ds-label font-normal text-fg hover:text-page-2">{r.name}</Link>
-                            <button type="button" onClick={() => release(r.id)} disabled={pending && busyId === r.id} className={`${outlineBtn} ml-auto h-8 px-3`}>
-                                {pending && busyId === r.id ? 'Saving…' : 'Mark released'}
-                            </button>
-                        </div>
-                    ))}
-                </Panel>
-            </div>
+            <TrafficNote traffic={traffic} className="mt-6" />
         </AdminPage>
     );
 }

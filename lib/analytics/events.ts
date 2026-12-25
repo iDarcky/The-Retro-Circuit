@@ -12,7 +12,9 @@ export type SiteEventName =
     /** One per browser per day: new or returning (components/analytics/ReturnVisitCounter). */
     | 'visit'
     /** The awards page: open, slide, leave, reveal, why, vote, share (lib/awards/track.ts). */
-    | 'awards';
+    | 'awards'
+    /** Articles and buying guides: opened, then how far and how long (components/analytics/ReadingTracker). */
+    | 'read';
 
 /** The last site tool used in this tab, read by the buy-click counter. */
 export type Via = 'finder' | 'search' | 'vs';
@@ -93,7 +95,8 @@ function clean(props: Record<string, unknown>): Record<string, unknown> {
     return out;
 }
 
-export function logEvent(name: SiteEventName, props: Record<string, unknown> = {}) {
+/** `path` only when the event is about a page that is already being left. */
+export function logEvent(name: SiteEventName, props: Record<string, unknown> = {}, path?: string) {
     if (!canCount()) return;
     try {
         void fetch(`${SUPABASE_URL}/rest/v1/site_events`, {
@@ -107,7 +110,7 @@ export function logEvent(name: SiteEventName, props: Record<string, unknown> = {
             },
             body: JSON.stringify({
                 name,
-                path: window.location.pathname.slice(0, 300) || '/',
+                path: (path ?? window.location.pathname).slice(0, 300) || '/',
                 props: clean(props),
                 tab: tabId(),
                 device: deviceType(),

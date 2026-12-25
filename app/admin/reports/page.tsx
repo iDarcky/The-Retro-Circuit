@@ -19,7 +19,7 @@ export default async function ReportsPage() {
     return (
         <AdminPage>
             <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Reports' }]} />
-            <AdminTitle sub="What visitors flagged with “Suggest a fix” on console and brand pages.">Reports</AdminTitle>
+            <AdminTitle sub="What visitors send with “Suggest a fix”.">Reports</AdminTitle>
             <ReportsManager reports={reports} />
         </AdminPage>
     );

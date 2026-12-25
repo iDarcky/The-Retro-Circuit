@@ -69,12 +69,14 @@ export const CONSOLE_SECTIONS = [
 ];
 
 export default function ConsoleDetailsEditor({
-    initialConsole, manufacturers, initialLinks, onStatus, narrow = false,
+    initialConsole, manufacturers, initialLinks, onStatus, onLinksChanged, narrow = false,
 }: {
     initialConsole: ConsoleDetails;
     manufacturers: Manufacturer[];
     initialLinks: LinkReviewRow[];
     onStatus: (state: SaveState, message?: string) => void;
+    /** A shop link or Amazon ID was saved: those don't go through onStatus. */
+    onLinksChanged?: () => void;
     narrow?: boolean;
 }) {
     const router = useRouter();
@@ -267,7 +269,7 @@ export default function ConsoleDetailsEditor({
             </Section>
 
             <Section title="Buy and review links" hint="Amazon IDs per variant, shop and review links" {...sec('cs-links')}>
-                <ConsoleCommerceSection console={initialConsole} initialLinks={initialLinks} />
+                <ConsoleCommerceSection console={initialConsole} initialLinks={initialLinks} onChanged={onLinksChanged} />
             </Section>
 
             {initialConsole.status === 'draft' && (

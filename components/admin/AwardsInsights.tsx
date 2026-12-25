@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
-import type { InsightClick, InsightEvent } from '../../app/actions/insights';
-import { StatRow, StatTile, Panel } from './kit/stats';
+import { useMemo } from 'react';
+import { minutes, type Click, type SiteEvent } from '../../lib/admin/stats';
+import { BarList, Panel, StatRow, StatTile } from './kit/stats';
 
 /**
  * The "Awards page" box on Insights (owner, 2026-12-24: "do people get there and how far?").
@@ -16,30 +16,7 @@ const words = (id: string) => {
     return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-function Bars({ rows, empty, note }: { rows: [string, number][]; empty: string; note?: (l: string, n: number) => ReactNode }) {
-    if (!rows.length) return <p className="text-ds-label font-normal text-fg-muted">{empty}</p>;
-    const max = Math.max(1, ...rows.map(r => r[1]));
-    return (
-        <ul>
-            {rows.map(([l, n]) => (
-                <li key={l} className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 items-center py-1.5">
-                    <span className="min-w-0">
-                        <span className="block truncate text-ds-label font-normal text-fg-secondary" title={l}>{l}</span>
-                        {note?.(l, n)}
-                        <span className="block h-1.5 mt-1 bg-surface-raised">
-                            <span className="block h-full" style={{ width: `${(n / max) * 100}%`, background: 'var(--page)' }} />
-                        </span>
-                    </span>
-                    <span className="text-right font-mono text-ds-caption text-fg tabular-nums">{n}</span>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-const Hint = ({ children }: { children: ReactNode }) => <p className="mb-3 text-ds-caption text-fg-muted">{children}</p>;
-
-export function countAwards(events: InsightEvent[], clicks: InsightClick[]) {
+export function countAwards(events: SiteEvent[], clicks: Click[]) {
     type Visit = { from?: string; furthest: number; secs: number; reveals: Set<string>; why: Set<string>; votes: number; shares: number };
     const visits = new Map<string, Visit>();
     const slideAt = new Map<string, number>(); // slide id -> its place on the page
@@ -102,47 +79,43 @@ export function countAwards(events: InsightEvent[], clicks: InsightClick[]) {
     };
 }
 
-const fmtSecs = (s: number) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`);
-
-export default function AwardsInsights({ events, clicks, periodWord }: { events: InsightEvent[]; clicks: InsightClick[]; periodWord: string }) {
+export default function AwardsInsights({ events, clicks }: { events: SiteEvent[]; clicks: Click[] }) {
     const a = useMemo(() => countAwards(events, clicks), [events, clicks]);
     const pct = (n: number) => (a.visits ? ` (${Math.round((n / a.visits) * 100)}%)` : '');
-    const none = `Nobody ${periodWord}.`;
+    const none = 'Nobody in these dates.';
     return (
         <>
             <StatRow>
                 <StatTile label="Opened the awards" value={a.visits}
-                    sub={<span className="text-ds-caption text-fg-muted">One per browser tab. Your own visits don’t count.</span>} />
+                    sub={<>One per browser tab. Your own visits don’t count.</>} />
                 <StatTile label="Got past halfway" value={a.visits ? `${a.pastHalf}${pct(a.pastHalf)}` : '–'}
-                    sub={<span className="text-ds-caption text-fg-muted">{a.toEnd} reached the end</span>} />
+                    sub={<>{a.toEnd} reached the end</>} />
                 <StatTile label="Revealed a winner" value={a.visits ? `${a.revealedAny}${pct(a.revealedAny)}` : '–'}
-                    sub={<span className="text-ds-caption text-fg-muted">{a.whyAny} opened a “why it won”</span>} />
-                <StatTile label="Time on the page" value={a.median == null ? '–' : fmtSecs(a.median)}
-                    sub={<span className="text-ds-caption text-fg-muted">Half stay longer than this · {a.votes} votes · {a.shares} shares</span>} />
+                    sub={<>{a.whyAny} opened a “why it won”</>} />
+                <StatTile label="Time on the page" value={a.median == null ? '–' : minutes(a.median)}
+                    sub={<>Half stay longer than this · {a.votes} votes · {a.shares} shares</>} />
             </StatRow>
             <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <Panel title="How far people get" className="lg:row-span-2">
-                    <Hint>How many visits reached each slide, top to bottom. Where the bars drop is where people give up. Counting started 24 Dec.</Hint>
-                    <Bars rows={a.slides.map(([id, n, at]) => [`${at}. ${words(id)}`, n] as [string, number])} empty={none} />
+                <Panel title="How far people get" note="How many visits reached each slide, top to bottom. Where the bars drop is where people give up. Counting started 24 Dec.">
+                    <BarList rows={a.slides.map(([id, n, at]) => [`${at}. ${words(id)}`, n] as [string, number])} empty={none} />
                 </Panel>
-                <Panel title="Where they came from">
-                    <Hint>The page or site just before the awards. “Typed or shared link” also covers apps that hide where a link came from.</Hint>
-                    <Bars rows={a.from} empty={none} />
-                </Panel>
-                <Panel title="Winners revealed">
-                    <Hint>Which awards people pressed reveal on, with hearts and thumbs down.</Hint>
-                    <Bars rows={a.revealed.map(([id, n]) => [words(id), n] as [string, number])} empty={none}
-                        note={l => {
-                            const id = a.revealed.find(([x]) => words(x) === l)?.[0] ?? '';
-                            const h = a.loved.get(id) ?? 0, d = a.disliked.get(id) ?? 0;
-                            const w = a.opened.find(([x]) => x === id)?.[1] ?? 0;
-                            return h || d || w ? <span className="block font-mono text-ds-caption text-fg-muted">{h} loved · {d} not this pick · {w} read why</span> : null;
-                        }} />
-                </Panel>
-                <Panel title="Buy clicks from the awards" className="lg:col-span-2">
-                    <Hint>Shop clicks made on the awards page itself.</Hint>
-                    <Bars rows={a.buyConsoles} empty={none} />
-                </Panel>
+                <div className="grid gap-4 content-start">
+                    <Panel title="Where they came from" note="The page or site just before the awards. “Typed or shared link” also covers apps that hide where a link came from.">
+                        <BarList rows={a.from} empty={none} />
+                    </Panel>
+                    <Panel title="Winners revealed" note="Which awards people pressed reveal on, with hearts and thumbs down.">
+                        <BarList rows={a.revealed.map(([id, n]) => [words(id), n] as [string, number])} empty={none}
+                            note={l => {
+                                const id = a.revealed.find(([x]) => words(x) === l)?.[0] ?? '';
+                                const h = a.loved.get(id) ?? 0, d = a.disliked.get(id) ?? 0;
+                                const w = a.opened.find(([x]) => x === id)?.[1] ?? 0;
+                                return h || d || w ? <span className="block mt-1 font-mono text-ds-caption text-fg-muted">{h} loved · {d} not this pick · {w} read why</span> : null;
+                            }} />
+                    </Panel>
+                    <Panel title="Buy clicks from the awards" note="Shop clicks made on the awards page itself.">
+                        <BarList rows={a.buyConsoles} empty="None in these dates." />
+                    </Panel>
+                </div>
             </div>
         </>
     );

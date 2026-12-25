@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { fetchConsoleBySlug, fetchManufacturers } from '@/app/actions';
 import { fetchConsoleLinks } from '@/app/actions/commerce';
+import { fetchConsoleSidebar } from '@/app/actions/admin-stats';
 import AdminConsoleEditorClient from '@/components/admin/AdminConsoleEditorClient';
 
 type Props = {
@@ -35,10 +36,11 @@ export default async function AdminConsoleEditPage(props: Props) {
         return notFound();
     }
 
-    // Keyed by console id, so they wait for the console; the two run side by side.
-    const [links, { data: checkRow }] = await Promise.all([
+    // Keyed by console id, so they wait for the console; the three run side by side.
+    const [links, { data: checkRow }, side] = await Promise.all([
         fetchConsoleLinks(consoleRes.data.id),
         supabase.from('consoles').select('checked_at').eq('id', consoleRes.data.id).single(),
+        fetchConsoleSidebar(consoleRes.data.id, consoleRes.data.slug),
     ]);
 
     // 3. Render Client Editor
@@ -49,6 +51,7 @@ export default async function AdminConsoleEditPage(props: Props) {
                 initialManufacturers={manufacturers}
                 initialLinks={links}
                 initialCheckedAt={(checkRow as any)?.checked_at ?? null}
+                side={side}
             />
         </Suspense>
     );

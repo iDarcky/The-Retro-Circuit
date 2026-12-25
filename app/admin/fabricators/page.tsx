@@ -1,56 +1,38 @@
-
-import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../../lib/supabase/server';
 import { fetchManufacturers } from '../../../app/actions';
-import FabricatorClient from '../../../components/admin/FabricatorClient';
+import { fetchCatalogueNumbers } from '../../actions/admin-stats';
+import FabricatorClient, { type BrandRow } from '../../../components/admin/FabricatorClient';
+
+export const metadata = { title: 'Brands | Admin' };
 
 export default async function AdminFabricatorsPage() {
     const supabase = await createClient();
-
-    // 1. Server-Side Auth Check
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) redirect('/login');
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+    if (profile?.role !== 'admin') redirect('/');
 
-    if (!user) {
-        redirect('/login');
+    const [manufacturers, all] = await Promise.all([fetchManufacturers(), fetchCatalogueNumbers()]);
+
+    // A brand whose consoles are all drafts has no public page (fetchPublicManufacturers), so
+    // live and total are counted apart.
+    const sums = new Map<string, { total: number; live: number; visitors: number; clicks: number }>();
+    for (const c of all?.consoles ?? []) {
+        if (!c.brandId) continue;
+        const s = sums.get(c.brandId) ?? { total: 0, live: 0, visitors: 0, clicks: 0 };
+        s.total++;
+        if (c.status === 'published') {
+            const n = all!.numbers.bySlug[c.slug];
+            s.live++; s.visitors += n?.v30 ?? 0; s.clicks += n?.clicks ?? 0;
+        }
+        sums.set(c.brandId, s);
     }
+    const brands: BrandRow[] = manufacturers.map((m: any) => ({
+        id: m.id, name: m.name, slug: m.slug, logo: m.image_url ?? null, country: m.country ?? null, checked: !!m.checked_at,
+        missing: [...(m.image_url ? [] : ['Logo']), ...(String(m.description ?? '').trim() ? [] : ['Description']), ...(m.country ? [] : ['Country'])],
+        ...(sums.get(m.id) ?? { total: 0, live: 0, visitors: 0, clicks: 0 }),
+    }));
 
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-
-    if (profile?.role !== 'admin') {
-        redirect('/');
-    }
-
-    // 2. Fetch Data
-    const manufacturers = await fetchManufacturers();
-
-    // Per-brand console counts. A brand whose consoles are all drafts is hidden from
-    // the public site by fetchPublicManufacturers() — the admin should say so rather
-    // than leaving you to find the empty page yourself.
-    const { data: rows } = await supabase
-        .from('consoles')
-        .select('manufacturer_id, status');
-
-    const counts: Record<string, { total: number; published: number }> = {};
-    for (const r of rows || []) {
-        const key = (r as any).manufacturer_id;
-        if (!key) continue;
-        counts[key] = counts[key] || { total: 0, published: 0 };
-        counts[key].total += 1;
-        if ((r as any).status === 'published') counts[key].published += 1;
-    }
-
-    return (
-        <Suspense fallback={
-            <div className="p-8 text-ds-body text-fg-muted">
-                Loading brands…
-            </div>
-        }>
-            <FabricatorClient initialManufacturers={manufacturers} counts={counts} />
-        </Suspense>
-    );
+    return <FabricatorClient brands={brands} freshness={all?.numbers.freshness ?? null} />;
 }

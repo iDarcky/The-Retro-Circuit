@@ -1,6 +1,7 @@
 import Link from '../ui/HoverPrefetchLink';
 import type { ReactNode } from 'react';
 import { buttonClass } from '../ds';
+import { ReadingTracker } from '../analytics/ReadingTracker';
 import ShopButtons from '../shop/ShopButtons';
 import type { RankItem } from '../../lib/bestof/rank';
 
@@ -215,6 +216,8 @@ export default function RankedPage({
                         ))}
                     </div>
                 </section>
+
+                {page === 'best' && <ReadingTracker />}
 
                 {faqs.length > 0 && (
                     <section aria-labelledby="faq-title" className="mt-14">

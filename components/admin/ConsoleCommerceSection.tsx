@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { ExternalLink, Search } from 'lucide-react';
 import type { ConsoleDetails, ConsoleVariant } from '../../lib/types';
 import { setVariantAsin, setVariantAmazonCondition, addConsoleVendorLink, setLinkApproval, updateConsoleLink, deleteConsoleLink, type LinkReviewRow } from '../../app/actions/commerce';
@@ -23,7 +23,7 @@ const LINK_GROUPS: { title: string; match: (kind: string) => boolean }[] = [
 ];
 const isOtherKind = (k: string) => !LINK_GROUPS.some(g => g.match(k));
 
-export default function ConsoleCommerceSection({ console: c, initialLinks }: { console: ConsoleDetails; initialLinks: LinkReviewRow[] }) {
+export default function ConsoleCommerceSection({ console: c, initialLinks, onChanged }: { console: ConsoleDetails; initialLinks: LinkReviewRow[]; onChanged?: () => void }) {
     const variants = (c.variants ?? []) as ConsoleVariant[];
     const [links, setLinks] = useState<LinkReviewRow[]>(initialLinks);
     const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -31,6 +31,13 @@ export default function ConsoleCommerceSection({ console: c, initialLinks }: { c
     const [url, setUrl] = useState('');
     const [label, setLabel] = useState('');
     const [editing, setEditing] = useState<string | null>(null);
+
+    // Every save here ends in new links or a note, so those two say when something changed.
+    const first = useRef(true);
+    useEffect(() => {
+        if (first.current) { first.current = false; return; }
+        if (note?.ok !== false) onChanged?.();
+    }, [links, note, onChanged]);
 
     // Set by "Use for all variants", so the other rows show the ID they were just given.
     const [asinOverride, setAsinOverride] = useState<Record<string, string>>({});

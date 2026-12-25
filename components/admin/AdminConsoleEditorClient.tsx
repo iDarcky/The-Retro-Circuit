@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from './shell/AdminLink';
 import { Check } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,12 +17,16 @@ import { SaveStatus, type SaveState } from './kit/layout';
 import { buttonClass } from '../ds/Button';
 import type { LinkReviewRow } from '../../app/actions/commerce';
 import { bumpPendingRefresh } from '../../lib/admin/pending-refresh';
+import { fetchConsoleFacts } from '../../app/actions/admin-stats';
+import { Thumb } from './kit/table';
+import { ConsoleRail, ConsoleStrip, type Sidebar } from './editor/ConsoleNumbers';
 
 type EditorClientProps = {
     initialConsole: ConsoleDetails;
     initialManufacturers: Manufacturer[];
     initialLinks: LinkReviewRow[];
     initialCheckedAt?: string | null;
+    side: Sidebar;
 };
 
 /**
@@ -30,7 +34,7 @@ type EditorClientProps = {
  * words, buy links); "Variant specs" is one configuration's hardware. The split mirrors
  * the database and the console page, and is the one thing the owner asked to keep.
  */
-export default function AdminConsoleEditorClient({ initialConsole, initialManufacturers, initialLinks, initialCheckedAt }: EditorClientProps) {
+export default function AdminConsoleEditorClient({ initialConsole, initialManufacturers, initialLinks, initialCheckedAt, side }: EditorClientProps) {
     const router = useRouter();
     const params = useSearchParams();
     const { focus, setFocus } = useAdminFocus();
@@ -44,13 +48,28 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
     const [checkedAt, setCheckedAt] = useState<string | null>(initialCheckedAt ?? null);
     const [busy, setBusy] = useState(false);
 
+    // "What's left" is asked for again a moment after each save, so it ticks off as you go.
+    const [facts, setFacts] = useState(side.facts);
+    const [seenSide, setSeenSide] = useState(side);
+    if (side !== seenSide) { setSeenSide(side); setFacts(side.facts); }
+    const factsTimer = useRef<number | undefined>(undefined);
+    const recheck = useCallback(() => {
+        window.clearTimeout(factsTimer.current);
+        factsTimer.current = window.setTimeout(async () => {
+            const f = await fetchConsoleFacts(c.id).catch(() => null);
+            if (f) setFacts(f);
+        }, 600);
+    }, [c.id]);
+    useEffect(() => () => window.clearTimeout(factsTimer.current), []);
+
     // A save on a live console updates its own page only; count it so "Refresh site" can
     // remind you that lists, Best and VS still show the old data. Publishing refreshes all.
     const isLive = c.status === 'published';
     const onStatus = useCallback((state: SaveState, message?: string) => {
         setSave({ state, message });
+        if (state === 'saved') recheck();
         if (state === 'saved' && isLive && message !== 'Published' && !message?.startsWith('Checked')) bumpPendingRefresh();
-    }, [isLive]);
+    }, [isLive, recheck]);
 
     // Keep the open variant in the address so a refresh or a shared link lands on it.
     useEffect(() => {
@@ -194,7 +213,7 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
 
     return (
         <div className="px-4 md:px-8 pt-6 min-h-full flex flex-col">
-            <div className={`flex-1 w-full ${focus ? '' : 'max-w-[1200px]'}`}>
+            <div className={`flex-1 w-full ${focus ? '' : 'max-w-[1400px]'}`}>
                 {!focus && (
                     <nav className="mb-3 text-ds-caption text-fg-muted flex gap-1.5" aria-label="Breadcrumb">
                         <Link href="/admin" className="hover:text-fg">Hub</Link><span>/</span>
@@ -203,24 +222,27 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
                     </nav>
                 )}
                 <header className="flex flex-wrap items-start justify-between gap-4 mb-5">
-                    <div className="min-w-0">
-                        <h1 className={`font-pixel leading-tight ${focus ? 'text-[16px]' : 'text-[20px] md:text-[24px]'}`}>
-                            {c.name}<span className="ds-cursor text-page">_</span>
-                        </h1>
-                        <p className="mt-3 flex flex-wrap items-center gap-2 text-ds-label font-normal text-fg-secondary">
-                            <StatusChip status={c.status} />
-                            {brand?.slug && <Link href={`/admin/fabricators/${brand.slug}`} className="hover:text-fg">{brand.name}</Link>}
-                            <span className="text-fg-muted">·</span>
-                            <button type="button" role="checkbox" aria-checked={!!checkedAt} disabled={busy}
-                                onClick={() => (checkedAt ? uncheck() : check())}
-                                title="Tick once you have checked this console's data yourself"
-                                className={`inline-flex items-center gap-2 h-6 px-2 border ${checkedAt ? 'border-status-success text-status-success' : 'border-line-strong text-fg-secondary hover:text-fg hover:border-fg-muted'}`}>
-                                <span className={`w-3.5 h-3.5 border flex items-center justify-center ${checkedAt ? 'bg-status-success border-status-success' : 'border-fg-muted'}`}>
-                                    {checkedAt && <Check size={11} strokeWidth={3} className="text-surface-page" />}
-                                </span>
-                                {checkedAt ? `Checked by hand · ${new Date(checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Checked by hand'}
-                            </button>
-                        </p>
+                    <div className="flex items-center gap-5 min-w-0">
+                        {!focus && <Thumb src={c.image_url} size={76} />}
+                        <div className="min-w-0">
+                            <h1 className={`font-pixel leading-tight ${focus ? 'text-[16px]' : 'text-[20px] md:text-[24px]'}`}>
+                                {c.name}<span className="ds-cursor text-page">_</span>
+                            </h1>
+                            <p className="mt-3 flex flex-wrap items-center gap-2 text-ds-label font-normal text-fg-secondary">
+                                <StatusChip status={c.status} />
+                                {brand?.slug && <Link href={`/admin/fabricators/${brand.slug}`} className="hover:text-fg">{brand.name}</Link>}
+                                <span className="text-fg-muted">·</span>
+                                <button type="button" role="checkbox" aria-checked={!!checkedAt} disabled={busy}
+                                    onClick={() => (checkedAt ? uncheck() : check())}
+                                    title="Tick once you have checked this console's data yourself"
+                                    className={`inline-flex items-center gap-2 h-6 px-2 border ${checkedAt ? 'border-status-success text-status-success' : 'border-line-strong text-fg-secondary hover:text-fg hover:border-fg-muted'}`}>
+                                    <span className={`w-3.5 h-3.5 border flex items-center justify-center ${checkedAt ? 'bg-status-success border-status-success' : 'border-fg-muted'}`}>
+                                        {checkedAt && <Check size={11} strokeWidth={3} className="text-surface-page" />}
+                                    </span>
+                                    {checkedAt ? `Checked by hand · ${new Date(checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/Bucharest' })}` : 'Checked by hand'}
+                                </button>
+                            </p>
+                        </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <button type="button" className={buttonClass('outline')} onClick={() => setFocus(!focus)} title="One narrow column, for working next to a maker's site. Esc leaves it.">
@@ -230,26 +252,34 @@ export default function AdminConsoleEditorClient({ initialConsole, initialManufa
                     </div>
                 </header>
 
-                {levelTabs}
+                {!focus && isLive && <ConsoleStrip side={side} slug={c.slug} />}
 
-                <div className={level === 'console' ? '' : 'hidden'}>
-                    <ConsoleDetailsEditor
-                        initialConsole={c}
-                        manufacturers={initialManufacturers}
-                        initialLinks={initialLinks}
-                        onStatus={onStatus}
-                        narrow={focus}
-                    />
-                </div>
+                <div className={focus ? '' : 'grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px] items-start'}>
+                    <div className="min-w-0">
+                        {levelTabs}
 
-                {level === 'variant' && (
-                    <div>
-                        {variantTabs}
-                        {current
-                            ? <VariantEditor key={current.id} variant={current} onStatus={onStatus} narrow={focus} />
-                            : <p className="text-ds-body text-fg-muted">No variant yet. Add one above.</p>}
+                        <div className={level === 'console' ? '' : 'hidden'}>
+                            <ConsoleDetailsEditor
+                                initialConsole={c}
+                                manufacturers={initialManufacturers}
+                                initialLinks={initialLinks}
+                                onStatus={onStatus}
+                                onLinksChanged={recheck}
+                                narrow={focus}
+                            />
+                        </div>
+
+                        {level === 'variant' && (
+                            <div>
+                                {variantTabs}
+                                {current
+                                    ? <VariantEditor key={current.id} variant={current} onStatus={onStatus} narrow={focus} />
+                                    : <p className="text-ds-body text-fg-muted">No variant yet. Add one above.</p>}
+                            </div>
+                        )}
                     </div>
-                )}
+                    {!focus && <ConsoleRail side={{ ...side, facts }} slug={c.slug} live={isLive} checked={!!checkedAt} />}
+                </div>
             </div>
 
             <div className="sticky bottom-0 z-10 -mx-4 md:-mx-8 mt-8 px-4 md:px-8 h-14 flex items-center gap-3 bg-surface-page border-t border-line">

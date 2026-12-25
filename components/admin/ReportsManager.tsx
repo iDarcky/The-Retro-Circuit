@@ -8,10 +8,10 @@ import { useMemo, useState, useTransition } from 'react';
 import Link from './shell/AdminLink';
 import { useRouter } from 'next/navigation';
 import { updateErrorReport, type ErrorReport, type ReportStatus } from '@/app/actions/error-reports';
-import { chipClass } from './kit/stats';
-import { ShowMore } from './kit/layout';
+import { StatRow, StatTile, chipClass } from './kit/stats';
+import { MoreRows } from './kit/table';
 import { noAutofill } from './kit/fields';
-import { adminInputClass } from './shell/ui';
+import { adminInputClass, outlineBtn } from './shell/ui';
 
 const FILTERS: { id: ReportStatus | 'all'; label: string }[] = [
     { id: 'new', label: 'New' },
@@ -30,7 +30,16 @@ const STATUS_LABEL: Record<ReportStatus, string> = { new: 'New', fixed: 'Fixed',
 const btn = 'h-9 px-3 border text-ds-label font-normal whitespace-nowrap disabled:opacity-40';
 
 function when(iso: string) {
-    return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' });
+}
+
+/** "4 hours", "2 days": the middle one of the times it took to close a report. */
+function usualAnswer(reports: ErrorReport[]): string | null {
+    const hours = reports.filter(r => r.resolved_at).map(r => (Date.parse(r.resolved_at!) - Date.parse(r.created_at)) / 3_600_000).sort((a, b) => a - b);
+    if (!hours.length) return null;
+    const h = hours[Math.floor(hours.length / 2)];
+    const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+    return h < 1 ? 'Under an hour' : h < 36 ? say(Math.round(h), 'hour') : say(Math.round(h / 24), 'day');
 }
 
 function ReportCard({ r }: { r: ErrorReport }) {
@@ -91,7 +100,8 @@ function ReportCard({ r }: { r: ErrorReport }) {
                     <input type="search" {...noAutofill} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000}
                         className={adminInputClass} placeholder="What you changed, or why not" />
                 </label>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-wrap gap-2 shrink-0">
+                    <Link href={editHref} className={`${outlineBtn} h-9 px-3 font-normal`}>Open in the editor</Link>
                     {r.status !== 'fixed' && (
                         <button type="button" disabled={pending} onClick={() => set('fixed')} className={`${btn} border-status-success text-status-success hover:bg-status-success hover:text-surface-page`}>Mark fixed</button>
                     )}
@@ -122,27 +132,43 @@ export default function ReportsManager({ reports }: { reports: ErrorReport[] }) 
     }, [reports]);
     const shown = filter === 'all' ? reports : reports.filter((r) => r.status === filter);
 
-    return (
-        <div>
-            <div className="flex flex-wrap gap-1.5 mb-3" role="tablist">
-                {FILTERS.map((f) => (
-                    <button key={f.id} type="button" role="tab" aria-selected={filter === f.id}
-                        onClick={() => { setFilter(f.id); setLimit(10); }} className={chipClass(filter === f.id)}>
-                        {f.label} <span className="tabular-nums opacity-70">{counts[f.id]}</span>
-                    </button>
-                ))}
-            </div>
+    const pick = (f: ReportStatus | 'all') => { setFilter(f); setLimit(10); };
+    const answer = usualAnswer(reports);
+    const tile = (f: ReportStatus) => ({ on: filter === f, onClick: () => pick(f) });
 
-            {shown.length === 0 ? (
-                <div className="border border-line bg-surface-card py-12 text-center text-ds-label text-fg-muted">
-                    {filter === 'new' ? 'Nothing new. Reports from “Suggest a fix” show up here.' : 'No reports here.'}
+    return (
+        <>
+            <StatRow>
+                <StatTile label="New" value={counts.new} tone={counts.new ? 'warning' : undefined} sub={counts.new ? 'Waiting for you' : 'Nothing waiting for you'} {...tile('new')} />
+                <StatTile label="Fixed" value={counts.fixed} sub="Corrected on the site" {...tile('fixed')} />
+                <StatTile label="Dismissed" value={counts.dismissed} sub="Nothing to correct" {...tile('dismissed')} />
+                <StatTile label="Usual time to answer" value={<span className="text-[22px] sm:text-[24px]">{answer ?? '–'}</span>} sub={answer ? 'From sent to closed' : 'Counts from the first one you close'} />
+            </StatRow>
+            <section className="mt-4 border border-line bg-surface-card">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 min-h-[53px] border-b border-line">
+                    <h2 className="text-ds-body font-semibold text-fg">Inbox</h2>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Which reports to list">
+                        {FILTERS.map((f) => (
+                            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => pick(f.id)} className={chipClass(filter === f.id)}>
+                                {f.label} <span className="ml-1 tabular-nums opacity-70">{counts[f.id]}</span>
+                            </button>
+                        ))}
+                    </div>
                 </div>
-            ) : (
-                <ul className="border border-line bg-surface-card divide-y divide-line">
-                    {shown.slice(0, limit).map((r) => <ReportCard key={r.id} r={r} />)}
-                </ul>
-            )}
-            <ShowMore shown={Math.min(limit, shown.length)} total={shown.length} onMore={() => setLimit(l => l + 10)} onAll={() => setLimit(Infinity)} />
-        </div>
+                {shown.length === 0 ? (
+                    <p className="px-5 py-12 text-center text-ds-label font-normal text-fg-muted">
+                        {!reports.length ? 'Nobody has sent a report yet. They show up here when a visitor presses “Suggest a fix” on a console or brand page.'
+                            : filter === 'new' ? 'Nothing new. Reports from “Suggest a fix” show up here.' : 'No reports here.'}
+                    </p>
+                ) : (
+                    <>
+                        <ul className="divide-y divide-line">
+                            {shown.slice(0, limit).map((r) => <ReportCard key={r.id} r={r} />)}
+                        </ul>
+                        <MoreRows shown={limit} total={shown.length} step={10} onMore={() => setLimit(l => l + 10)} />
+                    </>
+                )}
+            </section>
+        </>
     );
 }

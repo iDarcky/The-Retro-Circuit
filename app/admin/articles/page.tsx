@@ -1,72 +1,40 @@
 import { redirect } from 'next/navigation';
-import Link from '../../../components/admin/shell/AdminLink';
 import { createClient } from '../../../lib/supabase/server';
-import { getAllArticles, CATEGORY_LABELS } from '../../../lib/articles';
-import { formatArticleDate } from '../../../components/articles/date';
-import { AdminPage, AdminTitle, Crumbs } from '../../../components/admin/shell/ui';
-import { StatRow, StatTile } from '../../../components/admin/kit/stats';
+import { fetchStats } from '../../actions/admin-stats';
+import ArticlesClient, { type ArticleRow } from '../../../components/admin/ArticlesClient';
+import { AdminPage } from '../../../components/admin/shell/ui';
+import { COUNTING_SINCE, makeRange } from '../../../lib/admin/ranges';
+import { writtenRows } from '../../../lib/admin/stats';
 
-/* Every article in the repo, drafts included. Drafts never reach the live site: they are
- * filtered out of /news, the article routes and the sitemap on production. Preview opens a
- * draft here in the admin, behind the login. Publishing is a change to the article file
- * (draft: false), so it goes through a pull request like any other change. */
+/* Everything written for the site, drafts included, with how it is read. Drafts never reach the
+ * live site: they are left out of /news, the article routes and the sitemap on production.
+ * Preview opens one here in the admin, behind the login. Publishing is a change to the article
+ * file (draft: false), so it goes through a pull request like any other change. */
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Articles | Admin' };
 
-export default async function AdminArticlesPage() {
+export default async function AdminArticlesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+    const { show } = await searchParams;
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) redirect('/login');
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
     if (profile?.role !== 'admin') redirect('/');
 
-    const articles = getAllArticles();
-    const drafts = articles.filter((a) => a.draft).length;
+    const stats = await fetchStats();
+    if (!stats) return <AdminPage><p className="border border-line bg-surface-card p-5 text-ds-label font-normal text-fg-muted">Couldn’t read the articles right now.</p></AdminPage>;
 
-    return (
-        <AdminPage>
-            <Crumbs items={[{ label: 'Hub', href: '/admin' }, { label: 'Articles' }]} />
-            <AdminTitle sub="Drafts are hidden from the live site. To publish one, ask Claude to set it live.">Articles</AdminTitle>
-            <StatRow cols={2}>
-                <StatTile label="Live" value={articles.length - drafts} tone="success" />
-                <StatTile label="Drafts" value={drafts} sub={<span className="text-ds-caption text-fg-muted">Not on the site</span>} />
-            </StatRow>
-            <div className="mt-6 border border-line overflow-x-auto">
-                <table className="w-full text-left text-ds-label font-normal">
-                    <thead className="bg-surface-raised text-fg-muted font-mono text-ds-caption">
-                        <tr>
-                            <th className="px-3 py-2.5 font-normal">Title</th>
-                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Kind</th>
-                            <th className="px-3 py-2.5 font-normal hidden md:table-cell">Date</th>
-                            <th className="px-3 py-2.5 font-normal">Status</th>
-                            <th className="px-3 py-2.5 font-normal" />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {articles.map((a) => (
-                            <tr key={a.slug} className="border-t border-line bg-surface-card">
-                                <td className="px-3 py-3 text-fg">
-                                    {a.title}
-                                    <span className="block font-mono text-ds-caption text-fg-muted">{a.readMinutes} min read · {a.consoles.length} consoles</span>
-                                </td>
-                                <td className="px-3 py-3 text-fg-secondary hidden md:table-cell">{CATEGORY_LABELS[a.category]}</td>
-                                <td className="px-3 py-3 text-fg-secondary font-mono text-ds-caption hidden md:table-cell whitespace-nowrap">{formatArticleDate(a.updated || a.date)}</td>
-                                <td className="px-3 py-3 whitespace-nowrap">
-                                    {a.draft
-                                        ? <span className="font-mono text-ds-caption text-status-warning">Draft</span>
-                                        : <span className="font-mono text-ds-caption text-status-success">Live</span>}
-                                </td>
-                                <td className="px-3 py-3 text-right whitespace-nowrap">
-                                    {a.draft
-                                        ? <Link href={`/admin/preview/articles/${a.slug}`} className="underline underline-offset-2 text-fg-secondary hover:text-fg">Preview</Link>
-                                        : <a href={`/news/${a.slug}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-fg-secondary hover:text-fg">View</a>}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </AdminPage>
-    );
+    const week = new Map(writtenRows(stats, makeRange('7', stats.today), null).map(w => [w.path, w.opened]));
+    const all = new Map(writtenRows(stats, { kind: 'all', from: COUNTING_SINCE, to: stats.today }, null).map(w => [w.path, w]));
+    const rows: ArticleRow[] = stats.written.map(w => {
+        const a = all.get(w.path);
+        return {
+            path: w.path, title: w.title, kind: w.kind, label: w.label, draft: w.draft, date: w.edited ?? w.date, edited: !!w.edited,
+            week: week.get(w.path) ?? 0, all: a?.opened ?? 0, opens: a?.opens ?? 0, done: a?.done ?? 0, secs: a?.timed ? a.secs / a.timed : 0, buys: a?.buys ?? 0,
+        };
+    });
+    const freshness = stats.traffic && { hasKey: stats.traffic.hasKey, stale: stats.traffic.stale, syncedAt: stats.traffic.syncedAt };
+
+    return <ArticlesClient rows={rows} freshness={freshness} readSince={stats.reading.find(r => r.opens)?.day ?? null} show={typeof show === 'string' ? show : undefined} />;
 }
