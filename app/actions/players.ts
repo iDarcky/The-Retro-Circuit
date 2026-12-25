@@ -133,11 +133,28 @@ export async function addHandheld(consoleId: string): Promise<Result> {
     return { ok: true };
 }
 
-export async function removeHandheld(consoleId: string): Promise<Result> {
+/** Takes a handheld off the shelf, and the games beaten on it with it. One that is not in our
+ *  catalogue only exists through its games, so it goes by its name. */
+export async function removeHandheld(consoleId: string | null, deviceName: string): Promise<Result> {
     const ctx = await me();
     if (!ctx?.player) return fail(SIGNED_OUT);
-    const { error } = await ctx.supabase.from('player_handhelds').delete().eq('console_id', consoleId).eq('player_id', ctx.user.id);
-    if (error) { console.error('[players] remove handheld', error.message); return fail(); }
+    const { supabase, user } = ctx;
+    const failed = (error: { message: string }) => { console.error('[players] remove handheld', error.message); return fail(); };
+    if (consoleId) {
+        const games = await supabase.from('player_games').delete().eq('player_id', user.id).eq('console_id', consoleId);
+        if (games.error) return failed(games.error);
+        const { error } = await supabase.from('player_handhelds').delete().eq('player_id', user.id).eq('console_id', consoleId);
+        if (error) return failed(error);
+    } else {
+        // The shelf puts "My brick" and "my brick" together, so both go.
+        const { data, error } = await supabase.from('player_games').select('device_name').eq('player_id', user.id).is('console_id', null).limit(1000);
+        if (error) return failed(error);
+        const wanted = String(deviceName).toLowerCase();
+        for (const name of new Set((data ?? []).map((g) => g.device_name as string).filter((n) => n.toLowerCase() === wanted))) {
+            const gone = await supabase.from('player_games').delete().eq('player_id', user.id).is('console_id', null).eq('device_name', name);
+            if (gone.error) return failed(gone.error);
+        }
+    }
     refreshIfPublic(ctx.player);
     return { ok: true };
 }

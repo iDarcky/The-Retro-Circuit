@@ -2,11 +2,18 @@
  * the one place with see-through layers: the handhelds stand behind the ledge. Three to a ledge on
  * a computer, two on a phone; the ledge is drawn per slot, so a row is filled up with empty ones. */
 .shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 34px; }
-.shelf-slot { display: flex; flex-direction: column; align-items: stretch; min-width: 0; text-align: center; }
+.shelf-slot { position: relative; display: flex; flex-direction: column; align-items: stretch; min-width: 0; text-align: center; }
 .shelf-pic { display: flex; align-items: flex-end; justify-content: center; height: 192px; padding: 0 34px; --tall: 172px; }
 .shelf-photo { transition: transform .18s steps(4); }
 .shelf-photo[data-cut] { filter: drop-shadow(0 5px 7px rgba(41, 31, 79, .32)); }
-button.shelf-slot:hover .shelf-photo { transform: translateY(-8px); }
+button.shelf-slot:hover .shelf-photo, .shelf-slot:has(.shelf-open:hover) .shelf-photo { transform: translateY(-8px); }
+/* The whole place opens the handheld, though the button itself is only the name: the x can't sit inside another button. */
+.shelf-open::before { content: ""; position: absolute; inset: 0; z-index: 1; }
+/* As wide as the photo, so the x sits on the photo's own corner. */
+.shelf-stand { position: relative; }
+.shelf-x { position: absolute; z-index: 2; top: -22px; right: -22px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.shelf-x > span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; background: var(--band-ink); color: var(--band); }
+.shelf-x:hover > span { background: var(--buy); color: #fff; }
 .shelf-rail {
   position: relative; height: 52px; margin-top: -20px;
   background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.3) 62%, rgba(255,255,255,.72) 64%, rgba(255,255,255,.5));
@@ -16,7 +23,7 @@ button.shelf-slot:hover .shelf-photo { transform: translateY(-8px); }
 .shelf-rail::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; height: 16px; background: linear-gradient(rgba(41,31,79,.2), rgba(41,31,79,0)); }
 /* The screws at the two ends. */
 .shelf-rail::before { position: absolute; top: 18px; width: 12px; height: 12px; background: linear-gradient(var(--band-soft), var(--band-soft)) 50% / 12px 4px no-repeat, linear-gradient(var(--band-soft), var(--band-soft)) 50% / 4px 12px no-repeat; opacity: .75; }
-.shelf-slot[aria-pressed="true"] .shelf-name { background: var(--band-ink); color: var(--band); }
+.shelf-open[aria-pressed="true"] .shelf-name { background: var(--band-ink); color: var(--band); }
 
 @media (min-width: 768px) {
   .shelf-slot:nth-child(3n+1) .shelf-rail { border-left: 2px solid #fff; }

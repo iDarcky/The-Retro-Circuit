@@ -5,16 +5,17 @@
  * only the player sees. */
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 import type { Handheld, PlayerGame, PlayerPage } from '../../lib/players/types';
 import { newestFirst } from '../../lib/players/types';
 import Mascot, { mascotColumns } from '../console-v2/Mascot';
 import { COLUMN, h1, h2, inlineLink, READ } from '../look/styles';
 import Games from './Games';
-import HandheldPhoto from './HandheldPhoto';
+import HandheldPhoto, { standWidth } from './HandheldPhoto';
 import { useHandhelds } from './useHandhelds';
 import './shelf.css';
 
-interface Slot { key: string; handheld: Handheld | null; label: string; games: number; consoleId: string | null }
+export interface Slot { key: string; handheld: Handheld | null; label: string; games: number; consoleId: string | null }
 
 const keyOf = (g: PlayerGame) => g.console_id ?? `name:${g.device_name.toLowerCase()}`;
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -28,7 +29,7 @@ export interface OwnTools {
     foot: ReactNode;
     onAddHandheld: () => void;
     onRemoveGame: (g: PlayerGame) => Promise<void>;
-    onRemoveHandheld: (consoleId: string) => Promise<void>;
+    onRemoveHandheld: (s: Slot) => void;
     /** Shown while there are no games. */
     empty: ReactNode;
 }
@@ -122,16 +123,23 @@ export default function ProfileView({ player, games: all, shelf, handhelds: give
                             <h2 className="mt-10 text-[24px] leading-[1.3] font-bold">{tools ? 'My shelf' : 'The shelf'}</h2>
                             <div className="shelf mt-2" aria-busy={loading}>
                                 {slots.map((s) => (
-                                    <button key={s.key} type="button" className="shelf-slot" aria-pressed={chosen === s.key} onClick={() => setChosen(chosen === s.key ? null : s.key)}>
-                                        <span className="shelf-pic">{!loading && <HandheldPhoto handheld={s.handheld} className="shelf-photo" />}</span>
+                                    <div key={s.key} className="shelf-slot">
+                                        <span className="shelf-pic">
+                                            {!loading && (
+                                                <span className="shelf-stand" style={{ width: standWidth(s.handheld) }}>
+                                                    <HandheldPhoto handheld={s.handheld} className="shelf-photo" />
+                                                    {tools && <button type="button" className="shelf-x" aria-label={`Take the ${s.label} off my shelf`} onClick={() => tools.onRemoveHandheld(s)}><span><X size={16} strokeWidth={3} aria-hidden="true" /></span></button>}
+                                                </span>
+                                            )}
+                                        </span>
                                         <span className="shelf-rail" aria-hidden="true" />
-                                        <span className="mt-3.5 flex justify-center">
+                                        <button type="button" className="shelf-open mt-3.5 flex justify-center" aria-pressed={chosen === s.key} onClick={() => setChosen(chosen === s.key ? null : s.key)}>
                                             <span className="shelf-name block px-3 lg:px-3.5 pt-1.5 pb-[7px] leading-[1.3]">
                                                 <span className="block font-bold break-words">{s.label}</span>
                                                 <span className="block text-[17px]">{s.games ? count(s.games, 'game') : 'No games yet'}</span>
                                             </span>
-                                        </span>
-                                    </button>
+                                        </button>
+                                    </div>
                                 ))}
                                 {tools && (
                                     <button type="button" className="shelf-slot" onClick={tools.onAddHandheld}>
@@ -153,12 +161,7 @@ export default function ProfileView({ player, games: all, shelf, handhelds: give
             <section aria-labelledby="games-title" className={`${COLUMN} pt-10 lg:pt-12 pb-12 lg:pb-16`}>
                 <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                     <h2 id="games-title" aria-live="polite" className={h2}>{current ? `Beaten on the ${current.label}` : 'Games beaten'}</h2>
-                    <div className="flex flex-wrap gap-x-7">
-                        {tools && current?.consoleId && current.games === 0 && (
-                            <button type="button" onClick={async () => { await tools.onRemoveHandheld(current.consoleId!); setChosen(null); }} className={`${inlineLink} min-h-[44px]`}>Take it off my shelf</button>
-                        )}
-                        {current && <button type="button" onClick={() => setChosen(null)} className={`${inlineLink} min-h-[44px]`}>Show all handhelds</button>}
-                    </div>
+                    {current && <button type="button" onClick={() => setChosen(null)} className={`${inlineLink} min-h-[44px]`}>Show all handhelds</button>}
                 </div>
                 {shown.length > 0
                     ? <Games games={shown} handhelds={byId} onRemove={tools?.onRemoveGame} />

@@ -12,6 +12,9 @@ function Stand({ className = '' }: { className?: string }) {
     );
 }
 
+/** How wide the handheld comes out in its box. */
+export const standWidth = (h: Handheld | null) => h?.photo ? `min(100%, calc(var(--tall) * ${h.photo.meta?.ratio ?? 1.6}))` : 'min(100%, 170px)';
+
 /** The handheld standing on the bottom edge of its box, at most `--tall` high. */
 export default function HandheldPhoto({ handheld, className = '' }: { handheld: Handheld | null; className?: string }) {
     const photo = handheld?.photo;

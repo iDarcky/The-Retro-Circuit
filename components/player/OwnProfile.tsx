@@ -12,7 +12,7 @@ import Dialog from '../look/Dialog';
 import { TextField } from '../look/controls';
 import { button, bandLink, inlineLink } from '../look/styles';
 import HandheldPicker from './HandheldPicker';
-import ProfileView from './ProfileView';
+import ProfileView, { type Slot } from './ProfileView';
 import { useHandhelds } from './useHandhelds';
 
 const Problem = ({ children }: { children: string | null }) => <p role="alert" className="min-h-[1.5em] text-[17px] text-status-error">{children}</p>;
@@ -71,6 +71,34 @@ function AddHandheldDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
     );
 }
 
+/** Asks once before a handheld goes, and says how many games go with it. */
+function TakeOffDialog({ slot, onClose, onDone }: { slot: Slot; onClose: () => void; onDone: () => void }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const n = slot.games;
+    const go = async () => {
+        setBusy(true);
+        setError(null);
+        const r = await removeHandheld(slot.consoleId, slot.label).catch((): Result => ({ ok: false, message: 'Something went wrong. Please try again.' }));
+        if (r.ok) { onDone(); return; }
+        setBusy(false);
+        setError(r.message);
+    };
+    return (
+        <Dialog title="Are you sure?" onClose={onClose}>
+            <p className="mt-3 break-words">
+                This takes the <b>{slot.label}</b> off your shelf.{' '}
+                {n > 0 ? <>The {n === 1 ? 'game' : `${n} games`} you beat on it will be deleted too. It can’t be undone.</> : 'You can add it again any time.'}
+            </p>
+            <div className="mt-4 flex flex-col gap-3">
+                <Problem>{error}</Problem>
+                <button type="button" disabled={busy} onClick={go} className={button.main}>{busy ? 'Taking it off…' : n > 0 ? `Take it off and delete ${n === 1 ? 'the game' : `${n} games`}` : 'Take it off'}</button>
+                <button type="button" disabled={busy} onClick={onClose} className={button.line}>Keep it</button>
+            </div>
+        </Dialog>
+    );
+}
+
 function DeleteDialog({ name, onClose }: { name: string; onClose: () => void }) {
     const [typed, setTyped] = useState('');
     const [busy, setBusy] = useState(false);
@@ -98,6 +126,7 @@ function DeleteDialog({ name, onClose }: { name: string; onClose: () => void }) 
 export default function OwnProfile({ player, games, shelf, isAdmin }: PlayerPage & { isAdmin: boolean }) {
     const router = useRouter();
     const [dialog, setDialog] = useState<'edit' | 'handheld' | 'delete' | null>(null);
+    const [leaving, setLeaving] = useState<Slot | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -143,11 +172,12 @@ export default function OwnProfile({ player, games, shelf, isAdmin }: PlayerPage
                     ),
                     onAddHandheld: () => setDialog('handheld'),
                     onRemoveGame: (g) => run(removeGame(g.id)),
-                    onRemoveHandheld: (id) => run(removeHandheld(id)),
+                    onRemoveHandheld: setLeaving,
                 }}
             />
             {dialog === 'edit' && <EditDialog player={player} onClose={() => setDialog(null)} onSaved={done} />}
             {dialog === 'handheld' && <AddHandheldDialog onClose={() => setDialog(null)} onAdded={done} />}
+            {leaving && <TakeOffDialog slot={leaving} onClose={() => setLeaving(null)} onDone={() => { setLeaving(null); router.refresh(); }} />}
             {dialog === 'delete' && <DeleteDialog name={player.name} onClose={() => setDialog(null)} />}
         </>
     );
