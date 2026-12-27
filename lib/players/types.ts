@@ -26,6 +26,8 @@ export interface PlayerGame {
     finished_month: number | null;
     achievements_got: number | null;
     achievements_total: number | null;
+    /** One to five stars, or null: not rated. */
+    rating: number | null;
 }
 
 /** A published handheld as the shelf and the pickers need it (/handhelds.json). */
@@ -42,7 +44,7 @@ export interface Handheld {
 export interface PlayerPage { player: Player; games: PlayerGame[]; shelf: string[] }
 
 export const PLAYER_COLUMNS = 'id, name, slug, mascot, is_public, playing_now, playing_on, favourite';
-export const GAME_COLUMNS = 'id, title, system, console_id, device_name, finished_year, finished_month, achievements_got, achievements_total';
+export const GAME_COLUMNS = 'id, title, system, console_id, device_name, finished_year, finished_month, achievements_got, achievements_total, rating';
 
 export const NAME_RULE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/;
 /** What is wrong with a name, or null. */

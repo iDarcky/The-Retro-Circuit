@@ -8,6 +8,7 @@ import { Dropdown, TextField } from '../look/controls';
 import { button } from '../look/styles';
 import HandheldPhoto from './HandheldPhoto';
 import HandheldPicker from './HandheldPicker';
+import { PickStars, Stars } from './Stars';
 import { Narrow, Say, Title } from './Narrow';
 import { useHandhelds } from './useHandhelds';
 
@@ -28,9 +29,10 @@ export default function AddGame({ mine, start }: { mine: Device[]; start: string
     const [searching, setSearching] = useState(false);
     const [month, setMonth] = useState(String(now.getMonth() + 1));
     const [year, setYear] = useState(String(now.getFullYear()));
+    const [rating, setRating] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [done, setDone] = useState<{ title: string; line: string; device: Device } | null>(null);
+    const [done, setDone] = useState<{ title: string; line: string; device: Device; rating: number | null } | null>(null);
 
     const from = start ? list?.find((h) => h.slug === start) : undefined;
     const same = (a: Device, b: Device) => (a.id || b.id ? a.id === b.id : a.name === b.name);
@@ -48,13 +50,13 @@ export default function AddGame({ mine, start }: { mine: Device[]; start: string
         setBusy(true);
         setError(null);
         const r = await addGame({
-            title, system, consoleId: device.id, deviceName: nameOf(device), year: Number(year), month: month ? Number(month) : null,
+            title, system, consoleId: device.id, deviceName: nameOf(device), year: Number(year), month: month ? Number(month) : null, rating,
         }).catch((): Result => ({ ok: false, message: 'Something went wrong. Please try again.' }));
         setBusy(false);
         if (!r.ok) { setError(r.message); return; }
-        setDone({ title: title.trim(), line: month ? `${MONTHS[Number(month) - 1]} ${year}` : year, device });
+        setDone({ title: title.trim(), line: month ? `${MONTHS[Number(month) - 1]} ${year}` : year, device, rating });
     };
-    const again = () => { setDone(null); setTitle(''); setPicked(device); };
+    const again = () => { setDone(null); setTitle(''); setRating(null); setPicked(device); };
 
     if (done) {
         const h = done.device.id ? byId.get(done.device.id) ?? null : null;
@@ -64,6 +66,7 @@ export default function AddGame({ mine, start }: { mine: Device[]; start: string
                     <p className="text-[21px]">Beaten on the {nameOf(done.device)}</p>
                     <h1 className="mt-1.5 text-[42px] lg:text-[48px] leading-[1.04] font-extrabold tracking-[-0.02em] break-words">{done.title}</h1>
                     <p className="mt-3">{done.line}</p>
+                    {done.rating && <p className="mt-3 inline-flex px-3 py-2 bg-band-ink"><Stars n={done.rating} /></p>}
                     <div className="mt-6 flex justify-center [--tall:200px]"><HandheldPhoto handheld={h} /></div>
                     <div aria-hidden="true" className="h-2 -mx-7 bg-band-ink" />
                 </div>
@@ -113,6 +116,12 @@ export default function AddGame({ mine, start }: { mine: Device[]; start: string
                         <Dropdown label="Month" value={month} onChange={setMonth} options={[{ value: '', label: 'Not sure' }, ...MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))]} />
                         <Dropdown label="Year" value={year} onChange={setYear} options={Array.from({ length: now.getFullYear() - FIRST_YEAR + 1 }, (_, i) => String(now.getFullYear() - i)).map((y) => ({ value: y, label: y }))} />
                     </div>
+                </section>
+
+                <section>
+                    <h2 className={label}>How many stars?</h2>
+                    <p className="mt-1 text-fg-secondary">You can skip this, or change it later.</p>
+                    <div className="mt-1.5"><PickStars label="Stars" value={rating} onChange={setRating} size={32} /></div>
                 </section>
 
                 <div className="flex flex-col gap-4">

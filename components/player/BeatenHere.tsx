@@ -35,13 +35,15 @@ export default function BeatenHere({ consoleId }: { consoleId: string }) {
         return () => watch.disconnect();
     }, [consoleId]);
 
-    const games = new Map<string, { title: string; system: string; n: number }>();
+    const games = new Map<string, { title: string; system: string; who: Set<string> }>();
     for (const r of rows) {
         const key = `${r.title.toLowerCase()}|${r.system}`;
         const g = games.get(key);
-        if (g) g.n++; else games.set(key, { title: r.title, system: r.system, n: 1 });
+        const who = r.player?.slug ?? '';
+        // Someone who beat it twice is still one player.
+        if (g) g.who.add(who); else games.set(key, { title: r.title, system: r.system, who: new Set([who]) });
     }
-    const list = [...games.values()].sort((a, b) => b.n - a.n).slice(0, SHOWN);
+    const list = [...games.values()].sort((a, b) => b.who.size - a.who.size).slice(0, SHOWN);
     const last = rows[0];
 
     return (
@@ -53,7 +55,7 @@ export default function BeatenHere({ consoleId }: { consoleId: string }) {
                         {list.map((g) => (
                             <li key={`${g.title}|${g.system}`} className="flex items-baseline justify-between gap-5 py-[15px] border-t border-line leading-[1.35]">
                                 <span className="min-w-0 break-words"><span className="text-[19px] lg:text-[21px] font-bold">{g.title}</span> <span className="text-fg-secondary whitespace-nowrap">{g.system}</span></span>
-                                <span className="shrink-0 text-fg-secondary">{g.n} {g.n === 1 ? 'player' : 'players'}</span>
+                                <span className="shrink-0 text-fg-secondary">{g.who.size} {g.who.size === 1 ? 'player' : 'players'}</span>
                             </li>
                         ))}
                     </ul>

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { addHandheld, deleteAccount, removeGame, removeHandheld, saveDetails, setPublic, type Result } from '../../app/actions/players';
+import { addHandheld, deleteAccount, rateGame, removeGame, removeHandheld, saveDetails, setPublic, type Result } from '../../app/actions/players';
 import { retroAuth } from '../../lib/auth';
 import type { Handheld, Player, PlayerPage } from '../../lib/players/types';
 import Mascot from '../console-v2/Mascot';
@@ -172,6 +172,7 @@ export default function OwnProfile({ player, games, shelf, isAdmin }: PlayerPage
                     ),
                     onAddHandheld: () => setDialog('handheld'),
                     onRemoveGame: (g) => run(removeGame(g.id)),
+                    onRateGame: (g, n) => run(rateGame(g.id, n)),
                     onRemoveHandheld: setLeaving,
                 }}
             />

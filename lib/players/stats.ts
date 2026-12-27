@@ -1,4 +1,4 @@
-import { MONTHS, type PlayerGame } from './types';
+import { MONTHS, newestFirst, type PlayerGame } from './types';
 
 /* The numbers of a player's stats page: one year, or everything. Counted from the games, nothing
  * is stored. */
@@ -43,6 +43,27 @@ export function playerStats(all: PlayerGame[], span: Span): Stats {
         ? yearsOf(games).slice(0, 12).reverse().map((y) => ({ key: String(y), label: String(y), short: `’${String(y).slice(2)}`, n: games.filter((g) => g.finished_year === y).length }))
         : MONTHS.map((m, i) => ({ key: m, label: m.slice(0, 3), short: m[0], n: games.filter((g) => g.finished_month === i + 1).length }));
     return { games, columns, noMonth: span === 'all' ? 0 : games.filter((g) => !g.finished_month).length, devices: most(devices), systems: most(systems) };
+}
+
+const gameKey = (g: Pick<PlayerGame, 'title' | 'system'>) => `${g.title.toLowerCase()}|${g.system}`;
+
+/** Which time this was, for a game finished more than once: by the game's id, from 2 up. */
+export function replays(all: PlayerGame[]): Map<string, number> {
+    const seen = new Map<string, number>(), out = new Map<string, number>();
+    for (const g of [...all].sort((a, b) => a.finished_year - b.finished_year || (a.finished_month ?? 0) - (b.finished_month ?? 0))) {
+        const n = (seen.get(gameKey(g)) ?? 0) + 1;
+        seen.set(gameKey(g), n);
+        if (n > 1) out.set(g.id, n);
+    }
+    return out;
+}
+export const timeLabel = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'} time`;
+
+/** The games with the most stars, each once; the latest first among equals. */
+export function bestRated(games: PlayerGame[], max: number): PlayerGame[] {
+    const seen = new Set<string>();
+    return games.filter((g) => g.rating).sort((a, b) => b.rating! - a.rating! || newestFirst(a, b))
+        .filter((g) => !seen.has(gameKey(g)) && seen.add(gameKey(g))).slice(0, max);
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;

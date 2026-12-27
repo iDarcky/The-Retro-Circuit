@@ -89,6 +89,7 @@ const Game = z.object({
     deviceName: z.string().trim().min(1, 'Pick what you played it on.').max(80, 'That handheld name is too long.'),
     year: z.number().int().min(FIRST_YEAR),
     month: z.number().int().min(1).max(12).nullable(),
+    rating: z.number().int().min(1).max(5).nullable(),
 });
 export type GameInput = Omit<z.input<typeof Game>, 'system'> & { system: string };
 
@@ -111,13 +112,24 @@ export async function addGame(input: GameInput): Promise<Result> {
         device_name: g.deviceName,
         finished_year: g.year,
         finished_month: g.month,
+        rating: g.rating,
     });
     if (error) {
-        if (error.code === '23505') return fail('You already added this game on this handheld.');
+        if (error.code === '23505') return fail('You already added this game on this handheld for that date. If you beat it again, pick the date of the second time.');
         if (error.message.includes('player_limit_reached')) return fail('Your profile is full: 1,000 games is the most it can hold.');
         console.error('[players] add game', error.message);
         return fail();
     }
+    await refreshIfPublic(ctx);
+    return { ok: true };
+}
+
+export async function rateGame(id: string, rating: number | null): Promise<Result> {
+    if (rating !== null && ![1, 2, 3, 4, 5].includes(rating)) return fail();
+    const ctx = await me();
+    if (!ctx?.player) return fail(SIGNED_OUT);
+    const { error } = await ctx.supabase.from('player_games').update({ rating }).eq('id', id).eq('player_id', ctx.user.id);
+    if (error) { console.error('[players] rate game', error.message); return fail(); }
     await refreshIfPublic(ctx);
     return { ok: true };
 }

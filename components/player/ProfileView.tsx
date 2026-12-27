@@ -8,7 +8,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Handheld, PlayerGame, PlayerPage } from '../../lib/players/types';
 import { newestFirst } from '../../lib/players/types';
-import { deviceKey } from '../../lib/players/stats';
+import { deviceKey, replays } from '../../lib/players/stats';
 import Link from 'next/link';
 import Mascot, { mascotColumns } from '../console-v2/Mascot';
 import { COLUMN, h1, h2, inlineLink, READ } from '../look/styles';
@@ -31,6 +31,7 @@ export interface OwnTools {
     foot: ReactNode;
     onAddHandheld: () => void;
     onRemoveGame: (g: PlayerGame) => Promise<void>;
+    onRateGame: (g: PlayerGame, n: number | null) => Promise<void>;
     onRemoveHandheld: (s: Slot) => void;
     /** Shown while there are no games. */
     empty: ReactNode;
@@ -59,6 +60,7 @@ export default function ProfileView({ player, games: all, shelf, handhelds: give
     const { list, failed } = useHandhelds(given);
     const byId = useMemo(() => new Map((list ?? []).map((h) => [h.id, h])), [list]);
     const games = useMemo(() => [...all].sort(newestFirst), [all]);
+    const times = useMemo(() => replays(all), [all]);
     const [chosen, setChosen] = useState<string | null>(null);
 
     const slots = useMemo(() => {
@@ -169,7 +171,7 @@ export default function ProfileView({ player, games: all, shelf, handhelds: give
                     </div>
                 </div>
                 {shown.length > 0
-                    ? <Games games={shown} handhelds={byId} onRemove={tools?.onRemoveGame} />
+                    ? <Games games={shown} handhelds={byId} times={times} onRemove={tools?.onRemoveGame} onRate={tools?.onRateGame} />
                     : current ? <p className="text-fg-secondary">No games on this one yet.</p>
                         : tools?.empty ?? <p className="text-fg-secondary">No games here yet.</p>}
                 {after}

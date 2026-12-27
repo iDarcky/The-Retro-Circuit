@@ -4,7 +4,9 @@ import { useState } from 'react';
 import Link from '../ui/HoverPrefetchLink';
 import { Trophy } from '../awards/Trophy';
 import { finishedLabel, type Handheld, type PlayerGame } from '../../lib/players/types';
+import { timeLabel } from '../../lib/players/stats';
 import HandheldPhoto from './HandheldPhoto';
+import { PickStars, Stars } from './Stars';
 
 function Achievements({ game }: { game: PlayerGame }) {
     const total = game.achievements_total ?? 0, got = game.achievements_got ?? 0;
@@ -35,7 +37,20 @@ function Remove({ title, onRemove }: { title: string; onRemove: () => Promise<vo
     );
 }
 
-export default function Games({ games, handhelds, onRemove }: { games: PlayerGame[]; handhelds: Map<string, Handheld>; onRemove?: (g: PlayerGame) => Promise<void> }) {
+/** The player's own stars change at once and are saved behind it. */
+function Rate({ game, onRate }: { game: PlayerGame; onRate: (g: PlayerGame, n: number | null) => Promise<void> }) {
+    const [now, setNow] = useState<{ n: number | null } | null>(null);
+    return <PickStars label={`Stars for ${game.title}`} value={now ? now.n : game.rating} onChange={async (n) => { setNow({ n }); await onRate(game, n); setNow(null); }} />;
+}
+
+/** `times`: which time it was, for the games beaten more than once. */
+export default function Games({ games, handhelds, times, onRemove, onRate }: {
+    games: PlayerGame[];
+    handhelds: Map<string, Handheld>;
+    times: Map<string, number>;
+    onRemove?: (g: PlayerGame) => Promise<void>;
+    onRate?: (g: PlayerGame, n: number | null) => Promise<void>;
+}) {
     return (
         <ul className="border-b border-line">
             {games.map((g) => {
@@ -46,8 +61,9 @@ export default function Games({ games, handhelds, onRemove }: { games: PlayerGam
                         <span className="min-w-0">
                             <span className="block text-[21px] font-bold break-words">{g.title}</span>
                             <span className="block text-fg-secondary">{g.system} on {h ? <Link href={`/consoles/${h.slug}`} className="text-fg underline underline-offset-4 decoration-1 hover:decoration-2">{h.name}</Link> : g.device_name}</span>
+                            {onRate ? <Rate game={g} onRate={onRate} /> : g.rating ? <span className="mt-1.5 flex"><Stars n={g.rating} /></span> : null}
                         </span>
-                        <span className="max-lg:col-start-2 text-fg-secondary">{finishedLabel(g)}</span>
+                        <span className="max-lg:col-start-2 text-fg-secondary">{finishedLabel(g)}{times.has(g.id) && <span className="lg:block"><span className="lg:hidden">, </span>{timeLabel(times.get(g.id)!)}</span>}</span>
                         <span className="max-lg:col-start-2 min-w-0 flex flex-wrap items-center gap-x-5">
                             <Achievements game={g} />
                             {onRemove && <Remove title={g.title} onRemove={() => onRemove(g)} />}

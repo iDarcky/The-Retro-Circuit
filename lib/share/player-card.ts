@@ -4,7 +4,7 @@
 import { RAINBOW, createCanvas, fitText, fontsReady, fonts, loadImage, rect, text, type Ctx } from './canvas';
 import { mascotSvg } from '../../components/console-v2/Mascot';
 import type { Handheld, Player } from '../players/types';
-import { plural, statsLine, type Span, type Stats } from '../players/stats';
+import { bestRated, plural, statsLine, type Span, type Stats } from '../players/stats';
 
 export const PLAYER_CARD = { width: 1080, height: 1350 };
 const BAND = '#cfc9ee', INK = '#17131f', SOFT = '#453e5c', LINE = '#9f96cb', VIOLET = '#6d3fe0';
@@ -30,13 +30,29 @@ function drawHandheld(ctx: Ctx, img: HTMLImageElement | null, h: Handheld | null
     ctx.restore();
 }
 
+function drawStars(ctx: Ctx, n: number, right: number, cy: number, r: number) {
+    for (let i = 0; i < 5; i++) {
+        const cx = right - r - (4 - i) * r * 2.3;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+            const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? r * 0.42 : r;
+            ctx.lineTo(cx + d * Math.cos(a), cy + d * Math.sin(a));
+        }
+        ctx.closePath();
+        ctx.fillStyle = i < n ? VIOLET : LINE;
+        ctx.fill();
+    }
+}
+
 export async function renderPlayerCard({ player, stats, span, handhelds }: { player: Player; stats: Stats; span: Span; handhelds: Map<string, Handheld> }): Promise<HTMLCanvasElement> {
     const F = fonts();
     const read = getComputedStyle(document.body).getPropertyValue('--font-read').trim() || F.sans;
     await fontsReady([F.pixel, read]);
     await Promise.all(['400', '700', '800'].map((w) => document.fonts.load(`${w} 40px ${read}`))).catch(() => {});
 
-    const top = stats.devices.slice(0, stats.devices.length > 4 ? 3 : 4);
+    // With rated games the handhelds move closer together, to make room for the best three.
+    const best = bestRated(stats.games, 3), tight = best.length > 0;
+    const top = stats.devices.slice(0, stats.devices.length > 4 || tight ? 3 : 4);
     const found = top.map((d) => (d.consoleId ? handhelds.get(d.consoleId) ?? null : null));
     const art = mascotSvg(player.mascot);
     const [mascot, ...photos] = await Promise.all([
@@ -68,19 +84,29 @@ export async function renderPlayerCard({ player, stats, span, handhelds }: { pla
 
     // What they were played on
     let y = 726;
-    const rest = stats.devices.length - top.length, row = 118, most = top[0]?.n ?? 1;
+    const rest = stats.devices.length - top.length, row = tight ? 88 : 118, tall = tight ? 72 : 96, mid = tight ? 36 : 48, most = top[0]?.n ?? 1;
     text(ctx, 'What I played on', P, y, `800 40px ${read}`, INK);
     y += 24;
     top.forEach((d, i) => {
-        drawHandheld(ctx, photos[i], found[i], P, y + 8, 180, 96);
-        fitText(ctx, found[i]?.name ?? d.name, P + 212, y + 48, CW - 212 - 110, 34, 22, read, 700, INK);
-        rect(ctx, P + 212, y + 68, CW - 212 - 110, 16, LINE);
-        rect(ctx, P + 212, y + 68, ((CW - 212 - 110) * d.n) / most, 16, VIOLET);
-        text(ctx, d.n.toLocaleString('en-US'), W - P, y + 82, `800 48px ${read}`, INK, 'right');
+        drawHandheld(ctx, photos[i], found[i], P, y + 8, 180, tall);
+        fitText(ctx, found[i]?.name ?? d.name, P + 212, y + mid, CW - 212 - 110, 34, 22, read, 700, INK);
+        rect(ctx, P + 212, y + mid + 20, CW - 212 - 110, 16, LINE);
+        rect(ctx, P + 212, y + mid + 20, ((CW - 212 - 110) * d.n) / most, 16, VIOLET);
+        text(ctx, d.n.toLocaleString('en-US'), W - P, y + mid + 34, `800 48px ${read}`, INK, 'right');
         y += row;
     });
-    if (rest > 0) text(ctx, `and ${rest} more`, P + 212, y + 34, `400 30px ${read}`, SOFT);
-    if (stats.systems.length > 1 && y < 1130) {
+    if (rest > 0) {
+        if (tight) text(ctx, `and ${rest} more`, W - P, 726, `400 30px ${read}`, SOFT, 'right');
+        else text(ctx, `and ${rest} more`, P + 212, y + 34, `400 30px ${read}`, SOFT);
+    }
+    if (tight) {
+        y = Math.max(y + 58, 1072);
+        text(ctx, 'My best rated', P, y, `800 40px ${read}`, INK);
+        best.forEach((g, i) => {
+            fitText(ctx, g.title, P, y + 52 + i * 46, CW - 220, 32, 24, read, 700, INK);
+            drawStars(ctx, g.rating!, W - P, y + 41 + i * 46, 15);
+        });
+    } else if (stats.systems.length > 1 && y < 1130) {
         const names = stats.systems.slice(0, 3).map((s) => `${s.name} (${s.n})`).join(', ');
         fitText(ctx, `Mostly ${names}`, P, Math.max(y + 60, 1190), CW, 30, 20, read, 400, INK);
     }

@@ -8,12 +8,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { Handheld, Player, PlayerGame } from '../../lib/players/types';
 import { newestFirst } from '../../lib/players/types';
-import { plural, playerStats, spanTitle, statsLine, yearsOf, type Span } from '../../lib/players/stats';
+import { bestRated, plural, playerStats, replays, spanTitle, statsLine, yearsOf, type Span } from '../../lib/players/stats';
 import { playerCardAlt, renderPlayerCard } from '../../lib/share/player-card';
 import { COLUMN, crumb, h1, h2, inlineLink, READ, button } from '../look/styles';
 import ShareImageButton from '../share/ShareImageButton';
 import Games from './Games';
 import HandheldPhoto from './HandheldPhoto';
+import { Stars } from './Stars';
 import { useHandhelds } from './useHandhelds';
 
 const SHOWN = 8;
@@ -39,6 +40,8 @@ export default function StatsView({ player, games: all, span: first, handhelds: 
     const [allSystems, setAllSystems] = useState(false);
     const years = useMemo(() => yearsOf(all), [all]);
     const stats = useMemo(() => playerStats([...all].sort(newestFirst), span), [all, span]);
+    const times = useMemo(() => replays(all), [all]);
+    const best = useMemo(() => bestRated(stats.games, 5), [stats]);
     const spans: Span[] = years.length > 1 ? [...years, 'all'] : years;
     const ready = !!list || failed;
 
@@ -69,7 +72,7 @@ export default function StatsView({ player, games: all, span: first, handhelds: 
                         </div>
                         <ShareImageButton
                             draw={() => renderPlayerCard({ player, stats, span, handhelds: byId })}
-                            drawKey={`${span}-${stats.games.length}-${byId.size}-${player.is_public}`}
+                            drawKey={`${span}-${stats.games.length}-${byId.size}-${player.is_public}-${best.map((g) => g.id + g.rating).join()}`}
                             filename={`${player.slug}-${span}.png`}
                             title="Share these stats"
                             shareTitle={`${player.name}, ${spanTitle(span)}`}
@@ -105,6 +108,19 @@ export default function StatsView({ player, games: all, span: first, handhelds: 
             </section>
 
             <div className={`${COLUMN} pt-10 lg:pt-12 pb-12 lg:pb-16`}>
+                {best.length > 0 && (
+                    <section aria-labelledby="best-title" className="mb-12 lg:mb-14">
+                        <h2 id="best-title" className={`${h2} mb-5`}>{own ? 'My best rated' : 'Best rated'}</h2>
+                        <ol className="border-b border-line">
+                            {best.map((g) => (
+                                <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-3.5 border-t border-line leading-[1.35]">
+                                    <span className="min-w-0 break-words"><span className="text-[21px] font-bold">{g.title}</span> <span className="text-fg-secondary">{g.system}</span></span>
+                                    <Stars n={g.rating!} />
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
                 <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
                     <section aria-labelledby="on-title">
                         <h2 id="on-title" className={`${h2} mb-5`}>{own ? 'What I played on' : 'Played on'}</h2>
@@ -140,7 +156,7 @@ export default function StatsView({ player, games: all, span: first, handhelds: 
                 </div>
                 <section aria-labelledby="list-title" className="mt-14">
                     <h2 id="list-title" className={`${h2} mb-5`}>{span === 'all' ? 'Every game' : `Beaten in ${span}`}</h2>
-                    <Games games={stats.games} handhelds={byId} />
+                    <Games games={stats.games} handhelds={byId} times={times} />
                 </section>
                 {after}
             </div>
