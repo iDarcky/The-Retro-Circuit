@@ -3,22 +3,15 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { subscribeEmail } from '../../app/actions/subscribers';
-import { button, COLUMN, field, h2, WIDE } from '../look/styles';
+import { button, field, h2 } from '../look/styles';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
-/* The newsletter sign-up. Uses the existing subscribers action.
- * The homepage uses it `wide`, without a box; guides use `inline` inside the article column, with
- * their own source so sign-ups can be told apart. */
-type Props = { source?: string; inline?: boolean; wide?: boolean; title?: string; blurb?: string };
+/* The newsletter sign-up inside an article, with a source per article so sign-ups can be told
+ * apart. Uses the existing subscribers action. */
+type Props = { source: string; title: string; blurb: string };
 
-export default function Newsletter({
-    source = 'homepage',
-    inline = false,
-    wide = false,
-    title = 'Stay in the loop',
-    blurb = 'New handhelds, price drops and buying guides, once a month. No spam, unsubscribe any time.',
-}: Props = {}) {
+export default function Newsletter({ source, title, blurb }: Props) {
     const inputId = `newsletter-email-${source}`;
     const headingId = `newsletter-heading-${source}`;
     const [email, setEmail] = useState('');
@@ -36,11 +29,11 @@ export default function Newsletter({
     }
 
     return (
-        <section className={inline ? 'mt-12' : wide ? `${WIDE} py-12 lg:py-24` : `${COLUMN} pt-8 lg:pt-12`} aria-labelledby={headingId}>
-            <div className={`${wide ? '' : 'bg-surface-card px-5 lg:px-8 py-7 lg:py-8'} flex flex-col gap-5 ${inline ? '' : 'lg:flex-row lg:items-center lg:gap-14'}`}>
+        <section className="mt-12" aria-labelledby={headingId}>
+            <div className="bg-surface-card px-5 lg:px-8 py-7 lg:py-8 flex flex-col gap-5">
                 <div className="flex-1">
-                    <h2 id={headingId} className={wide ? 'home-title' : `${h2} !mt-0`}>{title}</h2>
-                    <p className={wide ? 'mt-3 lg:mt-5 max-w-[52ch] text-[19px] lg:text-[22px] leading-[1.4] text-fg-secondary' : 'mt-2 max-w-[52ch]'}>{blurb}</p>
+                    <h2 id={headingId} className={`${h2} !mt-0`}>{title}</h2>
+                    <p className="mt-2 max-w-[52ch]">{blurb}</p>
                 </div>
                 {status === 'success' ? (
                     <p className="text-[19px] font-bold text-status-success" role="status">{message}</p>

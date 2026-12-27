@@ -163,7 +163,6 @@ export default async function ArticlePage(props: Props) {
                     {listed.length > 0 && <AffiliateDisclosure className="mt-10 !font-read !text-[16px]" />}
 
                     <Newsletter
-                        inline
                         source={`guide:${article.slug}`}
                         title="Get the deals email"
                         blurb="Price drops on the handhelds in our guides, plus new releases, once a month. No spam, unsubscribe any time."

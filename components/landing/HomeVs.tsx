@@ -26,7 +26,7 @@ export default function HomeVs({ pairs }: { pairs: HomePair[] }) {
     });
     return (
         <section aria-labelledby="home-vs">
-            <div className={`${WIDE} pt-14 lg:pt-24 pb-8 lg:pb-12 flex flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
+            <div className={`${WIDE} pt-10 lg:pt-14 pb-6 lg:pb-12 flex flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
                 <h2 id="home-vs" className="home-title">Put two side by side</h2>
                 <Link href="/arena" className={button.line}>Pick your own two</Link>
             </div>
@@ -59,7 +59,7 @@ export default function HomeVs({ pairs }: { pairs: HomePair[] }) {
             </div>
             <div role="group" aria-label="Other matchups" className="hv-more">
                 {pairs.map((p, i) => (
-                    <button key={p.href} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{whole(p.a.label)} <span className="hv-v">vs</span> {whole(p.b.label)}</button>
+                    <button key={p.href} type="button" aria-pressed={i === at} onClick={() => setAt(i)}><span>{whole(p.a.label)}</span> <span className="hv-v">vs</span> <span>{whole(p.b.label)}</span></button>
                 ))}
             </div>
         </section>

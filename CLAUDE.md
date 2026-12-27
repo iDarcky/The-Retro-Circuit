@@ -60,7 +60,8 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
 - **Type**: `font-read` (Atkinson Hyperlegible Next) for everything, 18px text, **nothing under 16px**. Big
   extrabold titles (`h1`, `h2`, `h3` in `styles.ts`). Pixel letters (`font-pixel`) only on
   the VS badge and labels, the Finder's answer letters, and small numbers.
-- **Square and flat**: no rounded corners, shadows, glows, glass or gradients.
+- **Square and flat**: no rounded corners, shadows, glows, glass or gradients. The homepage's glass shelf and pixel worlds
+  are the owner's own exceptions.
 - **Buttons**: `button.main` (violet on every page), `button.line` (quiet), and on the colour `button.band` /
   `button.bandLine`. Tap targets are 44px or more. Links in text are underlined (`inlineLink`).
 - **Grids** share 1px `border-line` borders; photos sit on a `Tile`, straight on the colour.
@@ -76,12 +77,15 @@ emulation lavender, original green, PC blue, FPGA peach, on its own page and on 
   Version cards list what differs (`lib/consoles/versions.ts`). `lib/images/photo-meta.ts` measures the photo at
   build time. Transparent PNG or WebP looks best; a scene keeps its own background.
   Photos saved on white have a cut-out copy in `public/cutouts`, listed by photo address in `lib/images/cutouts.json`.
-- **Homepage** (`components/landing`, third version, 25 Dec 2026) opens on one glass shelf from edge to edge (`Shelf`,
-  the owner's pick). Its buttons swap the handhelds and the page colour, and the last place, "Add yours", leads to making a
-  profile. Under it every block is full width and has its own shape: the Finder's first question as five coloured
-  columns, a VS with the better numbers marked and three more matchups to flip to, guides on yellow, brand names on
-  mint, the newsletter. The two before it were "ugly" and "meh", so no rows of photo cards here. What stands where is
-  in `home-data.ts`: only big cut-out photos, never the small pixel pictures.
+- **Homepage** (`components/landing`, ordered by a study of 27 Dec 2026): people come by searching our name, so the first
+  screen says what the site is and gives search, the Finder and the shelf. Then the Finder's first question, the guides
+  (they send the most people to a shop), VS and the biggest brands. No newsletter there. Check the first screen at
+  390 x 664 and 1440 x 780, a real phone's and laptop's. The glass shelf (`Shelf`, the owner's pick) swaps handhelds, world
+  and the link to the matching list; making your own shelf is its last place on a computer and a button on a phone. The
+  worlds are five pixel drawings (`data-scene`, `public/home`, `scripts/draw-home-scenes.py`; the owner's pick over flat
+  colour). Every block has its own shape: earlier versions were "ugly" and "meh", so no rows of photo cards. What stands
+  where is in `home-data.ts`: only big cut-out photos, never the small pixel pictures. It shows lighter copies of them
+  (`scripts/shrink-home-photos.py`; run it again when the homepage's handhelds change).
 - **Consoles** keeps its filter panel on the left on computers. **VS Mode** keeps the arcade split and the
   Fight animation with its checkbox. The **Finder** keeps Bit as host and its answer colours.
 - Admin editors use `components/admin/shell/ui.tsx` and `AdminInput`; the console and brand editors autosave

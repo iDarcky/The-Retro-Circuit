@@ -16,12 +16,16 @@ export interface HomeItem {
     weightG: number | null;
 }
 
-/** One shelf: what its button says, the colour the page takes, and what stands on it. */
-export interface ShelfSet { id: string; label: string; tone: string; items: HomeItem[] }
+/** The pixel drawings in public/home; home.css sets each one's sky. */
+export type Scene = 'meadow' | 'clouds' | 'beach' | 'dots' | 'city';
+
+/** One shelf: what its button says, the world and colour behind it, where the matching list is, and
+ *  what stands on it. */
+export interface ShelfSet { id: string; label: string; tone: string; scene: Scene; list: { href: string; label: string }; items: HomeItem[] }
 
 export interface HomePair { href: string; a: HomeItem; b: HomeItem }
 
-export interface HomeGuide { href: string; title: string; item: HomeItem | null }
+export interface HomeGuide { href: string; title: string; scene: Scene; item: HomeItem | null }
 
 export interface HomeData {
     count: number;
@@ -30,6 +34,7 @@ export interface HomeData {
     answers: Record<string, HomeItem | undefined>;
     pairs: HomePair[];
     guides: HomeGuide[];
-    /** Brands with at least one published handheld, by name. */
+    /** The brands with the most published handhelds, and how many brands there are. */
     brands: { href: string; name: string }[];
+    brandCount: number;
 }
