@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { createClient } from '../../lib/supabase/server';
 import { createAdminClient } from '../../lib/supabase/admin';
 import { makePlayer } from '../../lib/players/own';
+import { yearsOf } from '../../lib/players/stats';
 import { FIRST_YEAR, SYSTEMS } from '../../lib/players/types';
 
 export type Result = { ok: true } | { ok: false; message: string };
@@ -25,11 +26,22 @@ async function me() {
 }
 const SIGNED_OUT = 'You are signed out. Sign in and try again.';
 
-function refresh(slug: string) {
-    revalidatePath(`/u/${slug}`);
-    revalidatePath(`/u/${slug}/opengraph-image`);
+type Ctx = NonNullable<Awaited<ReturnType<typeof me>>>;
+/** The years this player has games in: each has its own public stats page. */
+async function years({ supabase, user }: Ctx): Promise<number[]> {
+    const { data } = await supabase.from('player_games').select('finished_year').eq('player_id', user.id).limit(1000);
+    return yearsOf(data ?? []);
 }
-const refreshIfPublic = (p: { slug: string; is_public: boolean }) => { if (p.is_public) refresh(p.slug); };
+function refresh(slug: string, spans: number[]) {
+    for (const path of ['', '/all', ...new Set(spans.map((y) => `/${y}`))]) {
+        revalidatePath(`/u/${slug}${path}`);
+        revalidatePath(`/u/${slug}${path}/opengraph-image`);
+    }
+}
+/** `gone`: years that may have just lost their last game. */
+async function refreshIfPublic(ctx: Ctx, gone: number[] = []) {
+    if (ctx.player?.is_public) refresh(ctx.player.slug, [...await years(ctx), ...gone]);
+}
 
 export async function createPlayer(rawName: string): Promise<Result> {
     const ctx = await me();
@@ -44,7 +56,7 @@ export async function setPublic(isPublic: boolean): Promise<Result> {
     if (!ctx?.player) return fail(SIGNED_OUT);
     const { error } = await ctx.supabase.from('players').update({ is_public: isPublic === true }).eq('id', ctx.user.id);
     if (error) { console.error('[players] visibility', error.message); return fail(); }
-    refresh(ctx.player.slug);
+    refresh(ctx.player.slug, await years(ctx));
     return { ok: true };
 }
 
@@ -66,7 +78,7 @@ export async function saveDetails(input: z.input<typeof Details>): Promise<Resul
         .update({ ...d, playing_on: d.playing_now ? d.playing_on : null })
         .eq('id', ctx.user.id);
     if (error) { console.error('[players] details', error.message); return fail(); }
-    refreshIfPublic(ctx.player);
+    await refreshIfPublic(ctx);
     return { ok: true };
 }
 
@@ -106,16 +118,17 @@ export async function addGame(input: GameInput): Promise<Result> {
         console.error('[players] add game', error.message);
         return fail();
     }
-    refreshIfPublic(ctx.player);
+    await refreshIfPublic(ctx);
     return { ok: true };
 }
 
 export async function removeGame(id: string): Promise<Result> {
     const ctx = await me();
     if (!ctx?.player) return fail(SIGNED_OUT);
+    const before = await years(ctx);
     const { error } = await ctx.supabase.from('player_games').delete().eq('id', id).eq('player_id', ctx.user.id);
     if (error) { console.error('[players] remove game', error.message); return fail(); }
-    refreshIfPublic(ctx.player);
+    await refreshIfPublic(ctx, before);
     return { ok: true };
 }
 
@@ -129,7 +142,7 @@ export async function addHandheld(consoleId: string): Promise<Result> {
         console.error('[players] add handheld', error.message);
         return fail();
     }
-    refreshIfPublic(ctx.player);
+    await refreshIfPublic(ctx);
     return { ok: true };
 }
 
@@ -139,6 +152,7 @@ export async function removeHandheld(consoleId: string | null, deviceName: strin
     const ctx = await me();
     if (!ctx?.player) return fail(SIGNED_OUT);
     const { supabase, user } = ctx;
+    const before = await years(ctx);
     const failed = (error: { message: string }) => { console.error('[players] remove handheld', error.message); return fail(); };
     if (consoleId) {
         const games = await supabase.from('player_games').delete().eq('player_id', user.id).eq('console_id', consoleId);
@@ -155,7 +169,7 @@ export async function removeHandheld(consoleId: string | null, deviceName: strin
             if (gone.error) return failed(gone.error);
         }
     }
-    refreshIfPublic(ctx.player);
+    await refreshIfPublic(ctx, before);
     return { ok: true };
 }
 
@@ -167,9 +181,10 @@ export async function deleteAccount(): Promise<Result> {
     if (readError) return fail();
     // An admin account runs the site, so it can't be thrown away from a button.
     if (profile?.role === 'admin') return fail('This account runs the site, so it can’t be deleted here.');
+    const before = await years(ctx);
     const { error } = await createAdminClient().auth.admin.deleteUser(ctx.user.id);
     if (error) { console.error('[players] delete account', error.message); return fail(); }
     await ctx.supabase.auth.signOut({ scope: 'local' });
-    if (ctx.player) refresh(ctx.player.slug);
+    if (ctx.player) refresh(ctx.player.slug, before);
     return { ok: true };
 }

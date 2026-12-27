@@ -25,14 +25,19 @@ interface Props {
     shareTitle?: string;
     /** The trigger's look; the page passes its existing Share link style. */
     className?: string;
+    /** The address to share when it is not this page's own; null when there is none to give. */
+    link?: string | null;
+    /** A line under the picture. */
+    note?: string;
+    disabled?: boolean;
 }
 
-export default function ShareImageButton({ draw, drawKey, filename, title, shareText, alt, label = 'Share', shareTitle = title, className }: Props) {
+export default function ShareImageButton({ draw, drawKey, filename, title, shareText, alt, label = 'Share', shareTitle = title, className, link, note, disabled }: Props) {
     const [open, setOpen] = useState(false);
     const [img, setImg] = useState<{ blob: Blob; src: string; key: string } | null>(null);
     const [status, setStatus] = useState<string | null>(null);
     const [canShareFiles, setCanShareFiles] = useState(false);
-    const url = () => window.location.href;
+    const url = () => (link ? window.location.origin + link : window.location.href);
 
     const start = async () => {
         setOpen(true);
@@ -46,7 +51,7 @@ export default function ShareImageButton({ draw, drawKey, filename, title, share
             setCanShareFiles(!!navigator.canShare?.({ files: [file] }));
             setImg({ blob, src: URL.createObjectURL(blob), key: drawKey });
         } catch {
-            setStatus('Could not make the image on this browser. You can still copy the link.');
+            setStatus('Could not make the image on this browser. ' + (link === null ? '' : 'You can still copy the link.'));
         }
     };
 
@@ -54,7 +59,7 @@ export default function ShareImageButton({ draw, drawKey, filename, title, share
 
     const share = async () => {
         if (!img) return;
-        const r = await shareImage(img.blob, filename, { title: shareTitle, text: shareText, url: url() });
+        const r = await shareImage(img.blob, filename, { title: shareTitle, text: shareText, url: link === null ? undefined : url() });
         setStatus(r === 'downloaded' ? 'Saved to your downloads.' : r === 'shared' ? 'Shared.' : null);
     };
     const copy = async () => {
@@ -63,7 +68,7 @@ export default function ShareImageButton({ draw, drawKey, filename, title, share
 
     return (
         <>
-            <button type="button" onClick={start} className={className}>
+            <button type="button" onClick={start} disabled={disabled} className={className}>
                 <Share2 className="w-3.5 h-3.5" aria-hidden="true" />{label}
             </button>
 
@@ -75,7 +80,7 @@ export default function ShareImageButton({ draw, drawKey, filename, title, share
                             ? <img src={img.src} alt={alt} className="w-full h-full object-contain" />
                             : !status && <span className="text-fg-secondary motion-safe:animate-pulse">Drawing your card...</span>}
                     </div>
-                    <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div className={`mt-4 grid gap-3 ${link === null ? '' : 'grid-cols-2'}`}>
                         {canShareFiles ? (
                             <button type="button" disabled={!img} onClick={share} className={`${button.main} !px-3`}>
                                 <Share2 size={18} aria-hidden="true" /> Share image
@@ -85,10 +90,11 @@ export default function ShareImageButton({ draw, drawKey, filename, title, share
                                 <Download size={18} aria-hidden="true" /> Save image
                             </button>
                         )}
-                        <button type="button" onClick={copy} className={`${button.line} !px-3`}>
+                        {link !== null && <button type="button" onClick={copy} className={`${button.line} !px-3`}>
                             {status === 'Link copied.' ? <Check size={18} aria-hidden="true" /> : <Link2 size={18} aria-hidden="true" />} Copy link
-                        </button>
+                        </button>}
                     </div>
+                    {note && <p className="mt-3 text-[17px]">{note}</p>}
                     <p className="mt-3 min-h-[1.5em] text-[17px] text-fg-secondary break-words" aria-live="polite">{status}</p>
                 </Dialog>
             )}

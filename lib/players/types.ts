@@ -64,10 +64,10 @@ export const finishedLabel = (g: Pick<PlayerGame, 'finished_year' | 'finished_mo
 export const SYSTEMS = [
     'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Nintendo DS', 'Nintendo 3DS', 'Switch', 'Switch 2',
     'NES', 'SNES', 'Nintendo 64', 'GameCube', 'Wii', 'Wii U', 'Virtual Boy',
-    'PS1', 'PS2', 'PS3', 'PSP', 'PS Vita',
+    'PS1', 'PS2', 'PS3', 'PS4', 'PS5', 'PSP', 'PS Vita',
     'Master System', 'Game Gear', 'Mega Drive / Genesis', 'Saturn', 'Dreamcast',
-    'Xbox', 'Xbox 360', 'Neo Geo', 'Neo Geo Pocket', 'PC Engine', 'WonderSwan', 'Atari', 'Arcade',
-    'PC', 'Android', 'Other',
+    'Xbox', 'Xbox 360', 'Xbox One', 'Neo Geo', 'Neo Geo Pocket', 'PC Engine', 'WonderSwan', 'Atari', 'Arcade',
+    'PC', 'Android', 'Java phone', 'PICO-8', 'Other',
 ] as const;
 
 export const FIRST_YEAR = 1972;

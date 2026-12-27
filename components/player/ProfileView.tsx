@@ -8,6 +8,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Handheld, PlayerGame, PlayerPage } from '../../lib/players/types';
 import { newestFirst } from '../../lib/players/types';
+import { deviceKey } from '../../lib/players/stats';
+import Link from 'next/link';
 import Mascot, { mascotColumns } from '../console-v2/Mascot';
 import { COLUMN, h1, h2, inlineLink, READ } from '../look/styles';
 import Games from './Games';
@@ -17,7 +19,7 @@ import './shelf.css';
 
 export interface Slot { key: string; handheld: Handheld | null; label: string; games: number; consoleId: string | null }
 
-const keyOf = (g: PlayerGame) => g.console_id ?? `name:${g.device_name.toLowerCase()}`;
+const keyOf = deviceKey;
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 export interface OwnTools {
@@ -161,7 +163,10 @@ export default function ProfileView({ player, games: all, shelf, handhelds: give
             <section aria-labelledby="games-title" className={`${COLUMN} pt-10 lg:pt-12 pb-12 lg:pb-16`}>
                 <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                     <h2 id="games-title" aria-live="polite" className={h2}>{current ? `Beaten on the ${current.label}` : 'Games beaten'}</h2>
-                    {current && <button type="button" onClick={() => setChosen(null)} className={`${inlineLink} min-h-[44px]`}>Show all handhelds</button>}
+                    <div className="flex flex-wrap gap-x-7">
+                        {current && <button type="button" onClick={() => setChosen(null)} className={`${inlineLink} min-h-[44px]`}>Show all handhelds</button>}
+                        {games.length > 0 && <Link href={tools ? '/profile/stats' : `/u/${player.slug}/${games[0].finished_year}`} prefetch={false} className={`${inlineLink} inline-flex items-center min-h-[44px]`}>{tools ? 'See my stats' : 'See the stats'}</Link>}
+                    </div>
                 </div>
                 {shown.length > 0
                     ? <Games games={shown} handhelds={byId} onRemove={tools?.onRemoveGame} />
